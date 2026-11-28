@@ -168,6 +168,12 @@ export function load(store: Store): { world: World; state: State; me: string } |
       rod: me.rod === true,
       hutSeen: me.hutSeen === true,
       burrowSeen: me.burrowSeen === true,
+      // Wichtelring (WL-AK-68): steckt nach dem Laden nicht
+      ring: me.ring === true,
+      ringOn: false,
+      ringUsed: num(me.ringUsed) ? Math.max(0, Math.min(60, me.ringUsed)) : 0,
+      ringOffAt: num(me.ringOffAt) ? me.ringOffAt : me.ringOn === true ? s.total : null,
+      ringBlockedUntil: num(me.ringBlockedUntil) ? me.ringBlockedUntil : null,
       rockets: num(me.rockets) ? Math.max(0, Math.min(FIREWORK.pocket, Math.floor(me.rockets))) : 0,
       landing: 0,
     });

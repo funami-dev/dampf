@@ -91,6 +91,14 @@ export interface Player {
   hutSeen: boolean;
   /** versteckte Hügelhöhle schon gefunden (WL-AK-64) */
   burrowSeen: boolean;
+  /** Wichtelring (WL-AK-68): besessen, steckt gerade, verbrauchte Sekunden, abgenommen seit, gesperrt bis */
+  ring: boolean;
+  ringOn: boolean;
+  ringUsed: number;
+  ringOffAt: number | null;
+  ringBlockedUntil: number | null;
+  /** Spielzeit, zu der einem schwindelig wurde (nur fürs Wackeln, nicht gespeichert) */
+  dizzyAt?: number;
   /** Feuerwerksraketen in der Tasche (WL-AK-65) */
   rockets: number;
   /** Spielzeit der letzten eigenen Rakete (nicht gespeichert) */
@@ -447,6 +455,11 @@ export function addPlayer(
     rod: false,
     hutSeen: false,
     burrowSeen: false,
+    ring: false,
+    ringOn: false,
+    ringUsed: 0,
+    ringOffAt: null,
+    ringBlockedUntil: null,
     rockets: 0,
     tent: null,
     sleeping: false,
@@ -622,16 +635,21 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
         text: "Eine verlassene Hütte! In der Kiste ist vielleicht etwas zu essen.",
       });
     }
-    // versteckte Hügelhöhle (WL-AK-64): kein Hinweis vorher, Meldung genau einmal
-    if (
-      !p.burrowSeen &&
+    // versteckte Hügelhöhle (WL-AK-64): kein Hinweis vorher, Meldung genau einmal;
+    // der Wichtel schenkt jeder Figur einmal einen Ring (WL-AK-68)
+    const atBurrow =
       w.burrow &&
       w.burrow.x >= 0 &&
-      Math.hypot(w.burrow.x + 0.5 - p.x, w.burrow.y + 0.5 - p.y) <= BURROW.see
-    ) {
+      Math.hypot(w.burrow.x + 0.5 - p.x, w.burrow.y + 0.5 - p.y) <= BURROW.see;
+    if (atBurrow && (!p.burrowSeen || !p.ring)) {
+      const parts: string[] = [];
+      if (!p.burrowSeen) parts.push(BURROW_FOUND);
+      if (!p.ring) parts.push(RING_GIFT);
       p.burrowSeen = true;
-      events.push({ player: p.id, text: "🍵 Du hast die versteckte Hügelhöhle gefunden!" });
+      p.ring = true;
+      events.push({ player: p.id, text: parts.join(" ") });
     }
+    stepRing(s, p, dt, events);
     if (!p.radio && nearPlane(w, p)) {
       p.radio = true;
       events.push({ player: p.id, text: "📻 Du hast im Flugzeug ein Funkgerät gefunden!" });
@@ -714,7 +732,8 @@ function stepAnimals(w: World, s: State, dt: number, night: boolean) {
     const sp = speciesById(a.kind);
     const ok = (x: number, y: number) => habitatOk(w, a.kind, x, y, false);
     const sea = sp?.habitat === "meer";
-    const near = players.find((p) => Math.hypot(p.x - a.x, p.y - a.y) < 4);
+    // mit Wichtelring sehen die Tiere einen nicht (WL-AK-68)
+    const near = players.find((p) => !p.ringOn && Math.hypot(p.x - a.x, p.y - a.y) < 4);
     if (near) {
       const d = Math.hypot(a.x - near.x, a.y - near.y) || 1;
       a.tx = a.x + ((a.x - near.x) / d) * 5;
@@ -1066,6 +1085,58 @@ export function chestNear(
     cap: CHEST.tent,
     label: owner.id === p.id ? "Truhe in deinem Zelt" : `Truhe in ${owner.name}s Zelt`,
   };
+}
+
+export const BURROW_FOUND = "🍵 Du hast die versteckte Hügelhöhle gefunden!";
+export const RING_GIFT =
+  "💍 Der Hügel-Wichtel schenkt dir einen Wichtelring! Steck ihn an, dann sehen dich die Tiere nicht.";
+export const RING = { wear: 60, rest: 300 };
+export const RING_DIZZY = "😵 Dir wird schwindelig – du nimmst den Ring ab.";
+
+const mmss = (sec: number) => {
+  const t = Math.max(0, Math.ceil(sec));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+};
+/** Restliche Tragezeit in Sekunden */
+export const ringLeft = (p: Player) => Math.max(0, RING.wear - p.ringUsed);
+export const ringLabel = (p: Player) => (p.ringOn ? `💍 ${mmss(ringLeft(p))}` : "💍 Ring");
+
+/** Wichtelring anstecken oder abnehmen (WL-AK-68) */
+export function toggleRing(s: State, p: Player): string {
+  if (!p.ring) return "Du hast keinen Ring.";
+  if (p.ringOn) {
+    p.ringOn = false;
+    p.ringOffAt = s.total;
+    return "💍 Ring abgenommen.";
+  }
+  if (p.ringBlockedUntil !== null && p.ringBlockedUntil > s.total)
+    return `😵 Dir ist noch schwindelig – warte noch ${mmss(p.ringBlockedUntil - s.total)}.`;
+  if (p.sleeping) return "Im Schlaf geht das nicht.";
+  if (p.ringOffAt !== null && s.total - p.ringOffAt >= RING.rest) p.ringUsed = 0;
+  p.ringBlockedUntil = null;
+  p.ringOn = true;
+  return "💍 Ring angesteckt – die Tiere sehen dich nicht.";
+}
+
+function stepRing(s: State, p: Player, dt: number, events: GameEvent[]) {
+  if (!p.ringOn) {
+    if (p.ringOffAt !== null && s.total - p.ringOffAt >= RING.rest) p.ringUsed = 0;
+    return;
+  }
+  if (p.sleeping) {
+    p.ringOn = false;
+    p.ringOffAt = s.total;
+    return;
+  }
+  p.ringUsed += dt;
+  if (p.ringUsed >= RING.wear) {
+    p.ringOn = false;
+    p.ringUsed = RING.wear;
+    p.ringOffAt = s.total;
+    p.ringBlockedUntil = s.total + RING.rest;
+    p.dizzyAt = s.total;
+    events.push({ player: p.id, text: RING_DIZZY });
+  }
 }
 
 /** Raketen an der Hütte nehmen oder zurücklegen (WL-AK-65) */
