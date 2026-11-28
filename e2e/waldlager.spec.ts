@@ -11,6 +11,9 @@ interface WlState {
   dark: number;
   me: {
     rockets: number;
+    ring: boolean;
+    ringOn: boolean;
+    alpha: number;
     name: string;
     color: string;
     x: number;
@@ -1122,5 +1125,41 @@ test("WL-AK-67: Feuerwerk aus der Hütte zünden", async ({ page }) => {
     .poll(async () => (await state(page)).fireworkParticles, { timeout: 15_000 })
     .toBeGreaterThan(20);
   expect((await state(page)).hutRockets).toBe(98);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-69: Wichtelring vom Hügel-Wichtel", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(
+    ([key, seen]) => localStorage.setItem(key as string, JSON.stringify({ v: 1, seen })),
+    [BOOK_KEY, SPECIES.map((s) => s.id)] as const,
+  );
+  const errors = trackErrors(page);
+  await open(page);
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  await tap("Los geht's");
+  await landed(page);
+  await expect(page.getByRole("button", { name: "💍 Ring" })).toBeHidden();
+  const spot = (await hooks(page, (h) => h.burrowSpot()))!;
+  await page.evaluate(
+    ([tx, ty, sx, sy]) =>
+      (window.__dampf as Hooks).teleport(sx! + 0.5, sy! + 0.5, tx! - sx!, ty! - sy!),
+    spot,
+  );
+  await expect(page.getByText("Der Hügel-Wichtel schenkt dir einen Wichtelring!")).toBeVisible();
+  if ((await state(page)).screen === "paused") await tap("Weiterspielen");
+  const ring = page.getByRole("button", { name: "💍 Ring" });
+  await expect(ring).toBeVisible();
+  await tap("💍 Ring");
+  await expect.poll(async () => (await state(page)).me.ringOn).toBe(true);
+  await expect.poll(async () => (await state(page)).me.alpha).toBeLessThan(0.6);
+  await expect(ring).toHaveText(/^💍 [01]:\d\d$/);
+  await tap("💍 Ring");
+  await expect.poll(async () => (await state(page)).me.ringOn).toBe(false);
+  await expect.poll(async () => (await state(page)).me.alpha).toBe(1);
   expect(errors).toEqual([]);
 });

@@ -77,13 +77,13 @@ describe("WL-AK-64: versteckte Hügelhöhle", () => {
     const p = addPlayer(w, s, "me", "Kim", "#e74c3c");
     p.landing = 0;
     const text = "🍵 Du hast die versteckte Hügelhöhle gefunden!";
-    const far = stepWorld(w, s, 0.1).filter((e) => e.text === text);
+    const far = stepWorld(w, s, 0.1).filter((e) => e.text.startsWith(text));
     expect(far).toHaveLength(0);
     p.x = w.burrow.x + 2.5;
     p.y = w.burrow.y + 0.5;
-    expect(stepWorld(w, s, 0.1).filter((e) => e.text === text)).toHaveLength(1);
+    expect(stepWorld(w, s, 0.1).filter((e) => e.text.startsWith(text))).toHaveLength(1);
     expect(p.burrowSeen).toBe(true);
-    expect(stepWorld(w, s, 0.1).filter((e) => e.text === text)).toHaveLength(0);
+    expect(stepWorld(w, s, 0.1).filter((e) => e.text.startsWith(text))).toHaveLength(0);
     const data = new Map<string, string>();
     const store: Store = { get: (k) => data.get(k) ?? null, set: (k, v) => void data.set(k, v) };
     save(store, 21, s, "me");

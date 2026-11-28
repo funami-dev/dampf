@@ -10,8 +10,17 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "changelog": [
+    {
+      "version": "1.18.0",
+      "date": "2026-11-28",
+      "time": "22:06",
+      "items": [
+        "Der Hügel-Wichtel schenkt dir einen Zauberring 💍 – steck ihn an, dann sehen dich die Tiere nicht",
+        "Aber Vorsicht: Nach einer Minute wird dir schwindelig, dann braucht der Ring 5 Minuten Pause"
+      ]
+    },
     {
       "version": "1.17.0",
       "date": "2026-11-26",

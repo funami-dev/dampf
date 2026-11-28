@@ -43,7 +43,9 @@ import {
   type Player,
   type State,
   launchRocket,
+  ringLabel,
   rocketMove,
+  toggleRing,
 } from "./logic/sim.ts";
 import { FIREWORK, particleAt, particlesFor, type Particle } from "./logic/fireworks.ts";
 import { browserStore, load, save } from "./logic/save.ts";
@@ -121,6 +123,7 @@ layer.innerHTML = `
       <button class="wl-btn" type="button" data-b="chest" hidden>📦 Truhe</button>
       <button class="wl-btn" type="button" data-b="give" hidden>🤝 Geben</button>
       <button class="wl-btn" type="button" data-b="rocket" hidden>🚀 Zünden</button>
+      <button class="wl-btn" type="button" data-b="ring" aria-label="💍 Ring" hidden>💍 Ring</button>
       <button class="wl-btn" type="button" data-b="build">Bauen</button>
       <button class="wl-btn" type="button" data-b="eat">Essen</button>
       <button class="wl-btn primary wl-act" type="button" data-b="act" aria-label="Aktion">Aktion</button>
@@ -140,6 +143,8 @@ let landedAt = -Infinity;
 let hutAngle: number | null = null;
 /** Sprechblase des Hügel-Wichtels sichtbar (WL-AK-64) */
 let burrowTalk = false;
+/** Deckkraft der eigenen Figur (Test-Hook, WL-AK-69) */
+let meAlpha = 1;
 const nightCtx = night.getContext("2d")!;
 
 // --- Spielzustand -------------------------------------------------------
@@ -412,6 +417,13 @@ function openChest() {
   el.querySelector('[data-a="back"]')!.addEventListener("click", () => resume());
 }
 
+/** Wichtelring anstecken/abnehmen (WL-AK-68) */
+function doRing() {
+  if (!canPlay()) return;
+  if (mode === "guest") return guestSend({ v: 1, k: "ring" });
+  toast(toggleRing(state, me()), 2.5);
+}
+
 /** Rakete zünden (WL-AK-66) */
 function doRocket() {
   if (!canPlay()) return;
@@ -446,6 +458,7 @@ $('[data-b="radio"]').addEventListener("click", () => openRadio());
 $('[data-b="chest"]').addEventListener("click", () => openChest());
 $('[data-b="give"]').addEventListener("click", () => toggleGive(true));
 $('[data-b="rocket"]').addEventListener("click", () => doRocket());
+$('[data-b="ring"]').addEventListener("click", () => doRing());
 $('[data-b="build"]').addEventListener("click", () => toggleBuild());
 $('[data-b="tent"]').addEventListener("click", () => doBuild("tent"));
 $('[data-b="fire"]').addEventListener("click", () => doBuild("fire"));
@@ -477,6 +490,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyB") toggleBuild();
   if (e.code === "KeyC") openChest();
   if (e.code === "KeyR" && screen === "play" && me().rockets > 0) doRocket();
+  if (e.code === "KeyI" && screen === "play" && me().ring) doRing();
   if (e.code === "KeyG") toggleGive(eatBar.hidden === true);
   if (!eatBar.hidden && eatBar.dataset.mode === "eat" && /^Digit[1-5]$/.test(e.code)) {
     const k = foodsOf(me())[Number(e.code.slice(5)) - 1];
@@ -1111,6 +1125,9 @@ function onGuestMsg(id: string, d: unknown) {
     case "launch":
       say(launchRocket(world, state, p).text);
       break;
+    case "ring":
+      say(toggleRing(state, p));
+      break;
     case "give": {
       const r = giveFood(state, p, g.food);
       say(r.text);
@@ -1511,6 +1528,11 @@ class WorldScene extends Phaser.Scene {
         c.setPosition(s.x, s.y - 16).setDepth(s.depth + 1);
       }
       if (q.moving) s.y -= Math.floor(time / 120) % 2;
+      // Wichtelring: durchsichtig; schwindelig: kurz wackeln (WL-AK-68)
+      s.setAlpha(q.ringOn ? 0.45 : 1);
+      const dz = q.dizzyAt !== undefined ? state.total - q.dizzyAt : Infinity;
+      s.setAngle(dz >= 0 && dz < 2.5 ? Math.sin(time / 60) * 12 * (1 - dz / 2.5) : 0);
+      if (q.id === meId) meAlpha = s.alpha;
       if (q.moving || q.chop) s.setFlipX(isoX(q.fx, q.fy) < 0);
       if (q.id !== meId) {
         seen.add(`l:${q.id}`);
@@ -1838,6 +1860,13 @@ function updateHud() {
   hud("rockets").hidden = p.rockets <= 0;
   hud("rockets").textContent = `🚀 ${p.rockets}`;
   $<HTMLButtonElement>('[data-b="rocket"]').hidden = p.rockets <= 0;
+  {
+    const rb = $<HTMLButtonElement>('[data-b="ring"]');
+    rb.hidden = !p.ring;
+    const label = ringLabel(p);
+    if (rb.textContent !== label) rb.textContent = label;
+    rb.classList.toggle("primary", p.ringOn);
+  }
   for (const k of ["apples", "mushrooms", "cans", "fish"] as const) {
     const el = hud(k);
     el.hidden = p[k] <= 0;
@@ -1972,6 +2001,10 @@ if (debugEnabled) {
           home: p.home,
           burrowSeen: p.burrowSeen,
           rockets: p.rockets,
+          ring: p.ring,
+          ringOn: p.ringOn,
+          ringUsed: p.ringUsed,
+          alpha: meAlpha,
         },
         action: actionFor(world, state, p)?.kind ?? null,
         fires: state.fires.map((f) => ({

@@ -389,6 +389,34 @@ Drei Leisten von 0 bis 100 % stehen immer oben im Bild:
   findet jeder sie für sich.
 - Inseln, Hütte, Seen und Tiere bleiben, wie sie waren (die Höhle kommt mit eigenem Zufall dazu).
 
+### Der Wichtelring
+
+Der Hügel-Wichtel aus der versteckten Höhle schenkt einen Zauberring – eine eigene Idee nach dem
+alten Märchenmotiv des Unsichtbarkeits-Rings, keine Figur oder kein Gegenstand aus Büchern oder
+Filmen.
+
+- **Geschenk:** Kommt man an die Hügelhöhle (3 Felder) und hat noch keinen Ring, schenkt der
+  Wichtel ihn: „💍 Der Hügel-Wichtel schenkt dir einen Wichtelring! Steck ihn an, dann sehen dich
+  die Tiere nicht.“ Jede Figur bekommt **einen** Ring. Wer die Höhle schon vor diesem Update
+  gefunden hat, bekommt ihn beim nächsten Besuch.
+- **Anstecken und Abnehmen:** Knopf „💍 Ring“ (Taste **I**), sobald man den Ring hat. Er zeigt,
+  ob der Ring steckt, und dann die restliche Zeit (z. B. „💍 0:42“).
+- **Wirkung, solange der Ring steckt:**
+  - Die Tiere sehen einen nicht: Sie **laufen nicht weg**, auch wenn man ganz nah herangeht.
+    Entdecken fürs Tierbuch geht wie immer.
+  - Die eigene Figur wird **durchsichtig** (etwa halb), ist aber noch gut zu sehen – auch für
+    die anderen Spieler.
+- **Schwindelig:** Der Ring darf zusammengerechnet höchstens **1 Minute** stecken. Dann wird
+  einem schwindelig („😵 Dir wird schwindelig – du nimmst den Ring ab.“), der Ring geht von
+  selbst ab, die Figur wackelt kurz, und man muss **mindestens 5 Minuten** warten, bis man ihn
+  wieder anstecken kann. Versucht man es früher: „😵 Dir ist noch schwindelig – warte noch 3:12.“
+- **Zwischendurch abnehmen** spart die restliche Zeit auf: Wer den Ring nach 20 Sekunden abnimmt,
+  hat beim nächsten Anstecken noch 40 Sekunden. Nach 5 Minuten ohne Ring ist die volle Minute
+  wieder da.
+- Gezählt wird Spielzeit (allein und pausiert läuft sie nicht weiter). Im Schlaf geht der Ring ab.
+- **Speichern und Mehrspieler:** Ring, verbrauchte Zeit und Wartezeit werden gespeichert; beim
+  Laden steckt der Ring nicht. Alle Spieler sehen, wer gerade durchsichtig ist.
+
 ## Tag und Nacht
 
 - **Ein Spieltag dauert ca. 10 Minuten:** Morgen 0,5 Min., Tag 5,5 Min., Dämmerung 1 Min.,
@@ -496,6 +524,7 @@ wird auch als Gast gespeichert. Kaputte Daten ergeben ein leeres Tierbuch.
 | Essen                                                       | Q                     | Button „Essen“                        |
 | Bauen (Zelt / Feuer)                                        | B                     | Button „Bauen“                        |
 | Rakete zünden (nur dunkel, mit Raketen)                     | R                     | Button „🚀 Zünden“                    |
+| Wichtelring anstecken / abnehmen (mit Ring)                 | I                     | Button „💍 Ring“                      |
 | Menü                                                        | Esc                   | Button „Menü“                         |
 
 Alle Bedienelemente liegen im sicheren Bereich (MANIFEST-AK-08). Bei Fokusverlust pausiert das
@@ -765,6 +794,16 @@ Figur steht.
 - **WL-AK-67** (E2E Desktop + Mobile) Nachts an der Hütte „Nehmen: 🚀“ → 🚀 1 in der Anzeige →
   „🚀 Zünden“ → ein Feuerwerk ist zu sehen (Test-Hook zählt Partikel > 0), die Kiste zeigt 98;
   tagsüber zeigt „🚀 Zünden“ den Hinweis und zündet nichts.
+- **WL-AK-68** (Vitest) Wichtelring: An der Höhle bekommt eine Figur ohne Ring genau einmal einen
+  (auch wenn sie die Höhle schon kannte). Mit Ring an fliehen Tiere nicht vor ihr (ohne Ring schon),
+  Entdecken klappt weiter. Nach 60 Sekunden Tragen geht der Ring mit Meldung ab; 5 Minuten lang
+  lässt er sich nicht anstecken (Meldung mit Restzeit), danach wieder mit voller Minute.
+  Abnehmen nach 20 Sekunden lässt 40 Sekunden übrig; nach 5 Minuten ohne Ring ist es wieder eine
+  volle Minute. Schlafen nimmt den Ring ab. Ring, Zeit und Wartezeit überstehen Speichern/Laden
+  (Ring steckt danach nicht); der Schnappschuss zeigt Gästen, wer den Ring trägt.
+- **WL-AK-69** (E2E Desktop + Mobile) Zur Höhle → Meldung „💍 Der Hügel-Wichtel schenkt dir einen
+  Wichtelring! …“ → Knopf „💍 Ring“ erscheint; antippen → Ring steckt, die Figur ist durchsichtig
+  (Test-Hook) und der Knopf zeigt die Restzeit; nochmal antippen → Ring ist ab.
 
 ## Nicht-Ziele (MVP)
 

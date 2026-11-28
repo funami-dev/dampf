@@ -35,7 +35,8 @@ export type GuestMsg =
   | { v: 1; k: "chest"; kind: ItemKind; dir: "put" | "take" }
   | { v: 1; k: "give"; food: FoodKind }
   | { v: 1; k: "rocket"; dir: "put" | "take"; n: 1 | 5 }
-  | { v: 1; k: "launch" };
+  | { v: 1; k: "launch" }
+  | { v: 1; k: "ring" };
 
 export interface PlayerSnap {
   id: string;
@@ -61,6 +62,11 @@ export interface PlayerSnap {
   rod?: boolean;
   /** Feuerwerksraketen (WL-AK-65; fehlen bei älteren Gastgebern) */
   rockets?: number;
+  /** Wichtelring (WL-AK-68; fehlen bei älteren Gastgebern) */
+  ring?: boolean;
+  ringOn?: boolean;
+  ringUsed?: number;
+  ringBlockedUntil?: number | null;
   radio: boolean;
   landing: number;
 }
@@ -149,6 +155,8 @@ export function parseGuest(d: unknown): GuestMsg | null {
         : null;
     case "launch":
       return { v: 1, k: "launch" };
+    case "ring":
+      return { v: 1, k: "ring" };
     case "give":
       return (FOOD_KINDS as unknown[]).includes(d.food)
         ? { v: 1, k: "give", food: d.food as FoodKind }
@@ -183,6 +191,10 @@ function playerSnap(p: unknown): p is PlayerSnap {
     ) &&
     (p.rod === undefined || bool(p.rod)) &&
     (p.rockets === undefined || num(p.rockets)) &&
+    (p.ring === undefined || bool(p.ring)) &&
+    (p.ringOn === undefined || bool(p.ringOn)) &&
+    (p.ringUsed === undefined || num(p.ringUsed)) &&
+    (p.ringBlockedUntil === undefined || p.ringBlockedUntil === null || num(p.ringBlockedUntil)) &&
     bool(p.radio) &&
     num(p.landing)
   );
@@ -311,6 +323,10 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       fish: p.fish,
       rod: p.rod,
       rockets: p.rockets,
+      ring: p.ring,
+      ringOn: p.ringOn,
+      ringUsed: +p.ringUsed.toFixed(1),
+      ringBlockedUntil: p.ringBlockedUntil,
       radio: p.radio,
       landing: +p.landing.toFixed(2),
     })),
@@ -355,6 +371,11 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean) {
         hutSeen: true,
         burrowSeen: true,
         rockets: 0,
+        ring: false,
+        ringOn: false,
+        ringUsed: 0,
+        ringOffAt: null,
+        ringBlockedUntil: null,
         exhausted: false,
         running: false,
         chop: null,
@@ -374,6 +395,10 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean) {
       fish: q.fish ?? 0,
       rod: q.rod === true,
       rockets: q.rockets ?? 0,
+      ring: q.ring === true,
+      ringOn: q.ringOn === true,
+      ringUsed: q.ringUsed ?? 0,
+      ringBlockedUntil: q.ringBlockedUntil ?? null,
       radio: q.radio,
       landing: q.landing,
       sleeping: local ? p.sleeping && q.sleeping : q.sleeping,
