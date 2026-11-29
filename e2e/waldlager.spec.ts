@@ -908,6 +908,8 @@ test("WL-AK-43/58: Hütte, Truhe, Apfelbaum und Ess-Auswahl", async ({ page }) =
   await box.getByRole("button", { name: "Nehmen: 🪵" }).click();
   await expect.poll(async () => (await state(page)).me.wood).toBe(3);
   await tap("Fertig");
+  // auf dem Handy stehen die Vorräte im 🎒 Beutel (WL-AK-89)
+  if (mobile) await tap("🎒 Vorräte");
   await expect(page.getByText("🥫 2")).toBeVisible();
 
   // Apfelbaum schütteln
@@ -1553,5 +1555,64 @@ test("WL-AK-86: Handlaterne aus Glühwürmchen", async ({ page }) => {
   await expect.poll(async () => (await state(page)).me.handLantern).toBe(true);
   await expect(page.locator('[data-h="hand"]')).toBeVisible();
   expect((await state(page)).me.fireflies).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-88: Handy – Rad wird beim Laufen kleiner", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobile");
+  const { errors } = await startGame(page);
+  const [sx, sy] = (await hooks(page, (h) => h.buildSpot()))!;
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5), [sx, sy]);
+  const eat = page.getByRole("button", { name: "Essen" });
+  await page.waitForTimeout(400);
+  const still = (await eat.boundingBox())!;
+  const stick = (await page.getByRole("slider", { name: "Laufen" }).boundingBox())!;
+  const cx = stick.x + stick.width / 2;
+  const cy = stick.y + stick.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: cx, y: cy }],
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: cx + 40, y: cy }],
+  });
+  await expect(page.locator(".wl-layer.wl-walking")).toHaveCount(1);
+  await page.waitForTimeout(400);
+  const walking = (await eat.boundingBox())!;
+  expect(walking.width).toBeLessThan(still.width * 0.85);
+  const main = (await page.getByRole("button", { name: "Aktion" }).boundingBox())!;
+  const dist = (b: { x: number; y: number; width: number; height: number }) =>
+    Math.hypot(
+      b.x + b.width / 2 - (main.x + main.width / 2),
+      b.y + b.height / 2 - (main.y + main.height / 2),
+    );
+  expect(dist(walking)).toBeLessThan(dist(still));
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(page.locator(".wl-layer.wl-walking")).toHaveCount(0);
+  await page.waitForTimeout(400);
+  expect((await eat.boundingBox())!.width).toBeCloseTo(still.width, 0);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-89: Handy – Vorräte im 🎒 Beutel", async ({ page }) => {
+  const { errors, tap } = await startGame(page);
+  const bag = page.getByRole("button", { name: "🎒 Vorräte" });
+  const wood = page.locator('[data-h="wood"]');
+  if (!isMobile(page)) {
+    await expect(bag).toBeHidden();
+    await expect(wood).toBeVisible();
+    expect(errors).toEqual([]);
+    return;
+  }
+  await expect(bag).toBeVisible();
+  await expect(wood).toBeHidden();
+  await expect(page.locator('[data-h="battery"]')).toBeVisible();
+  await tap("🎒 Vorräte");
+  await expect(wood).toBeVisible();
+  await expect(bag).toHaveAttribute("aria-expanded", "true");
+  await tap("🎒 Vorräte");
+  await expect(wood).toBeHidden();
   expect(errors).toEqual([]);
 });

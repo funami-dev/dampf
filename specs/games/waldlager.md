@@ -665,6 +665,14 @@ Bedienung wie bisher.
 - **Oben rechts:** Uhr und Kompass kleiner, „Menü“ als runder Knopf „☰“.
 - **Bau- und Essens-Leiste:** auf dem Handy nur Emoji und Kosten (z. B. „⛺ 8🪵“, „🔥 3🪵“).
 - Ziel: deutlich mehr von der Welt zu sehen; Bedienelemente überdecken die Bildmitte nicht.
+- **Rad beim Laufen** (Feedback `fb_56qlky57`): Solange die Figur läuft, rutschen die kleinen
+  Knöpfe des Aktionsrads mit einer weichen Animation (etwa ¼ Sekunde) näher an den großen Knopf
+  und werden kleiner (etwa 70 %). Steht die Figur ¼ Sekunde still, gehen sie wieder auf. Bedienbar
+  bleiben sie auch beim Laufen.
+- **🎒 Beutel statt Vorratszeile** (Feedback `fb_wxcplk9w`): Oben links steht auf dem Handy statt
+  der Vorräte nur ein runder Knopf **🎒**. Antippen klappt die Vorräte auf (alle Sorten mit Zahl),
+  nochmal antippen klappt sie wieder zu; das Spiel läuft dabei weiter. Immer sichtbar daneben
+  bleiben 🔦 Akku, 🏮 Handlaterne und 🎣 Angel. Am Computer bleibt die Vorratszeile wie bisher.
 - **Kein Vergrößern** (Feedback `fb_yor0d0pd`): Schnelles Tippen auf Knöpfe, Rad, Joystick oder
   Spielfläche vergrößert die Seite nie. Alle Bedienelemente des Spiels (außer scrollbaren
   Fenstern) lassen keine Browser-Gesten zu, und die Spielseite erlaubt keinen Zoom über 100 %;
@@ -1092,6 +1100,11 @@ Figur steht.
   Taschenlampe an → Kegel sichtbar (Test-Hook).
 - **WL-AK-87** (Vitest) Holz (`fb_st7f83c3`): Ein Baum fällt nach 4 Schlägen immer; über viele
   Bäume gibt etwa ein Drittel 1 Holz (zwischen 25 % und 42 % bei 300 Bäumen), nie mehr als 1.
+- **WL-AK-88** (E2E Mobile) Rad beim Laufen (`fb_56qlky57`): Während der Joystick die Figur bewegt,
+  sind die kleinen Knöpfe kleiner und näher am großen Knopf; nach dem Loslassen wieder normal.
+- **WL-AK-89** (E2E Mobile) Beutel (`fb_wxcplk9w`): Oben links ist ein 🎒-Knopf, die Vorräte sind
+  zugeklappt, 🔦 Akku ist sichtbar; Antippen → Vorräte (z. B. 🪵) sichtbar; nochmal → zu.
+  (E2E Desktop) Vorratszeile wie bisher, kein Beutel.
 - **WL-AK-80** (Vitest) Landschaft (`fb_c8f9a72x`): Für mehrere Seeds höchstens 8 Wasserfälle an
   Höhenstufen von Flüssen; Palmen nur auf Sand nahe am Meer und hackbar; genau ein Steinkreis
   (8 Steine, Mitte frei) und genau eine Burgruine (auf Hügel, mit erreichbarer Schatztruhe mit

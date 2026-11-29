@@ -559,8 +559,7 @@
 /* --- Handy-Bedienung (WL-AK-78) ------------------------------------------------ */
 .wl-mobile .wl-btn .t,
 .wl-mobile .wl-bar u,
-.wl-mobile [data-h="axe"],
-.wl-mobile .wl-tools:not(:has([data-h="rod"]:not([hidden]))) {
+.wl-mobile [data-h="axe"] {
   display: none;
 }
 .wl-mobile .wl-btn .e,
@@ -725,4 +724,53 @@
 }
 [data-h="battery"].low {
   color: #ff6b5b;
+}
+
+/* Rad beim Laufen: kleine Knöpfe rutschen weich nach innen und werden kleiner (WL-AK-88) */
+.wl-mobile .wl-actions .wl-btn:not(.wl-act) {
+  transition:
+    left 0.25s ease,
+    top 0.25s ease,
+    transform 0.25s ease;
+}
+.wl-mobile.wl-walking .wl-actions .wl-btn:not(.wl-act) {
+  transform: scale(0.7);
+}
+
+/* 🎒 Beutel: nur auf dem Handy, Vorräte auf- und zuklappen (WL-AK-89) */
+.wl-bag {
+  display: none;
+}
+.wl-mobile .wl-bag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f4efe1;
+  font-size: 18px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  touch-action: none;
+}
+.wl-mobile .wl-hud .wl-bag[aria-expanded="true"] {
+  background: #f6c344;
+}
+.wl-mobile .wl-hud .wl-inv:not(.wl-tools) {
+  display: none;
+}
+.wl-mobile .wl-hud.wl-bag-open .wl-inv:not(.wl-tools) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  max-width: 170px;
+  padding-top: 4px;
+}
+.wl-mobile .wl-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

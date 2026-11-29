@@ -111,8 +111,8 @@ layer.innerHTML = `
       <div class="wl-bar" data-n="rest"><span><em aria-hidden="true">😴</em><u>Müdigkeit</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="fitness"><span><em aria-hidden="true">💪</em><u>Fitness</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="warmth" hidden><span><em aria-hidden="true">🔥</em><u>Wärme</u></span><i><b></b></i></div>
-      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span> <span data-h="hand" hidden title="Handlaterne">🏮</span> <span data-h="battery" title="Akku der Taschenlampe">🔦 100%</span></div>
-      <div class="wl-inv wl-tools" aria-label="Werkzeuge"><span data-h="axe" title="Axt">🪓</span> <span data-h="rod" title="Angel" hidden>🎣</span></div>
+      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span></div>
+      <div class="wl-inv wl-tools" aria-label="Werkzeuge"><button class="wl-bag" type="button" data-b="bag" aria-label="🎒 Vorräte" aria-expanded="false">🎒</button> <span data-h="axe" title="Axt">🪓</span> <span data-h="rod" title="Angel" hidden>🎣</span> <span data-h="hand" hidden title="Handlaterne">🏮</span> <span data-h="battery" title="Akku der Taschenlampe">🔦 100%</span></div>
     </div>
     <div class="wl-side">
       <div class="wl-clock" data-h="clock">07:00</div>
@@ -353,7 +353,13 @@ const WHEEL = ["eat", "build", "radio", "chest", "give", "throw", "rocket", "rin
 const WHEEL_BOX = 230;
 const WHEEL_MAIN = 84;
 const WHEEL_SMALL = 52;
+/** Rad beim Laufen kleiner und näher (WL-AK-88): erst ¼ s nach dem Stehenbleiben wieder auf */
+let wheelMovingUntil = 0;
 function layoutWheel() {
+  const walking = me().moving || Math.hypot(stick.x, stick.y) > 0.15;
+  if (walking) wheelMovingUntil = performance.now() + 250;
+  const small = performance.now() < wheelMovingUntil;
+  layer.classList.toggle("wl-walking", small);
   const btns = WHEEL.map((k) => layer.querySelector<HTMLButtonElement>(`[data-b="${k}"]`)).filter(
     (b): b is HTMLButtonElement => !!b,
   );
@@ -365,7 +371,7 @@ function layoutWheel() {
   const c = WHEEL_BOX - WHEEL_MAIN / 2;
   const rings = [shown.slice(0, 5), shown.slice(5)];
   rings.forEach((ring, r) => {
-    const rad = r === 0 ? 104 : 158;
+    const rad = (r === 0 ? 104 : 158) * (small ? 0.66 : 1);
     ring.forEach((b, i) => {
       const a = Math.PI * (1 + (ring.length === 1 ? 0.25 : (0.5 * i) / (ring.length - 1)));
       b.style.left = `${Math.round(c + Math.cos(a) * rad - WHEEL_SMALL / 2)}px`;
@@ -679,6 +685,13 @@ $('[data-b="give"]').addEventListener("click", () => toggleGive(true));
 $('[data-b="rocket"]').addEventListener("click", () => doRocket());
 $('[data-b="throw"]').addEventListener("click", () => doThrow());
 $('[data-b="lamp"]').addEventListener("click", () => doFlash());
+// 🎒 Beutel: Vorräte auf- und zuklappen, das Spiel läuft weiter (WL-AK-89)
+$('[data-b="bag"]').addEventListener("click", () => {
+  const hudEl = $(".wl-hud");
+  const open = !hudEl.classList.contains("wl-bag-open");
+  hudEl.classList.toggle("wl-bag-open", open);
+  $('[data-b="bag"]').setAttribute("aria-expanded", String(open));
+});
 $('[data-b="handlantern"]').addEventListener("click", () => doBuild("handlantern"));
 $('[data-b="ring"]').addEventListener("click", () => doRing());
 $('[data-b="build"]').addEventListener("click", () => toggleBuild());
