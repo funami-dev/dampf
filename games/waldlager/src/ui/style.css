@@ -132,6 +132,11 @@
   background: rgba(20, 32, 18, 0.8);
   padding: 6px;
   border-radius: 12px;
+  /* über den Knöpfen unten und nie breiter als der Bildschirm */
+  z-index: 5;
+  max-width: calc(100% - 16px);
+  flex-wrap: wrap;
+  justify-content: center;
 }
 .wl-buildbar[hidden] {
   display: none;
