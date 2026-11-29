@@ -11,8 +11,16 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "changelog": [
+    {
+      "version": "1.26.0",
+      "date": "2026-11-29",
+      "time": "21:00",
+      "items": [
+        "Riechst du den Kräutertee? Der Duft verrät, in welcher Richtung die Hügelhöhle liegt 🍵"
+      ]
+    },
     {
       "version": "1.25.0",
       "date": "2026-11-29",
