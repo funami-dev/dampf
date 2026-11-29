@@ -1650,3 +1650,48 @@ test("WL-AK-80: Burgruine mit Schatztruhe und Steinkreis", async ({ page }) => {
   await expect(page.getByText(/uralter Steinkreis/)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("WL-AK-90: Handy – Tippen trifft auch direkt nach dem Laufen, genau einmal", async ({
+  page,
+}) => {
+  test.skip(!isMobile(page), "nur Mobile");
+  test.setTimeout(120_000);
+  const { errors, tap } = await startGame(page);
+  const [sx0, sy0] = (await hooks(page, (h) => h.buildSpot()))!;
+  await page.evaluate(
+    ([x, y]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5),
+    [sx0, sy0],
+  );
+  const cdp = await page.context().newCDPSession(page);
+  const stick = (await page.getByRole("slider", { name: "Laufen" }).boundingBox())!;
+  const sx = stick.x + stick.width / 2;
+  const sy = stick.y + stick.height / 2;
+  for (let i = 0; i < 6; i++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: sx, y: sy, id: 1 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: sx + 30, y: sy, id: 1 }],
+    });
+    await page.waitForTimeout(400);
+    const bb = (await page.getByRole("button", { name: "Bauen" }).boundingBox())!;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(260);
+    const p = { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2, id: 2 };
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [p] });
+    await page.waitForTimeout(120);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(async () => (await state(page)).building, { timeout: 2000 }).toBe(true);
+    await tap("✕");
+    await expect.poll(async () => (await state(page)).building).toBe(false);
+  }
+  // ein Tipp löst genau einmal aus: die Essens-Leiste geht auf und bleibt offen
+  await hooks(page, (h) => h.give({ berries: 2, apples: 2 }));
+  await tap("Essen");
+  await expect(page.locator(".wl-eatbar")).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.locator(".wl-eatbar")).toBeVisible();
+  expect(errors).toEqual([]);
+});

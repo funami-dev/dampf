@@ -356,8 +356,11 @@ const WHEEL_SMALL = 52;
 /** Rad beim Laufen kleiner und näher (WL-AK-88): erst ¼ s nach dem Stehenbleiben wieder auf */
 let wheelMovingUntil = 0;
 function layoutWheel() {
+  // solange ein Finger auf dem Rad liegt, bewegt sich nichts (WL-AK-90)
+  if (wheelPresses.size) return;
   const walking = me().moving || Math.hypot(stick.x, stick.y) > 0.15;
-  if (walking) wheelMovingUntil = performance.now() + 250;
+  // nach dem Stehenbleiben bleibt das Rad noch 1,5 s klein: wer gleich tippt, trifft
+  if (walking) wheelMovingUntil = performance.now() + WHEEL_SETTLE;
   const small = performance.now() < wheelMovingUntil;
   layer.classList.toggle("wl-walking", small);
   const btns = WHEEL.map((k) => layer.querySelector<HTMLButtonElement>(`[data-b="${k}"]`)).filter(
@@ -379,6 +382,46 @@ function layoutWheel() {
     });
   });
 }
+// Zuverlässiges Tippen (WL-AK-90): Ein Tipp zählt, wenn der Finger auf dem Knopf aufsetzt und
+// wieder loslässt – auch wenn der Knopf sich dazwischen bewegt. Der eingebaute Klick des Browsers
+// wird dann unterdrückt, damit nichts doppelt passiert.
+const WHEEL_SETTLE = 1500;
+const wheelPresses = new Map<number, { b: HTMLButtonElement; t: number }>();
+let ownClick = false;
+let blockClicksUntil = 0;
+layer.addEventListener("pointerdown", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".wl-actions .wl-btn");
+  if (!b || !layer.classList.contains("wl-mobile")) return;
+  wheelPresses.set(e.pointerId, { b, t: performance.now() });
+  try {
+    b.setPointerCapture(e.pointerId);
+  } catch {
+    /* ältere Browser */
+  }
+});
+layer.addEventListener("pointerup", (e) => {
+  const press = wheelPresses.get(e.pointerId);
+  if (!press) return;
+  wheelPresses.delete(e.pointerId);
+  // lange gedrückt: nur den Namen zeigen
+  if (performance.now() - press.t >= 500 || press.b.disabled || press.b.hidden) return;
+  blockClicksUntil = performance.now() + 600;
+  ownClick = true;
+  press.b.click();
+  ownClick = false;
+});
+layer.addEventListener("pointercancel", (e) => wheelPresses.delete(e.pointerId));
+layer.addEventListener(
+  "click",
+  (e) => {
+    if (ownClick || performance.now() > blockClicksUntil) return;
+    if (!(e.target as HTMLElement).closest(".wl-actions .wl-btn")) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  },
+  true,
+);
+
 // lange drücken zeigt den Namen eines Knopfes
 let pressTimer: ReturnType<typeof setTimeout> | null = null;
 layer.addEventListener("pointerdown", (e) => {

@@ -668,8 +668,13 @@ Bedienung wie bisher.
 - Ziel: deutlich mehr von der Welt zu sehen; Bedienelemente überdecken die Bildmitte nicht.
 - **Rad beim Laufen** (Feedback `fb_56qlky57`): Solange die Figur läuft, rutschen die kleinen
   Knöpfe des Aktionsrads mit einer weichen Animation (etwa ¼ Sekunde) näher an den großen Knopf
-  und werden kleiner (etwa 70 %). Steht die Figur ¼ Sekunde still, gehen sie wieder auf. Bedienbar
+  und werden kleiner (etwa 70 %). Steht die Figur 1,5 Sekunden still, gehen sie wieder auf. Bedienbar
   bleiben sie auch beim Laufen.
+- **Zuverlässiges Tippen** (Fehler): Ein Tipp auf einen Knopf im Aktionsrad zählt, sobald der
+  Finger auf dem Knopf aufsetzt und wieder loslässt – auch wenn sich der Knopf dazwischen bewegt;
+  er löst genau einmal aus. Nach dem Stehenbleiben bleibt das Rad noch **1,5 Sekunden** klein,
+  damit man direkt nach dem Laufen trifft; solange ein Finger auf dem Rad liegt, verschiebt es
+  sich nicht.
 - **🎒 Beutel statt Vorratszeile** (Feedback `fb_wxcplk9w`): Oben links steht auf dem Handy statt
   der Vorräte nur ein runder Knopf **🎒**. Antippen klappt die Vorräte auf (alle Sorten mit Zahl),
   nochmal antippen klappt sie wieder zu; das Spiel läuft dabei weiter. Immer sichtbar daneben
@@ -1103,6 +1108,9 @@ Figur steht.
   Bäume gibt etwa ein Drittel 1 Holz (zwischen 25 % und 42 % bei 300 Bäumen), nie mehr als 1.
 - **WL-AK-88** (E2E Mobile) Rad beim Laufen (`fb_56qlky57`): Während der Joystick die Figur bewegt,
   sind die kleinen Knöpfe kleiner und näher am großen Knopf; nach dem Loslassen wieder normal.
+- **WL-AK-90** (E2E Mobile) Zuverlässiges Tippen: Joystick ziehen, loslassen und sofort auf
+  „Bauen“ tippen öffnet die Bau-Leiste – sechsmal hintereinander; ein Tipp, bei dem das Rad
+  dazwischen aufgeht, zählt genau einmal (Essen-Leiste geht auf, nicht wieder zu).
 - **WL-AK-89** (E2E Mobile) Beutel (`fb_wxcplk9w`): Oben links ist ein 🎒-Knopf, die Vorräte sind
   zugeklappt, 🔦 Akku ist sichtbar; Antippen → Vorräte (z. B. 🪵) sichtbar; nochmal → zu.
   (E2E Desktop) Vorratszeile wie bisher, kein Beutel.

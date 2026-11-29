@@ -11,8 +11,16 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.24.0",
+  "version": "1.24.1",
   "changelog": [
+    {
+      "version": "1.24.1",
+      "date": "2026-11-29",
+      "time": "18:21",
+      "items": [
+        "Fehler behoben: Auf dem Handy reagieren die Knöpfe im Aktionsrad jetzt bei jedem Tippen – auch direkt nach dem Laufen"
+      ]
+    },
     {
       "version": "1.24.0",
       "date": "2026-11-29",
