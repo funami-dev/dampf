@@ -30,6 +30,22 @@ describe("WL-AK-92: Duft-Hinweis zur Hügelhöhle", () => {
     expect(SCENT.minDist).toBe(15);
   });
 
+  it("Duft ist eine leise Meldung", () => {
+    const s = createState(w);
+    const p = addPlayer(w, s, "me", "Kim", "#e74c3c");
+    p.landing = 0;
+    Object.assign(p, { x: w.burrow.x + 40.5, y: w.burrow.y + 0.5 });
+    const ev: { text: string; quiet?: boolean }[] = [];
+    for (let k = 0; k < 1200; k++) {
+      p.needs = { ...p.needs, hunger: 100, rest: 100, warmth: 100 };
+      s.total = Math.floor(s.total / DAY) * DAY + 100;
+      ev.push(...stepWorld(w, s, 1));
+    }
+    const scent = ev.filter((e) => e.text.startsWith("🍵 Es riecht"));
+    expect(scent.length).toBeGreaterThan(0);
+    expect(scent.every((e) => e.quiet === true)).toBe(true);
+  });
+
   it("nah, nachts oder nach dem Fund nie", () => {
     const s = createState(w);
     const p = addPlayer(w, s, "me", "Kim", "#e74c3c");

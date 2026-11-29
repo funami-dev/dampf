@@ -712,6 +712,8 @@ function wake(p: Player) {
 export interface GameEvent {
   player: string;
   text: string;
+  /** leise Meldung: überschreibt keine gerade sichtbare andere Meldung (Duft, WL-AK-92) */
+  quiet?: boolean;
 }
 
 /** Ein Zeitschritt der Welt: Uhr, Nachwachsen, Feuer, Tiere, Leisten (WL-AK-03..09). */
@@ -803,6 +805,7 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       events.push({
         player: p.id,
         text: `🍵 Es riecht nach frischem Kräutertee … irgendwo im ${directionName(w.burrow.x + 0.5 - p.x, w.burrow.y + 0.5 - p.y)}.`,
+        quiet: true,
       });
     // Steinkreis und Burgruine: Meldung beim ersten Besuch (WL-AK-80)
     const sc = w.stoneCircle;

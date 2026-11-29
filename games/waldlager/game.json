@@ -11,8 +11,16 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.26.0",
+  "version": "1.26.1",
   "changelog": [
+    {
+      "version": "1.26.1",
+      "date": "2026-11-29",
+      "time": "21:24",
+      "items": [
+        "Der Kräuterduft drängelt sich nicht mehr vor: Wichtige Meldungen bleiben stehen 🍵"
+      ]
+    },
     {
       "version": "1.26.0",
       "date": "2026-11-29",
