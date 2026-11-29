@@ -11,8 +11,17 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.23.0",
+  "version": "1.23.1",
   "changelog": [
+    {
+      "version": "1.23.1",
+      "date": "2026-11-29",
+      "time": "16:14",
+      "items": [
+        "Beim Laufen rutscht das Aktionsrad zusammen – so siehst du mehr von der Insel",
+        "Deine Vorräte stecken jetzt im 🎒 Beutel oben links: antippen zum Aufklappen"
+      ]
+    },
     {
       "version": "1.23.0",
       "date": "2026-11-29",
