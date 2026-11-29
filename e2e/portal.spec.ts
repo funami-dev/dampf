@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import {
   formatDate,
+  heroGame,
+  lastChange,
   listedGames,
   loadManifests,
   newsDateTime,
@@ -24,12 +26,9 @@ test.describe("Startseite", () => {
 
     const cards = page.locator("[data-testid=games] > li");
     await expect(cards).toHaveCount(games.length);
-    // das neueste Spiel steht vorn (Feedback fb_oh8ca2xi)
-    const newest = games
-      .map((g) => g.addedAt)
-      .sort()
-      .at(-1);
-    expect(games[0]!.addedAt).toBe(newest);
+    // das zuletzt geänderte Spiel steht vorn (PORTAL-AK-04)
+    const newest = games.map(lastChange).sort().at(-1);
+    expect(lastChange(games[0]!)).toBe(newest);
     for (const [i, game] of games.entries()) {
       const card = cards.nth(i);
       await expect(card.getByRole("heading")).toHaveText(game.title);
@@ -41,6 +40,40 @@ test.describe("Startseite", () => {
       await expect
         .poll(() => img.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth : 0)))
         .toBeGreaterThan(0);
+    }
+    await expectNoErrors(errors);
+  });
+
+  test("PORTAL-AK-12: Hero-Banner über den Spielkarten", async ({ page }) => {
+    const errors = trackErrors(page);
+    const hero = heroGame(games);
+    await page.goto("/");
+    const banner = page.getByTestId("hero");
+    if (!hero) {
+      await expect(banner).toHaveCount(0);
+      return;
+    }
+    await expect(banner).toBeVisible();
+    await expect(banner).toHaveAttribute("data-game", hero.slug);
+    await expect(banner.getByRole("heading")).toHaveText(hero.title);
+    await expect(banner).toContainText(`Neu in Version ${hero.version}`);
+    for (const item of hero.changelog[0]!.items.slice(0, 3))
+      await expect(banner).toContainText(item);
+    const img = banner.getByRole("img");
+    await expect
+      .poll(() => img.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth : 0)))
+      .toBeGreaterThan(0);
+    // über den Spielkarten
+    const hb = (await banner.boundingBox())!;
+    const gb = (await page.getByTestId("games").boundingBox())!;
+    expect(hb.y + hb.height).toBeLessThanOrEqual(gb.y + 1);
+    await expect(banner.getByRole("link", { name: "Jetzt spielen →" })).toHaveAttribute(
+      "href",
+      `/games/${hero.slug}/`,
+    );
+    if (isMobile(page)) {
+      const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(sw).toBeLessThanOrEqual(page.viewportSize()!.width);
     }
     await expectNoErrors(errors);
   });

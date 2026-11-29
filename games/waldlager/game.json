@@ -3,6 +3,7 @@
   "title": "Die Gestrandeten",
   "description": "Nach dem Absturz auf einer einsamen Insel: Holz hacken, Feuer machen, Tiere entdecken und das Funkgerät im Wrack finden – allein oder zusammen.",
   "thumbnail": "thumbnail.png",
+  "hero": "hero.jpg",
   "controls": {
     "keyboard": true,
     "touch": true

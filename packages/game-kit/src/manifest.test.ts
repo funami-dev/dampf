@@ -3,6 +3,8 @@ import {
   compareVersions,
   formatDate,
   newsDateTime,
+  heroGame,
+  lastChange,
   listedGames,
   newGames,
   newsEntries,
@@ -71,19 +73,60 @@ describe("Liste der Startseite", () => {
     expect(listedGames(games).map((g) => g.title)).toEqual(["Mond", "Ähre", "Ameise", "Zebra"]);
   });
 
-  it("PORTAL-AK-04: das neueste Spiel zuerst; „Neu“ für die 3 neuesten bis 30 Tage", () => {
+  it("PORTAL-AK-04: zuletzt geändertes Spiel zuerst; „Neu“ für die 3 jüngsten bis 30 Tage", () => {
+    const log = (date: string, time?: string) => [
+      { version: "1.0.0", date, ...(time ? { time } : {}), items: ["Neu"] },
+    ];
     const games = [
-      game({ slug: "alt", title: "Alt", addedAt: "2026-10-01", order: 1 }),
-      game({ slug: "mitte", title: "Mitte", addedAt: "2026-11-10" }),
-      game({ slug: "neu", title: "Neu", addedAt: "2026-11-26", order: 99 }),
-      game({ slug: "neu2", title: "Neu zwei", addedAt: "2026-11-20" }),
+      game({
+        slug: "alt",
+        title: "Alt",
+        addedAt: "2026-10-01",
+        order: 1,
+        changelog: log("2026-11-28", "09:00"),
+      }),
+      game({ slug: "mitte", title: "Mitte", addedAt: "2026-11-10", changelog: log("2026-11-10") }),
+      game({
+        slug: "neu",
+        title: "Neu",
+        addedAt: "2026-11-26",
+        order: 99,
+        changelog: log("2026-11-26"),
+      }),
+      game({
+        slug: "neu2",
+        title: "Neu zwei",
+        addedAt: "2026-11-20",
+        changelog: log("2026-11-28", "10:30"),
+      }),
     ];
     const list = listedGames(games);
-    expect(list.map((g) => g.slug)).toEqual(["neu", "neu2", "mitte", "alt"]);
-    expect([...newGames(list, "2026-11-27")]).toEqual(["neu", "neu2", "mitte"]);
+    // neu2 (28.11. 10:30) vor alt (28.11. 09:00) vor neu (26.11.) vor mitte (10.11.)
+    expect(list.map((g) => g.slug)).toEqual(["neu2", "alt", "neu", "mitte"]);
+    expect(lastChange(games[0]!)).toBe("2026-11-28T09:00");
+    expect([...newGames(list, "2026-11-27")].sort()).toEqual(["mitte", "neu", "neu2"]);
     // nach 30 Tagen nicht mehr neu
-    expect([...newGames(list, "2026-12-15")]).toEqual(["neu", "neu2"]);
+    expect([...newGames(list, "2026-12-15")].sort()).toEqual(["neu", "neu2"]);
     expect([...newGames(list, "2027-02-01")]).toEqual([]);
+  });
+
+  it("PORTAL-AK-12: Hero ist das zuletzt geänderte Spiel mit hero-Bild", () => {
+    const log = (date: string) => [{ version: "1.0.0", date, items: ["Neu"] }];
+    const a = game({ slug: "a", addedAt: "2026-11-01", changelog: log("2026-11-29") });
+    const b = game({
+      slug: "b",
+      addedAt: "2026-11-01",
+      hero: "hero.jpg",
+      changelog: log("2026-11-20"),
+    });
+    const c = game({
+      slug: "c",
+      addedAt: "2026-11-01",
+      hero: "hero.jpg",
+      changelog: log("2026-11-25"),
+    });
+    expect(heroGame(listedGames([a, b, c]))?.slug).toBe("c");
+    expect(heroGame(listedGames([a]))).toBeNull();
   });
 });
 

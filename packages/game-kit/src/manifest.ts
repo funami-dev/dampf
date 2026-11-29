@@ -29,6 +29,8 @@ export const gameManifestSchema = z
     title: z.string().min(1).max(40),
     description: z.string().min(1).max(160),
     thumbnail: z.string().min(1),
+    /** Bild für den Hero-Banner der Startseite (PORTAL-AK-12), relativ zu public/ */
+    hero: z.string().min(1).optional(),
     controls: z
       .object({ keyboard: z.boolean(), touch: z.boolean() })
       .refine((c) => c.keyboard || c.touch, "mindestens eine Steuerungsart muss true sein"),
@@ -92,12 +94,21 @@ const collator = new Intl.Collator("de");
  * Spiele für die Startseite: nur veröffentlichte, das neueste zuerst (addedAt absteigend), bei
  * gleichem Datum nach order, dann title (PORTAL-AK-04, Feedback fb_oh8ca2xi).
  */
+/** Zeitpunkt der letzten Änderung „JJJJ-MM-TTTHH:MM“: neuester aus addedAt und oberstem Eintrag */
+export function lastChange(g: GameManifest): string {
+  const added = `${g.addedAt}T00:00`;
+  const top = g.changelog[0];
+  const log = top ? `${top.date}T${top.time ?? "00:00"}` : added;
+  return log > added ? log : added;
+}
+
+/** Veröffentlichte Spiele, das zuletzt geänderte zuerst (PORTAL-AK-04) */
 export function listedGames(games: readonly GameManifest[]): GameManifest[] {
   return games
     .filter((g) => g.status === "published")
     .sort(
       (a, b) =>
-        (a.addedAt < b.addedAt ? 1 : a.addedAt > b.addedAt ? -1 : 0) ||
+        (lastChange(a) < lastChange(b) ? 1 : lastChange(a) > lastChange(b) ? -1 : 0) ||
         (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) ||
         collator.compare(a.title, b.title),
     );
@@ -106,8 +117,12 @@ export function listedGames(games: readonly GameManifest[]): GameManifest[] {
 /** „✨ Neu“: die 3 neuesten Spiele, wenn sie höchstens 30 Tage alt sind (Build-Tag `today`) */
 export function newGames(listed: readonly GameManifest[], today: string): Set<string> {
   const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
+  // die 3 mit dem jüngsten addedAt – unabhängig von der Reihenfolge der Liste
+  const newest = [...listed].sort((a, b) =>
+    a.addedAt < b.addedAt ? 1 : a.addedAt > b.addedAt ? -1 : 0,
+  );
   return new Set(
-    listed
+    newest
       .slice(0, 3)
       .filter((g) => day(today) - day(g.addedAt) <= 30)
       .map((g) => g.slug),
@@ -168,4 +183,9 @@ const MONTHS = [
 export function formatDate(iso: string, time?: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   return `${d}. ${MONTHS[m! - 1]} ${y}${time ? `, ${time} Uhr` : ""}`;
+}
+
+/** Spiel für den Hero-Banner: das zuletzt geänderte mit hero-Bild (PORTAL-AK-12) */
+export function heroGame(listed: readonly GameManifest[]): GameManifest | null {
+  return listed.find((g) => !!g.hero) ?? null;
 }
