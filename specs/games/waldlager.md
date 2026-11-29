@@ -80,10 +80,11 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
 - **Erklärung nach der Landung:** Beim ersten Landen in einer Welt erscheint eine kurze Karte
   „🎒 Am Fallschirm hing deine Notfall-Ausrüstung“ mit drei Zeilen: „🪓 Axt – zum Holzhacken“,
   „🔦 Taschenlampe – für die Nacht“, „☀️ Solarpanel – lädt die Lampe auf“ und dem Knopf „Los
-  geht's“. Im Menü lässt sie sich unter „🎒 Ausrüstung“ wieder öffnen.
+  geht's“. Im Menü lässt sie sich unter „🎒 Ausrüstung“ wieder öffnen. (Im Testmodus `?e2e`
+  erscheint sie nur mit `&ausruestung`, damit andere Tests nicht gestört werden.)
 - **Taschenlampe:** Knopf „🔦“ bzw. Taste **L** schaltet sie an und aus. An: ein **Lichtkegel**
-  in Blickrichtung (etwa 6 Felder lang, 50° breit), der die Dunkelheit aufhellt. Im Lichtkegel
-  entdeckt man Tiere nachts bis 6 Felder weit (sonst 3).
+  in Blickrichtung (etwa **7 Felder** lang, 50° breit), der die Dunkelheit aufhellt. Im
+  Lichtkegel entdeckt man Tiere nachts bis 7 Felder weit (siehe „Dunkle Nacht“).
 - **Akku:** 0–100 %, oben in der Anzeige als 🔦 mit kleiner Leiste. Eingeschaltet leert er sich
   in **90 Sekunden** Spielzeit (etwa eine halbe Nacht). Leer: Die Lampe geht aus – „🔦 Der Akku
   ist leer. Morgen lädt ihn die Sonne wieder auf – oder langsam am Feuer.“
@@ -299,8 +300,10 @@ Drei Leisten von 0 bis 100 % stehen immer oben im Bild:
 
 ## Tätigkeiten
 
-- **Holz hacken:** An einem Baum die Aktionstaste mehrmals drücken bzw. halten. Ein Baum gibt
-  3 Holz und wird zum Baumstumpf. Nach einem Spieltag wächst er nach. Nur Holz hacken, keine
+- **Holz hacken:** An einem Baum die Aktionstaste mehrmals drücken bzw. halten. Nach 4 Schlägen
+  fällt der Baum und wird zum Baumstumpf. **Holz ist knapp** (Feedback `fb_st7f83c3`): Nur mit
+  **33 % Chance** gibt der Baum **1 Holz** („+1 Holz“); sonst „Der Baum ist gefallen – aber das
+  Holz ist morsch.“ Nach einem Spieltag wächst er nach. Nur Holz hacken, keine
   anderen Werkzeuge.
 - **Beeren pflücken:** Ein Strauch hat 4 Beeren. Pflücken legt sie ins Inventar. Essen geht per
   Taste bzw. Button „Essen“. Leere Sträucher füllen sich nach einem halben Spieltag wieder.
@@ -571,6 +574,24 @@ bleiben, wie sie sind.
 - Die Uhr wird als Sonne bzw. Mond mit Spielzeit angezeigt (z. B. „19:30“).
 - **Licht:** Die Dämmerung färbt die Welt orange-blau. Nachts wird es dunkel. Rund um Lagerfeuer
   (groß) und Spielfigur (klein, „Laterne“) bleibt es hell.
+
+### Dunkle Nacht (Feedback `fb_mcemg8v5`)
+
+- Nachts ist es außerhalb von Licht **fast schwarz** (in der Dämmerung wird es allmählich so
+  dunkel). Man sieht nur, was beleuchtet ist.
+- **Lichtquellen:**
+  - die eigene Figur: kleiner Kreis von etwa **2,5 Feldern**;
+  - 🔦 **Taschenlampe** (Notfall-Ausrüstung): Kegel von etwa **7 Feldern** in Blickrichtung;
+  - 🏮 **Handlaterne**: Kreis um die Figur von etwa **4 Feldern**;
+  - **Lagerfeuer** (6 Felder), **aufgestellte Laternen** (3), **Glühwürmchen-Schwärme** (1,5).
+- **Handlaterne:** In der Bau-Leiste „🏮 Handlaterne (5 ✨)“ aus 5 Glühwürmchen. Man trägt sie bei
+  sich; sie leuchtet **bis zum nächsten Morgen** (dann fliegen die Glühwürmchen davon). Oben in der
+  Anzeige steht 🏮, solange sie leuchtet. Wird gespeichert und von allen gesehen.
+- **Tiere entdecken** nachts nur im Licht: im eigenen Kreis (2,5 bzw. mit Handlaterne 4), im
+  Kegel der Taschenlampe (7), am Feuer (6), an aufgestellten Laternen (3) und an Glühwürmchen
+  (1,5).
+- **Kälter:** Nachts sinkt die Wärme **1,5-mal so schnell** wie bisher (am Feuer und im Schlaf
+  wird es weiter warm).
 - **Schlafen** im Zelt erholt die Müdigkeit schnell. Allein läuft die Nacht beim Schlafen
   4-mal so schnell. Mit anderen Spielern läuft die Zeit nur schneller, wenn alle schlafen.
 
@@ -1061,9 +1082,16 @@ Figur steht.
 - **WL-AK-79** (Vitest + E2E) Notfall-Ausrüstung (`fb_iuvke1tn`): Nach der ersten Landung erscheint
   die Ausrüstungs-Karte, beim zweiten Mal nicht; im Menü wieder abrufbar. Lampe an: Akku sinkt in
   90 s von 100 auf 0, dann aus mit Meldung; tagsüber lädt er von 0 auf 100 in 2 Minuten; nachts am
-  brennenden Feuer mit Lampe aus in 5 Minuten, ohne Feuer gar nicht. Im Lichtkegel werden Tiere
-  nachts bis 6 Felder entdeckt, außerhalb nur bis 3. Akku übersteht Speichern/Laden, Lampe ist
-  danach aus; Gäste sehen die Lampe an.
+  brennenden Feuer mit Lampe aus in 5 Minuten, ohne Feuer gar nicht. Akku übersteht
+  Speichern/Laden, Lampe ist danach aus; Gäste sehen die Lampe an.
+- **WL-AK-86** (Vitest) Dunkle Nacht (`fb_mcemg8v5`): Nachts wird ein Tier in 3 Feldern Abstand
+  ohne Licht nicht entdeckt, in 2 schon; mit Handlaterne in 3,5; im Taschenlampen-Kegel in 6,5
+  (daneben nicht); am Feuer, an Laternen und Glühwürmchen wie beschrieben. Handlaterne kostet 5
+  Glühwürmchen, leuchtet bis zum Morgen und übersteht Speichern/Laden. Nachts sinkt die Wärme
+  1,5-mal so schnell. (E2E) Nachts mit 5 Glühwürmchen „🏮 Handlaterne“ bauen → 🏮 in der Anzeige;
+  Taschenlampe an → Kegel sichtbar (Test-Hook).
+- **WL-AK-87** (Vitest) Holz (`fb_st7f83c3`): Ein Baum fällt nach 4 Schlägen immer; über viele
+  Bäume gibt etwa ein Drittel 1 Holz (zwischen 25 % und 42 % bei 300 Bäumen), nie mehr als 1.
 - **WL-AK-80** (Vitest) Landschaft (`fb_c8f9a72x`): Für mehrere Seeds höchstens 8 Wasserfälle an
   Höhenstufen von Flüssen; Palmen nur auf Sand nahe am Meer und hackbar; genau ein Steinkreis
   (8 Steine, Mitte frei) und genau eine Burgruine (auf Hügel, mit erreichbarer Schatztruhe mit
