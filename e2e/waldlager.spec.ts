@@ -1410,10 +1410,11 @@ test("WL-AK-83: Bau-Vorschau mit Rahmen, auch im Schnee", async ({ page }) => {
   await tap("Bauen");
   await expect.poll(async () => (await state(page)).ghost).toBe("ok");
   // vor Wasser: geht nicht
-  const [rx, ry, rfx, rfy] = (await hooks(page, (h) => h.lakeSpot()))!;
+  // lakeSpot: [Ufer x, y, See x, y] – Blick aufs Wasser
+  const [rx, ry, lx, ly] = (await hooks(page, (h) => h.lakeSpot()))!;
   await page.evaluate(
-    ([x, y, fx, fy]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5, fx, fy),
-    [rx, ry, rfx, rfy],
+    ([x, y, lx, ly]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5, lx! - x!, ly! - y!),
+    [rx, ry, lx, ly],
   );
   await expect.poll(async () => (await state(page)).ghost).toBe("bad");
   await tap("✕");
