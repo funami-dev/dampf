@@ -417,6 +417,41 @@ Filmen.
 - **Speichern und Mehrspieler:** Ring, verbrauchte Zeit und Wartezeit werden gespeichert; beim
   Laden steckt der Ring nicht. Alle Spieler sehen, wer gerade durchsichtig ist.
 
+### Aufträge vom Hügel-Wichtel
+
+- **Gespräch:** Steht man an der Hügelhöhle (3 Felder), erscheint der Knopf „🍵 Wichtel“ (Taste
+  **H**). Er öffnet ein Fenster mit dem aktuellen Wunsch des Wichtels, z. B. „Ich hätte so gern
+  **3 🍄 Pilze** für meine Suppe!“, und zeigt, wie viele man davon dabeihat.
+- **Wünsche** (der Reihe nach gemischt, je Figur): 3 🍄 Pilze, 5 🫐 Beeren, 2 🍎 Äpfel, 1 🐟 Fisch,
+  4 🪵 Holz, 1 🥫 Dose. Hat man genug dabei, gibt „Schenken“ die Sachen ab.
+- **Belohnung: 🍵 Tee.** Für jeden erfüllten Wunsch gibt es **1 Tee** (beim ersten Wunsch 2).
+  Höchstens 3 Tee in der Tasche. Tee trinkt man über „Essen“ (eigene Zeile „🍵 Tee“): **Wärme
+  +40, Müdigkeit +15, Hunger +5**. Oben in der Anzeige steht 🍵 mit der Zahl.
+- **Ein Wunsch pro Spieltag:** Nach dem Schenken sagt der Wichtel „Danke! Komm morgen wieder, dann
+  habe ich einen neuen Wunsch.“ Ab dem nächsten Spieltag gibt es den nächsten Wunsch.
+- Wünsche gelten je Figur; Wunsch, Tee und „schon heute geschenkt“ werden gespeichert und gehen
+  im Mehrspieler an die Gäste (Gäste schenken über den Gastgeber).
+
+### Glühwürmchen und Laternen
+
+- **Glühwürmchen:** In der Dämmerung und nachts schweben im Wald kleine **Schwärme** (auf einer
+  256er-Insel etwa 40, an festen Stellen je Seed, je 6 Glühwürmchen). Sie leuchten gelb-grün,
+  tanzen sanft umher und erhellen ihre Umgebung ein wenig.
+- **Fangen:** Steht man neben einem Schwarm, wird die Aktion „Glühwürmchen fangen“ (1 je Druck).
+  Höchstens **10** in der Tasche (✨ mit Zahl in der Anzeige). Ein leerer Schwarm ist erst in der
+  nächsten Nacht wieder da.
+- **Am Morgen** fliegen die gefangenen Glühwürmchen wieder davon: „Die Glühwürmchen fliegen
+  davon – heute Nacht kommen neue.“ Nur in Laternen bleiben sie.
+- **Laterne bauen:** In der Bau-Leiste „🏮 Laterne“ für **1 Holz + 5 Glühwürmchen**. Sie wird wie
+  ein Feuer auf ein freies Feld vor der Figur gestellt (nicht auf Wasser/Brücken), man kann nicht
+  hindurchlaufen. Jede Figur hat höchstens **5 Laternen**; wer eine sechste baut, dem verschwindet
+  die älteste.
+- **Leuchten:** Laternen leuchten in Dämmerung und Nacht (Lichtkreis etwa halb so groß wie ein
+  Lagerfeuer), gehen nie aus und wärmen nicht. Tagsüber sieht man das Glas mit schlafenden
+  Glühwürmchen.
+- Laternen werden gespeichert und alle Spieler sehen sie; gefangene Glühwürmchen in der Tasche und
+  leere Schwärme werden nicht gespeichert.
+
 ## Tag und Nacht
 
 - **Ein Spieltag dauert ca. 10 Minuten:** Morgen 0,5 Min., Tag 5,5 Min., Dämmerung 1 Min.,
@@ -525,6 +560,7 @@ wird auch als Gast gespeichert. Kaputte Daten ergeben ein leeres Tierbuch.
 | Bauen (Zelt / Feuer)                                        | B                     | Button „Bauen“                        |
 | Rakete zünden (nur dunkel, mit Raketen)                     | R                     | Button „🚀 Zünden“                    |
 | Wichtelring anstecken / abnehmen (mit Ring)                 | I                     | Button „💍 Ring“                      |
+| Mit dem Hügel-Wichtel reden (an der Höhle)                  | H                     | Button „🍵 Wichtel“                   |
 | Menü                                                        | Esc                   | Button „Menü“                         |
 
 Alle Bedienelemente liegen im sicheren Bereich (MANIFEST-AK-08). Bei Fokusverlust pausiert das
@@ -804,6 +840,21 @@ Figur steht.
 - **WL-AK-69** (E2E Desktop + Mobile) Zur Höhle → Meldung „💍 Der Hügel-Wichtel schenkt dir einen
   Wichtelring! …“ → Knopf „💍 Ring“ erscheint; antippen → Ring steckt, die Figur ist durchsichtig
   (Test-Hook) und der Knopf zeigt die Restzeit; nochmal antippen → Ring ist ab.
+- **WL-AK-70** (Vitest) Wichtel-Aufträge: An der Höhle gibt es einen Wunsch aus der Liste; ohne
+  genug Sachen geht „Schenken“ nicht; mit genug werden genau die Sachen abgezogen und es gibt Tee
+  (erster Wunsch 2, danach 1, höchstens 3 in der Tasche); am selben Spieltag gibt es keinen neuen
+  Wunsch, am nächsten schon (ein anderer als der letzte). Tee trinken: Wärme +40, Müdigkeit +15,
+  Hunger +5 (höchstens voll). Wunsch, Tee und Tag überstehen Speichern/Laden und Schnappschuss.
+- **WL-AK-71** (Vitest) Glühwürmchen: Auf einer 256er-Insel gibt es 30–50 Schwärme im Wald, gleich
+  je Seed; tagsüber unsichtbar und nicht fangbar; nachts fängt die Aktion eins (Schwarm −1, Tasche
+  +1, höchstens 10); leer bleibt er bis zur nächsten Nacht; am Morgen ist die Tasche leer (mit
+  Meldung). Laterne: braucht 1 Holz + 5 Glühwürmchen, steht auf einem freien Feld, blockiert es,
+  höchstens 5 je Figur (die älteste geht), wird gespeichert und an Gäste geschickt.
+- **WL-AK-72** (E2E Desktop + Mobile) An der Höhle „🍵 Wichtel“ → Fenster mit Wunsch; Sachen
+  geben (Test-Hook) → „Schenken“ → 🍵 2 in der Anzeige; „Essen“ → „🍵 Tee“ → 🍵 1.
+- **WL-AK-73** (E2E Desktop + Mobile) Nachts neben einem Schwarm: Aktion „Glühwürmchen fangen“ →
+  ✨ 1; mit 5 Glühwürmchen und Holz „Bauen“ → „🏮 Laterne“ → eine Laterne steht (Test-Hook) und
+  ✨ ist weg.
 
 ## Nicht-Ziele (MVP)
 
