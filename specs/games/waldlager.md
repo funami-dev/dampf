@@ -104,11 +104,13 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
   - Trümmerteile blockieren den Weg nicht.
 - **Funkgerät finden:**
   - Wer bis auf 2 Felder an das Wrack herankommt, findet ein **Funkgerät**.
-  - Es erscheint einmal die Meldung „📻 Du hast im Flugzeug ein Funkgerät gefunden!“.
+  - Es erscheint einmal die Meldung „📻 Du hast ein Funkgerät gefunden – jetzt hast du eine
+    Karte der Insel!“.
   - Jede Spielerin und jeder Spieler findet ein eigenes.
 - **Das Funkgerät** gilt **pro Welt**: In einer neuen Welt und als Gast in einer fremden Welt muss
   man das Flugzeug erst finden. Nach Neuladen bleibt es erhalten.
-- **Funk** (Button „Funk“ bzw. Taste F, nur mit Funkgerät sichtbar):
+- **Karte** (Button „🗺️ Karte“ bzw. Taste F, nur mit Funkgerät sichtbar; Feedback
+  `fb_s3wl8hqc`, früher „Funk“):
   - **Liste** aller Spieler in der Welt mit Namen und **Koordinaten**, z. B.
     „Ben · X 113 · Y 177“; die eigene Zeile ist hervorgehoben.
   - **Kleine Inselkarte** mit Küste, farbigen Punkten für alle Spieler und einem Symbol für das
@@ -672,7 +674,7 @@ Figur steht.
   - Das Funkgerät gilt pro Welt und übersteht Neuladen.
 - **WL-AK-25** Funk:
   - Ohne Funkgerät gibt es keinen Funk-Button.
-  - Mit Funkgerät zeigt „Funk“ (Taste F) alle Spieler der Welt mit Namen und Koordinaten (X/Y
+  - Mit Funkgerät zeigt „🗺️ Karte“ (Taste F) alle Spieler der Welt mit Namen und Koordinaten (X/Y
     0–255) und eine Inselkarte mit Punkten für die Spieler und das Flugzeug.
 - **WL-AK-26** Hai:
   - Haie sind nur im Meer, verlassen es nie, und es gibt höchstens zwei.
@@ -723,7 +725,7 @@ Figur steht.
   - Fallschirm-Landung, danach laufen.
   - Mit Test-Hilfe zum Flugzeug: Meldung und Funk-Button erscheinen.
   - Der Funk zeigt den eigenen Namen mit Koordinaten und die Karte.
-  - Auf Mobile ist „Funk“ sichtbar und bedienbar.
+  - Auf Mobile ist „🗺️ Karte“ sichtbar und bedienbar.
 
 - **WL-AK-28** Brücke bauen:
   - Ein Brückenfeld kostet 3 Holz und geht nur auf ein Flussfeld vor der Figur, nicht auf Meer

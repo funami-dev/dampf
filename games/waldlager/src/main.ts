@@ -43,6 +43,15 @@ import {
   type Player,
   type State,
   launchRocket,
+  LANTERN,
+  WISH_TEXT,
+  WISH_THANKS,
+  atBurrow,
+  fireflyTime,
+  swarmLeft,
+  drinkTea,
+  giveWish,
+  wishFor,
   ringLabel,
   rocketMove,
   toggleRing,
@@ -92,7 +101,7 @@ layer.innerHTML = `
       <div class="wl-bar" data-n="rest"><span>Müdigkeit</span><i><b></b></i></div>
       <div class="wl-bar" data-n="fitness"><span>Fitness</span><i><b></b></i></div>
       <div class="wl-bar" data-n="warmth" hidden><span>Wärme</span><i><b></b></i></div>
-      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span></div>
+      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span></div>
       <div class="wl-inv wl-tools" aria-label="Werkzeuge"><span data-h="axe" title="Axt">🪓</span> <span data-h="rod" title="Angel" hidden>🎣</span></div>
     </div>
     <div class="wl-side">
@@ -113,13 +122,15 @@ layer.innerHTML = `
     <button class="wl-btn" type="button" data-b="fire">Lagerfeuer (${COSTS.fire} Holz)</button>
     <button class="wl-btn" type="button" data-b="bridge">Brücke (${COSTS.bridge} Holz)</button>
     <button class="wl-btn" type="button" data-b="rod">Angel (${COSTS.rod} Holz)</button>
+    <button class="wl-btn" type="button" data-b="lantern">🏮 Laterne (${LANTERN.wood} Holz + ${LANTERN.fireflies} ✨)</button>
     <button class="wl-btn" type="button" data-b="cancel">✕</button>
   </div>
   <div class="wl-buildbar wl-eatbar" role="group" aria-label="Was möchtest du essen?" hidden></div>
   <div class="wl-bottom">
     <div class="wl-stick" role="slider" aria-label="Laufen"><div class="wl-knob"></div></div>
     <div class="wl-actions">
-      <button class="wl-btn" type="button" data-b="radio" hidden>📻 Funk</button>
+      <button class="wl-btn" type="button" data-b="radio" hidden>🗺️ Karte</button>
+      <button class="wl-btn" type="button" data-b="wish" hidden>🍵 Wichtel</button>
       <button class="wl-btn" type="button" data-b="chest" hidden>📦 Truhe</button>
       <button class="wl-btn" type="button" data-b="give" hidden>🤝 Geben</button>
       <button class="wl-btn" type="button" data-b="rocket" hidden>🚀 Zünden</button>
@@ -267,11 +278,18 @@ function doAct() {
   toast(act(world, state, me()), 1.2);
 }
 /** Essen (WL-AK-42): eine Sorte → direkt; mehrere → Auswahl-Leiste */
-function doEat(kind?: FoodKind) {
+function doEat(kind?: FoodKind | "tea") {
   if (!canPlay()) return;
-  const have = foodsOf(me());
-  if (!kind && have.length > 1) return toggleEat(!!eatBar.hidden);
+  const p = me();
+  const have = foodsOf(p).length + (p.tea > 0 ? 1 : 0);
+  if (!kind && have > 1) return toggleEat(!!eatBar.hidden);
+  if (!kind && p.tea > 0 && !foodsOf(p).length) kind = "tea";
   toggleEat(false);
+  // Tee vom Wichtel (WL-AK-70)
+  if (kind === "tea") {
+    if (mode === "guest") return guestSend({ v: 1, k: "tea" });
+    return toast(drinkTea(p), 1.5);
+  }
   if (mode === "guest")
     return guestSend(kind ? { v: 1, k: "eat", food: kind } : { v: 1, k: "eat" });
   toast(eat(me(), kind), 1.5);
@@ -290,12 +308,15 @@ function toggleEat(on: boolean) {
             `<button class="wl-btn" type="button" data-food="${k}" aria-label="${FOODS[k].one} essen (${p[k]})">${FOODS[k].icon} ${FOODS[k].one} (${p[k]})<small> ${i + 1}</small></button>`,
         )
         .join("") +
+      (p.tea > 0
+        ? `<button class="wl-btn" type="button" data-food="tea" aria-label="Tee trinken (${p.tea})">🍵 Tee (${p.tea})</button>`
+        : "") +
       `<button class="wl-btn" type="button" data-food="x" aria-label="Schließen">✕</button>`;
     eatBar
       .querySelectorAll<HTMLButtonElement>("[data-food]")
       .forEach((b) =>
         b.addEventListener("click", () =>
-          b.dataset.food === "x" ? toggleEat(false) : doEat(b.dataset.food as FoodKind),
+          b.dataset.food === "x" ? toggleEat(false) : doEat(b.dataset.food as FoodKind | "tea"),
         ),
       );
   }
@@ -417,6 +438,50 @@ function openChest() {
   el.querySelector('[data-a="back"]')!.addEventListener("click", () => resume());
 }
 
+/** Wunsch des Hügel-Wichtels (WL-AK-70) */
+let wishTimer: ReturnType<typeof setInterval> | null = null;
+function openWish() {
+  if (!canPlay() || !atBurrow(world, me())) return;
+  toggleBuild(false);
+  toggleEat(false);
+  const el = panel(`<h2>🍵 Hügel-Wichtel</h2>
+    <p data-c="text"></p>
+    <p data-c="have"></p>
+    <div class="wl-row"><button class="wl-btn primary" type="button" data-a="give">Schenken</button>
+    <button class="wl-btn" type="button" data-a="back">Tschüss</button></div>`);
+  const draw = () => {
+    if (!el.isConnected) {
+      if (wishTimer) clearInterval(wishTimer);
+      wishTimer = null;
+      return;
+    }
+    const p = me();
+    if (!atBurrow(world, p)) return resume();
+    // Gäste: der Wunsch kommt vom Gastgeber
+    const w = mode === "guest" ? (p.wishDay === state.day ? null : p.wish) : wishFor(state, p);
+    const give = el.querySelector<HTMLButtonElement>('[data-a="give"]')!;
+    el.querySelector("[data-c=text]")!.innerHTML = w
+      ? `„Ich hätte so gern <b>${WISH_TEXT[w.kind](w.n)}</b>!“`
+      : `„${WISH_THANKS}“`;
+    el.querySelector("[data-c=have]")!.textContent = w
+      ? `Du hast ${p[w.kind]} von ${w.n} dabei.`
+      : p.tea > 0
+        ? `Du hast ${p.tea} 🍵 Tee dabei.`
+        : "";
+    give.hidden = !w;
+    give.disabled = !w || p[w.kind] < w.n;
+  };
+  el.querySelector('[data-a="give"]')!.addEventListener("click", () => {
+    if (mode === "guest") guestSend({ v: 1, k: "wish" });
+    else toast(giveWish(world, state, me()), 3);
+    draw();
+  });
+  el.querySelector('[data-a="back"]')!.addEventListener("click", () => resume());
+  draw();
+  if (wishTimer) clearInterval(wishTimer);
+  wishTimer = setInterval(draw, 500);
+}
+
 /** Wichtelring anstecken/abnehmen (WL-AK-68) */
 function doRing() {
   if (!canPlay()) return;
@@ -449,7 +514,7 @@ function doBuild(kind: BuildKind) {
   const msg = build(world, state, me(), kind);
   toast(msg);
   // Brücken baut man Stück für Stück: Bau-Leiste bleibt offen
-  if (kind !== "bridge" && /steht|brennt|fertig/.test(msg)) toggleBuild(false);
+  if (kind !== "bridge" && /steht|brennt|fertig|leuchtet/.test(msg)) toggleBuild(false);
 }
 
 actBtn.addEventListener("click", () => doAct());
@@ -464,6 +529,8 @@ $('[data-b="tent"]').addEventListener("click", () => doBuild("tent"));
 $('[data-b="fire"]').addEventListener("click", () => doBuild("fire"));
 $('[data-b="bridge"]').addEventListener("click", () => doBuild("bridge"));
 $('[data-b="rod"]').addEventListener("click", () => doBuild("rod"));
+$('[data-b="lantern"]').addEventListener("click", () => doBuild("lantern"));
+$('[data-b="wish"]').addEventListener("click", () => openWish());
 $('[data-b="cancel"]').addEventListener("click", () => toggleBuild(false));
 $('[data-b="menu"]').addEventListener("click", () => openMenu());
 
@@ -491,6 +558,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyC") openChest();
   if (e.code === "KeyR" && screen === "play" && me().rockets > 0) doRocket();
   if (e.code === "KeyI" && screen === "play" && me().ring) doRing();
+  if (e.code === "KeyH" && screen === "play") openWish();
   if (e.code === "KeyG") toggleGive(eatBar.hidden === true);
   if (!eatBar.hidden && eatBar.dataset.mode === "eat" && /^Digit[1-5]$/.test(e.code)) {
     const k = foodsOf(me())[Number(e.code.slice(5)) - 1];
@@ -774,7 +842,7 @@ let radioTimer: ReturnType<typeof setInterval> | null = null;
 function openRadio() {
   if (screen !== "play" || !me().radio) return;
   toggleBuild(false);
-  const el = panel(`<h2>📻 Funk</h2>
+  const el = panel(`<h2>🗺️ Karte</h2>
     <ul class="wl-radio" aria-label="Spieler"></ul>
     <canvas class="wl-map" width="256" height="256" aria-label="Inselkarte"></canvas>
     <button class="wl-btn primary" type="button" data-a="back">Zurück</button>`);
@@ -1128,6 +1196,12 @@ function onGuestMsg(id: string, d: unknown) {
     case "ring":
       say(toggleRing(state, p));
       break;
+    case "wish":
+      say(giveWish(world, state, p));
+      break;
+    case "tea":
+      say(drinkTea(p));
+      break;
     case "give": {
       const r = giveFood(state, p, g.food);
       say(r.text);
@@ -1471,6 +1545,7 @@ class WorldScene extends Phaser.Scene {
       if (q.tent)
         place(`tent:${q.id}`, addTent(this.textures, q.color), q.tent.x + 0.5, q.tent.y + 0.5, 0.8);
     }
+    for (const l of state.lanterns) place(`lantern:${l.id}`, "lantern", l.x + 0.5, l.y + 0.5, 0.95);
     const flick = Math.floor(time / 160) % 2;
     for (const f of state.fires)
       place(
@@ -1672,6 +1747,7 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
     nightCtx.fillRect(ex - rr, ey - rr, rr * 2, rr * 2);
   }
   // die Regenbogenspur leuchtet auch nachts (WL-AK-37)
+  nightCtx.globalCompositeOperation = "destination-out";
   const me0 = state.players[meId];
   if (me0)
     for (const [k, until] of Object.entries(state.trail)) {
@@ -1685,6 +1761,10 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
       )
         light(tx + 0.5, ty + 0.5, 0.9);
     }
+  // Laternen leuchten (WL-AK-71)
+  nightCtx.globalCompositeOperation = "destination-out";
+  for (const l of state.lanterns) light(l.x + 0.5, l.y + 0.5, LANTERN.light);
+  drawFireflies(v, scale, time, light);
   drawFireworks(v, scale, time, (x, y, r) => {
     nightCtx.globalCompositeOperation = "destination-out";
     light(x, y, r);
@@ -1692,6 +1772,61 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
 }
 const TRAIL_VIEW = 24;
 let lastDark = 0;
+/** Glühwürmchen-Schwärme und Laternen-Schimmer (WL-AK-71) */
+function drawFireflies(
+  v: Phaser.Geom.Rectangle,
+  scale: number,
+  time: number,
+  light: (x: number, y: number, r: number) => void,
+) {
+  if (!fireflyTime(state.total)) return;
+  const me0 = state.players[meId];
+  if (!me0) return;
+  const t = time / 1000;
+  const dots: [number, number, number][] = [];
+  world.fireflies.forEach((f, k) => {
+    if (Math.abs(f.x - me0.x) > 22 || Math.abs(f.y - me0.y) > 22) return;
+    const n = swarmLeft(state, k);
+    if (n <= 0) return;
+    nightCtx.globalCompositeOperation = "destination-out";
+    light(f.x + 0.5, f.y + 0.5, 1.2);
+    const gx = (isoX(f.x + 0.5, f.y + 0.5) - v.x) * scale;
+    const gy = (isoY(f.x + 0.5, f.y + 0.5, hAt(f.x, f.y)) - 12 - v.y) * scale;
+    for (let j = 0; j < n; j++) {
+      const ph = k * 1.7 + j * 2.1;
+      const x = gx + Math.sin(t * 0.9 + ph) * 9 * scale + Math.sin(t * 2.3 + ph * 3) * 2 * scale;
+      const y =
+        gy + Math.cos(t * 0.7 + ph * 1.3) * 5 * scale - Math.abs(Math.sin(t + ph)) * 6 * scale;
+      dots.push([x, y, 0.55 + 0.45 * Math.sin(t * 4 + ph * 5)]);
+    }
+  });
+  // Laternen: kleine schwebende Punkte im Glas
+  nightCtx.globalCompositeOperation = "source-over";
+  for (const [x, y, a] of dots) {
+    nightCtx.globalAlpha = a * 0.35;
+    nightCtx.fillStyle = "#d8f25c";
+    nightCtx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+    nightCtx.globalAlpha = a;
+    nightCtx.fillStyle = "#f4ffb0";
+    nightCtx.fillRect(Math.round(x), Math.round(y), 1, 1);
+  }
+  for (const l of state.lanterns) {
+    if (Math.abs(l.x - me0.x) > 24 || Math.abs(l.y - me0.y) > 24) continue;
+    const lx = (isoX(l.x + 0.5, l.y + 0.5) - v.x) * scale;
+    const ly = (isoY(l.x + 0.5, l.y + 0.5, hAt(l.x, l.y)) - 17 - v.y) * scale;
+    const rr = 7 * scale;
+    const g = nightCtx.createRadialGradient(lx, ly, 0, lx, ly, rr);
+    g.addColorStop(0, "rgba(230,255,140,0.55)");
+    g.addColorStop(1, "rgba(230,255,140,0)");
+    nightCtx.globalAlpha = 1;
+    nightCtx.fillStyle = g;
+    nightCtx.fillRect(lx - rr, ly - rr, rr * 2, rr * 2);
+  }
+  nightCtx.globalAlpha = 1;
+  fireflyDots = dots.length;
+}
+let fireflyDots = 0;
+
 /** Partikel im letzten Bild (Test-Hook, WL-AK-67) */
 let fireworkParticles = 0;
 const fireworkCache = new Map<number, Particle[]>();
@@ -1857,6 +1992,11 @@ function updateHud() {
   hud("wood").textContent = `🪵 ${p.wood}`;
   hud("berries").textContent = `🫐 ${p.berries}`;
   hud("rod").hidden = !p.rod;
+  hud("tea").hidden = p.tea <= 0;
+  hud("tea").textContent = `🍵 ${p.tea}`;
+  hud("fireflies").hidden = p.fireflies <= 0;
+  hud("fireflies").textContent = `✨ ${p.fireflies}`;
+  $<HTMLButtonElement>('[data-b="wish"]').hidden = !atBurrow(world, p);
   hud("rockets").hidden = p.rockets <= 0;
   hud("rockets").textContent = `🚀 ${p.rockets}`;
   $<HTMLButtonElement>('[data-b="rocket"]').hidden = p.rockets <= 0;
@@ -1971,6 +2111,8 @@ if (debugEnabled) {
         hutRockets: state.hutRockets,
         fireworks: state.fireworks.map((f) => f.style),
         fireworkParticles,
+        fireflyDots,
+        lanterns: state.lanterns.length,
         herds: state.herds.map((h, k) => ({
           x: h.x,
           y: h.y,
@@ -2005,6 +2147,9 @@ if (debugEnabled) {
           ringOn: p.ringOn,
           ringUsed: p.ringUsed,
           alpha: meAlpha,
+          tea: p.tea,
+          fireflies: p.fireflies,
+          wish: p.wish,
         },
         action: actionFor(world, state, p)?.kind ?? null,
         fires: state.fires.map((f) => ({
@@ -2063,7 +2208,7 @@ if (debugEnabled) {
       free: free(world, state, x, y),
       tree: inside(world, x, y) ? world.treeAt[idx(world, x, y)]! : 0,
     }),
-    give: (items: Partial<Record<"wood" | "berries" | "fish" | "rockets", number>>) => {
+    give: (items: Partial<Record<string, number>>) => {
       Object.assign(me(), items);
     },
     fishSpot: () => {
@@ -2209,6 +2354,23 @@ if (debugEnabled) {
         at: state.total + delay,
         seed: Math.floor(Math.random() * 1e9),
       });
+    },
+    swarmSpot: () => {
+      // freies Feld neben dem nächsten Glühwürmchen-Schwarm: [x, y]
+      const p = me();
+      const list = world.fireflies
+        .map((f, k) => ({ f, k, d: Math.hypot(f.x - p.x, f.y - p.y) }))
+        .sort((a, b) => a.d - b.d);
+      for (const { f } of list)
+        for (const [dx, dy] of [
+          [0, 0],
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const)
+          if (free(world, state, f.x + dx, f.y + dy)) return [f.x + dx, f.y + dy];
+      return null;
     },
     burrowSpot: () => {
       const { x, y } = world.burrow;
