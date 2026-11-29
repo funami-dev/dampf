@@ -14,6 +14,8 @@ export interface DebugHooks {
   burrowSpot(): [number, number, number, number] | null;
   /** freies Feld an einem Glühwürmchen-Schwarm (WL-AK-73) */
   swarmSpot(): [number, number] | null;
+  /** Stehfeld neben einem Weihnachtsbaum mit Geschenken (WL-AK-77) */
+  xmasSpot(): [number, number, number, number] | null;
   /** Feuerwerk mit festem Stil zünden (Test-Hilfe, WL-AK-67) */
   firework(style: FireworkStyle, dx?: number, dy?: number, delay?: number): void;
   appleSpot(): [number, number, number, number] | null;

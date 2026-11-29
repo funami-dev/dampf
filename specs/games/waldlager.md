@@ -458,7 +458,7 @@ Filmen.
 
 **Zeitraum:** vom **1. Advent bis einschließlich 30.12.** (Datum des Geräts). Der 1. Advent ist
 der vierte Sonntag vor dem 25.12. (2025: 30.11., 2026: 29.11., 2027: 28.11.). Außerhalb davon
-gibt es nichts davon. Für Tests lässt sich das Datum mit `?e2e&datum=JJJJ-MM-TT` setzen.
+gibt es nichts davon. Für Tests lässt sich das Datum mit `?e2e&datum=JJJJ-MM-TT` setzen; im Testmodus ohne `datum` ist keine Weihnachtszeit.
 
 **Weihnachtsbäume**
 

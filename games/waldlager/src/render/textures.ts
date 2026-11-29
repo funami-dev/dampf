@@ -667,10 +667,148 @@ export function addTextures(tex: Phaser.Textures.TextureManager) {
   addAnimals(tex);
   addWreck(tex);
   addDebris(tex);
+  addXmasTrees(tex);
+  addSnowVariants(tex);
   const [c, g] = canvas(TW, TH);
   diamond(g, 0, "rgba(255,255,255,0.45)");
   tex.addCanvas("ghost", c);
   const [c2, g2] = canvas(TW, TH);
   diamond(g2, 0, "rgba(231,76,60,0.5)");
   tex.addCanvas("ghostBad", c2);
+}
+
+// --- Weihnachtszeit (WL-AK-75/76) ----------------------------------------------------
+
+/** Weihnachtsbaum mit Kugeln und Stern; `gifts` = Zahl der Geschenke darunter (0–2) */
+export function addXmasTrees(tex: Phaser.Textures.TextureManager) {
+  for (const gifts of [0, 1, 2]) {
+    const [c, g] = canvas(30, 46);
+    g.fillStyle = "#6b3f22";
+    g.fillRect(13, 36, 4, 8);
+    const green = ["#1f5a32", "#2a7140"];
+    for (let r = 0; r < 30; r++) {
+      const w = Math.round(3 + (r % 10) * 1.3 + Math.floor(r / 10) * 3);
+      g.fillStyle = green[r % 3 === 0 ? 1 : 0]!;
+      g.fillRect(15 - w, 6 + r, w * 2, 1);
+    }
+    // Kugeln
+    const balls: [number, number, string][] = [
+      [10, 14, "#e74c3c"],
+      [19, 18, "#f1c40f"],
+      [8, 24, "#3498db"],
+      [17, 27, "#e74c3c"],
+      [23, 31, "#9b59b6"],
+      [12, 32, "#f1c40f"],
+      [5, 33, "#e67e22"],
+    ];
+    for (const [x, y, col] of balls) {
+      g.fillStyle = col;
+      g.fillRect(x, y, 2, 2);
+      g.fillStyle = "#ffffff";
+      g.fillRect(x, y, 1, 1);
+    }
+    // Stern
+    g.fillStyle = "#ffd84a";
+    g.fillRect(14, 1, 2, 6);
+    g.fillRect(12, 3, 6, 2);
+    g.fillStyle = "#fff6c8";
+    g.fillRect(14, 3, 2, 2);
+    // Geschenke
+    const boxes: [number, number, string, string][] = [
+      [5, 39, "#e74c3c", "#f1c40f"],
+      [19, 40, "#3498db", "#ffffff"],
+    ];
+    boxes.slice(0, gifts).forEach(([x, y, col, band]) => {
+      g.fillStyle = col;
+      g.fillRect(x, y, 6, 6);
+      g.fillStyle = band;
+      g.fillRect(x + 2, y, 2, 6);
+      g.fillRect(x, y + 2, 6, 1);
+      g.fillRect(x + 1, y - 1, 1, 1);
+      g.fillRect(x + 4, y - 1, 1, 1);
+    });
+    tex.addCanvas(`xmas${gifts}`, c);
+  }
+}
+
+/** Schneemann mit Karotten-Nase und Mütze in der Farbe der Figur */
+export function addSnowman(tex: Phaser.Textures.TextureManager, color: string) {
+  const key = `snowman${color}`;
+  if (tex.exists(key)) return key;
+  const [c, g] = canvas(22, 30);
+  const ball = (cx: number, cy: number, r: number) => {
+    for (let y = -r; y <= r; y++) {
+      const w = Math.round(Math.sqrt(r * r - y * y));
+      g.fillStyle = y > r / 3 ? "#d6e2ee" : "#f6f9fc";
+      g.fillRect(cx - w, cy + y, w * 2, 1);
+    }
+  };
+  ball(11, 23, 6);
+  ball(11, 13, 4);
+  // Arme aus Holz
+  g.fillStyle = "#6b3f22";
+  g.fillRect(2, 14, 5, 1);
+  g.fillRect(1, 13, 1, 1);
+  g.fillRect(15, 14, 5, 1);
+  g.fillRect(20, 13, 1, 1);
+  // Gesicht und Knöpfe
+  g.fillStyle = "#2b2233";
+  g.fillRect(9, 11, 1, 1);
+  g.fillRect(12, 11, 1, 1);
+  g.fillRect(11, 20, 1, 1);
+  g.fillRect(11, 23, 1, 1);
+  g.fillStyle = "#e67e22";
+  g.fillRect(11, 13, 3, 1);
+  // Mütze in der eigenen Farbe
+  g.fillStyle = shade(color, 0.8);
+  g.fillRect(7, 8, 8, 2);
+  g.fillStyle = color;
+  g.fillRect(8, 4, 6, 4);
+  g.fillStyle = "#ffffff";
+  g.fillRect(10, 2, 2, 2);
+  tex.addCanvas(key, c);
+  return key;
+}
+
+const SNOW_TOP = [244, 248, 252];
+/** Schnee-Varianten: Boden-Rauten werden weiß, Bäume und Co. bekommen eine weiße Haube */
+export function addSnowVariants(tex: Phaser.Textures.TextureManager) {
+  const groundKeys: string[] = [];
+  for (const t of [T.GRASS, T.FOREST]) for (let v = 0; v < 3; v++) groundKeys.push(tileKey(t, v));
+  const objectKeys = tex
+    .getTextureKeys()
+    .filter((k) =>
+      /^(kiefer|laub|apple|birke|tanne|tree)\d$|^(bush|bushEmpty|hut|burrow)$|^peak\d$/.test(k),
+    );
+  for (const key of [...groundKeys, ...objectKeys]) {
+    const src = tex.get(key).getSourceImage() as HTMLCanvasElement;
+    const [c, g] = canvas(src.width, src.height);
+    g.drawImage(src, 0, 0);
+    const img = g.getImageData(0, 0, src.width, src.height);
+    const d = img.data;
+    const ground = groundKeys.includes(key);
+    for (let x = 0; x < src.width; x++) {
+      let fromTop = 0;
+      for (let y = 0; y < src.height; y++) {
+        const i = (y * src.width + x) * 4;
+        if (d[i + 3]! < 10) {
+          fromTop = 0;
+          continue;
+        }
+        if (ground) {
+          // nur die obere Raute weiß, mit etwas Struktur
+          if (y < TH) {
+            const k = (x * 7 + y * 13) % 11 === 0 ? 0.6 : 0.82;
+            for (let j = 0; j < 3; j++)
+              d[i + j] = Math.round(d[i + j]! * (1 - k) + SNOW_TOP[j]! * k);
+          }
+        } else if (fromTop < 2) {
+          for (let j = 0; j < 3; j++) d[i + j] = SNOW_TOP[j]!;
+        }
+        fromTop++;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    tex.addCanvas(`${key}~s`, c);
+  }
 }

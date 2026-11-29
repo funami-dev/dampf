@@ -8,6 +8,8 @@ import {
   isColor,
   type Animal,
   type Lantern,
+  type Snowman,
+  setSeason,
   type Wish,
   type Chest,
   type ItemKind,
@@ -34,14 +36,15 @@ export type GuestMsg =
     }
   | { v: 1; k: "act" }
   | { v: 1; k: "eat"; food?: FoodKind }
-  | { v: 1; k: "build"; kind: "tent" | "fire" | "bridge" | "rod" | "lantern" }
+  | { v: 1; k: "build"; kind: "tent" | "fire" | "bridge" | "rod" | "lantern" | "snowman" }
   | { v: 1; k: "chest"; kind: ItemKind; dir: "put" | "take" }
   | { v: 1; k: "give"; food: FoodKind }
   | { v: 1; k: "rocket"; dir: "put" | "take"; n: 1 | 5 }
   | { v: 1; k: "launch" }
   | { v: 1; k: "ring" }
   | { v: 1; k: "wish" }
-  | { v: 1; k: "tea" };
+  | { v: 1; k: "tea" }
+  | { v: 1; k: "sweet" };
 
 export interface PlayerSnap {
   id: string;
@@ -78,6 +81,10 @@ export interface PlayerSnap {
   wishesDone?: number;
   tea?: number;
   fireflies?: number;
+  /** Weihnachtszeit (WL-AK-75; fehlen bei älteren Gastgebern) */
+  sweets?: number;
+  xmasFound?: number;
+  xmasYear?: number;
   radio: boolean;
   landing: number;
 }
@@ -116,6 +123,9 @@ export interface Snap {
   /** Glühwürmchen und Laternen (WL-AK-71) */
   swarmCaught?: [number, number][];
   lanterns?: Lantern[];
+  /** Weihnachtszeit (WL-AK-75/76): Jahr und geöffnete Bäume [Nummer, wer]; null = keine */
+  xmas?: { year: number; opened: [number, string][] } | null;
+  snowmen?: Snowman[];
 }
 
 export type HostMsg =
@@ -159,7 +169,8 @@ export function parseGuest(d: unknown): GuestMsg | null {
         d.kind === "fire" ||
         d.kind === "bridge" ||
         d.kind === "rod" ||
-        d.kind === "lantern"
+        d.kind === "lantern" ||
+        d.kind === "snowman"
         ? { v: 1, k: "build", kind: d.kind }
         : null;
     case "chest":
@@ -179,6 +190,8 @@ export function parseGuest(d: unknown): GuestMsg | null {
       return { v: 1, k: "wish" };
     case "tea":
       return { v: 1, k: "tea" };
+    case "sweet":
+      return { v: 1, k: "sweet" };
     case "give":
       return (FOOD_KINDS as unknown[]).includes(d.food)
         ? { v: 1, k: "give", food: d.food as FoodKind }
@@ -218,9 +231,9 @@ function playerSnap(p: unknown): p is PlayerSnap {
     (p.ringUsed === undefined || num(p.ringUsed)) &&
     (p.ringBlockedUntil === undefined || p.ringBlockedUntil === null || num(p.ringBlockedUntil)) &&
     (p.wish === undefined || p.wish === null || isWish(p.wish)) &&
-    (["wishDay", "wishesDone", "tea", "fireflies"] as const).every(
-      (k) => p[k] === undefined || num(p[k]),
-    ) &&
+    (
+      ["wishDay", "wishesDone", "tea", "fireflies", "sweets", "xmasFound", "xmasYear"] as const
+    ).every((k) => p[k] === undefined || num(p[k])) &&
     bool(p.radio) &&
     num(p.landing)
   );
@@ -257,6 +270,20 @@ export function parseHost(d: unknown): HostMsg | null {
     (d.swarmCaught !== undefined &&
       (!Array.isArray(d.swarmCaught) ||
         !d.swarmCaught.every((t) => Array.isArray(t) && t.length === 2 && t.every(num)))) ||
+    (d.xmas !== undefined &&
+      d.xmas !== null &&
+      (!obj(d.xmas) ||
+        !num(d.xmas.year) ||
+        !Array.isArray(d.xmas.opened) ||
+        !d.xmas.opened.every(
+          (t) => Array.isArray(t) && t.length === 2 && num(t[0]) && str(t[1], 20),
+        ))) ||
+    (d.snowmen !== undefined &&
+      (!Array.isArray(d.snowmen) ||
+        !d.snowmen.every(
+          (m) =>
+            obj(m) && num(m.id) && num(m.x) && num(m.y) && str(m.owner, 20) && isColor(m.color),
+        ))) ||
     (d.lanterns !== undefined &&
       (!Array.isArray(d.lanterns) ||
         !d.lanterns.every(
@@ -334,6 +361,13 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
     hutRockets: s.hutRockets,
     swarmCaught: Object.entries(s.swarmCaught).map(([k, n]): [number, number] => [Number(k), n]),
     lanterns: s.lanterns.map((l) => ({ ...l })),
+    xmas: s.xmas
+      ? {
+          year: s.xmas.year,
+          opened: Object.entries(s.xmas.opened).map(([k, v]): [number, string] => [Number(k), v]),
+        }
+      : null,
+    snowmen: s.snowmen.map((m) => ({ ...m })),
     // Feuerwerk sieht man von weit her: alle schicken
     fireworks: s.fireworks.map((f) => ({ ...f })),
     animals: s.animals
@@ -368,6 +402,9 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       wishesDone: p.wishesDone,
       tea: p.tea,
       fireflies: p.fireflies,
+      sweets: p.sweets,
+      xmasFound: p.xmasFound,
+      xmasYear: p.xmasYear,
       radio: p.radio,
       landing: +p.landing.toFixed(2),
     })),
@@ -375,7 +412,8 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
 }
 
 /** Gast: Schnappschuss übernehmen; die eigene Position bleibt lokal. */
-export function applySnap(s: State, snap: Snap, me: string, first: boolean) {
+/** `w` (die Welt) braucht es für die Weihnachtsbäume; ohne Welt bleiben sie, wie sie sind */
+export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: World) {
   s.total = snap.total;
   s.stumps = Object.fromEntries(snap.stumps.map((k) => [k, Infinity]));
   for (const [i, n] of snap.berries) if (i >= 0 && i < s.berries.length) s.berries[i] = n;
@@ -392,6 +430,12 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean) {
   s.fireworks = snap.fireworks ?? [];
   s.swarmCaught = Object.fromEntries(snap.swarmCaught ?? []);
   if (snap.lanterns) s.lanterns = snap.lanterns;
+  if (snap.snowmen) s.snowmen = snap.snowmen;
+  // Gastgeber bestimmt die Weihnachtszeit; Bäume rechnet der Gast selbst aus (gleicher Seed)
+  if (snap.xmas !== undefined && w) {
+    setSeason(w, s, snap.xmas ? snap.xmas.year : null);
+    if (s.xmas && snap.xmas) s.xmas.opened = Object.fromEntries(snap.xmas.opened);
+  }
   s.animals = snap.animals.map(([k, x, y], i): Animal => {
     const prev = s.animals[i];
     return prev && prev.kind === ANIMALS[k]
@@ -425,6 +469,9 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean) {
         wishesDone: 0,
         tea: 0,
         fireflies: 0,
+        sweets: 0,
+        xmasFound: 0,
+        xmasYear: 0,
         exhausted: false,
         running: false,
         chop: null,
@@ -453,6 +500,9 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean) {
       wishesDone: q.wishesDone ?? 0,
       tea: q.tea ?? 0,
       fireflies: q.fireflies ?? 0,
+      sweets: q.sweets ?? 0,
+      xmasFound: q.xmasFound ?? 0,
+      xmasYear: q.xmasYear ?? 0,
       radio: q.radio,
       landing: q.landing,
       sleeping: local ? p.sleeping && q.sleeping : q.sleeping,

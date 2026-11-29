@@ -12,6 +12,7 @@ import {
 import { SIZE, T, generateWorld, idx, inside, type World } from "./world.ts";
 import { isChest, isWish } from "./protocol.ts";
 import { FIREWORK } from "./fireworks.ts";
+import { XMAS } from "./season.ts";
 
 /** Speicherstand (WL-AK-10), localStorage-Schlüssel dampf.waldlager.v1 */
 export const KEY = "dampf.waldlager.v1";
@@ -162,6 +163,34 @@ export function load(store: Store): { world: World; state: State; me: string } |
           )
         : [],
       nextLantern: num(s.nextLantern) ? s.nextLantern : 1,
+      // Weihnachtszeit (WL-AK-75/76): Bäume rechnet setSeason neu aus, gemerkt wird, wer
+      // welchen Baum geöffnet hat; das Spiel setzt danach die aktuelle Zeit
+      xmas:
+        s.xmas && num(s.xmas.year) && s.xmas.opened && typeof s.xmas.opened === "object"
+          ? {
+              year: s.xmas.year,
+              trees: [],
+              opened: Object.fromEntries(
+                Object.entries(s.xmas.opened).filter(
+                  ([k, v]) => Number.isInteger(Number(k)) && typeof v === "string",
+                ),
+              ),
+            }
+          : null,
+      snowmen: Array.isArray(s.snowmen)
+        ? s.snowmen.filter(
+            (m) =>
+              !!m &&
+              num(m.id) &&
+              Number.isInteger(m.x) &&
+              Number.isInteger(m.y) &&
+              typeof m.owner === "string" &&
+              isColor(m.color) &&
+              inside(world, m.x, m.y) &&
+              world.terrain[idx(world, m.x, m.y)] !== T.LAKE,
+          )
+        : [],
+      nextSnowman: num(s.nextSnowman) ? s.nextSnowman : 1,
       players: {},
     };
     const home = { x: Math.floor(me.x), y: Math.floor(me.y) };
@@ -205,6 +234,9 @@ export function load(store: Store): { world: World; state: State; me: string } |
       wishesDone: num(me.wishesDone) ? Math.max(0, Math.floor(me.wishesDone)) : 0,
       tea: num(me.tea) ? Math.max(0, Math.min(TEA.max, Math.floor(me.tea))) : 0,
       fireflies: 0,
+      sweets: num(me.sweets) ? Math.max(0, Math.min(XMAS.pocket, Math.floor(me.sweets))) : 0,
+      xmasFound: num(me.xmasFound) ? Math.max(0, Math.min(24, Math.floor(me.xmasFound))) : 0,
+      xmasYear: num(me.xmasYear) ? me.xmasYear : 0,
       rockets: num(me.rockets) ? Math.max(0, Math.min(FIREWORK.pocket, Math.floor(me.rockets))) : 0,
       landing: 0,
     });

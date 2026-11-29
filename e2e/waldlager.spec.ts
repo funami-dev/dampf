@@ -15,6 +15,8 @@ interface WlState {
     ringOn: boolean;
     alpha: number;
     tea: number;
+    sweets: number;
+    xmasFound: number;
     fireflies: number;
     wish: { kind: string; n: number } | null;
     name: string;
@@ -62,6 +64,10 @@ interface WlState {
   burrowTalk: boolean;
   hutRockets: number;
   fireflyDots: number;
+  xmas: { year: number; trees: number; opened: number } | null;
+  snow: boolean;
+  flakes: number;
+  snowmen: number;
   lanterns: number;
   fireworks: string[];
   fireworkParticles: number;
@@ -88,6 +94,7 @@ interface Hooks {
   hutSpot(): [number, number, number, number] | null;
   burrowSpot(): [number, number, number, number] | null;
   swarmSpot(): [number, number] | null;
+  xmasSpot(): [number, number, number, number] | null;
   appleSpot(): [number, number, number, number] | null;
 }
 
@@ -102,8 +109,8 @@ const hooks = <R>(page: Page, fn: (h: Hooks) => R) =>
 const state = (page: Page) => hooks(page, (h) => h.state());
 
 /** relay: Adresse des Raum-Servers; leer = nur Einzelspieler (WL-AK-16) */
-async function open(page: Page, relay = "", seed = 0) {
-  const fixed = seed ? `&seed=${seed}` : "";
+async function open(page: Page, relay = "", seed = 0, datum = "") {
+  const fixed = (seed ? `&seed=${seed}` : "") + (datum ? `&datum=${datum}` : "");
   await page.goto(`/games/waldlager/?e2e&relay=${encodeURIComponent(relay)}${fixed}`);
   await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
 }
@@ -1172,13 +1179,13 @@ test("WL-AK-69: Wichtelring vom Hügel-Wichtel", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-async function startGame(page: Page) {
+async function startGame(page: Page, datum = "") {
   await page.addInitScript(
     ([key, seen]) => localStorage.setItem(key as string, JSON.stringify({ v: 1, seen })),
     [BOOK_KEY, SPECIES.map((s) => s.id)] as const,
   );
   const errors = trackErrors(page);
-  await open(page);
+  await open(page, "", 0, datum);
   const mobile = isMobile(page);
   const tap = (name: string | RegExp) =>
     mobile
@@ -1246,5 +1253,50 @@ test("WL-AK-73: Glühwürmchen fangen und Laterne bauen", async ({ page }) => {
   await tap(/Laterne/);
   await expect.poll(async () => (await state(page)).lanterns).toBe(1);
   await expect(page.locator('[data-h="fireflies"]')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-77: Weihnachtszeit – Geschenke, Schneemann, Schnee", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page, "2026-12-05");
+  const s0 = await state(page);
+  expect(s0.xmas).toEqual({ year: 2026, trees: 24, opened: 0 });
+  expect(s0.snow).toBe(true);
+  const [tx, ty, sx, sy] = (await hooks(page, (h) => h.xmasSpot()))!;
+  await page.evaluate(
+    ([tx, ty, sx, sy]) =>
+      (window.__dampf as Hooks).teleport(sx! + 0.5, sy! + 0.5, tx! - sx!, ty! - sy!),
+    [tx, ty, sx, sy],
+  );
+  await resume();
+  await expect(page.getByRole("button", { name: "Aktion" })).toHaveText(/Geschenke öffnen/);
+  await tap("Aktion");
+  await expect(page.getByText(/1 von 24 Weihnachtsbäumen/)).toBeVisible();
+  await expect(page.locator('[data-h="sweets"]')).toHaveText(/^🍬 [12]$/);
+  // Schneemann
+  const [bx, by, fx, fy] = (await hooks(page, (h) => h.buildSpot()))!;
+  await page.evaluate(
+    ([bx, by, fx, fy]) => {
+      const h = window.__dampf as Hooks;
+      h.teleport(bx! + 0.5, by! + 0.5, fx, fy);
+      h.give({ wood: 3 });
+    },
+    [bx, by, fx, fy],
+  );
+  await resume();
+  await tap("Bauen");
+  await tap(/Schneemann/);
+  await expect.poll(async () => (await state(page)).snowmen).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-77: außerhalb der Weihnachtszeit nichts davon", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap } = await startGame(page, "2026-11-01");
+  const s0 = await state(page);
+  expect(s0.xmas).toBeNull();
+  expect(s0.snow).toBe(false);
+  await tap("Bauen");
+  await expect(page.getByRole("button", { name: /Schneemann/ })).toBeHidden();
   expect(errors).toEqual([]);
 });
