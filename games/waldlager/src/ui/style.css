@@ -713,3 +713,16 @@
 .wl-mobile .wl-hud .wl-bar {
   display: none;
 }
+
+/* Notfall-Ausrüstung (WL-AK-79) */
+.wl-kit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  line-height: 1.8;
+  font-size: 16px;
+}
+[data-h="battery"].low {
+  color: #ff6b5b;
+}

@@ -52,6 +52,8 @@ import {
   eatSweet,
   setSeason,
   throwSnowball,
+  toggleFlash,
+  HAND_LANTERN,
   xmasOnMap,
   fireflyTime,
   swarmLeft,
@@ -109,7 +111,7 @@ layer.innerHTML = `
       <div class="wl-bar" data-n="rest"><span><em aria-hidden="true">😴</em><u>Müdigkeit</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="fitness"><span><em aria-hidden="true">💪</em><u>Fitness</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="warmth" hidden><span><em aria-hidden="true">🔥</em><u>Wärme</u></span><i><b></b></i></div>
-      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span></div>
+      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span> <span data-h="hand" hidden title="Handlaterne">🏮</span> <span data-h="battery" title="Akku der Taschenlampe">🔦 100%</span></div>
       <div class="wl-inv wl-tools" aria-label="Werkzeuge"><span data-h="axe" title="Axt">🪓</span> <span data-h="rod" title="Angel" hidden>🎣</span></div>
     </div>
     <div class="wl-side">
@@ -130,6 +132,7 @@ layer.innerHTML = `
     <button class="wl-btn" type="button" data-b="fire" aria-label="Lagerfeuer (${COSTS.fire} Holz)"><span class="e" aria-hidden="true">🔥 ${COSTS.fire}🪵</span><span class="t">Lagerfeuer (${COSTS.fire} Holz)</span></button>
     <button class="wl-btn" type="button" data-b="bridge" aria-label="Brücke (${COSTS.bridge} Holz)"><span class="e" aria-hidden="true">🌉 ${COSTS.bridge}🪵</span><span class="t">Brücke (${COSTS.bridge} Holz)</span></button>
     <button class="wl-btn" type="button" data-b="rod" aria-label="Angel (${COSTS.rod} Holz)"><span class="e" aria-hidden="true">🎣 ${COSTS.rod}🪵</span><span class="t">Angel (${COSTS.rod} Holz)</span></button>
+    <button class="wl-btn" type="button" data-b="handlantern" aria-label="🏮 Handlaterne (${HAND_LANTERN.fireflies} ✨)"><span class="e" aria-hidden="true">🏮 ${HAND_LANTERN.fireflies}✨</span><span class="t">🏮 Handlaterne (${HAND_LANTERN.fireflies} ✨)</span></button>
     <button class="wl-btn" type="button" data-b="snowman" aria-label="⛄ Schneemann (${XMAS.snowmanWood} Holz)" hidden><span class="e" aria-hidden="true">⛄ ${XMAS.snowmanWood}🪵</span><span class="t">⛄ Schneemann (${XMAS.snowmanWood} Holz)</span></button>
     <button class="wl-btn" type="button" data-b="lantern" aria-label="🏮 Laterne (${LANTERN.wood} Holz + ${LANTERN.fireflies} ✨)"><span class="e" aria-hidden="true">🏮 ${LANTERN.wood}🪵${LANTERN.fireflies}✨</span><span class="t">🏮 Laterne (${LANTERN.wood} Holz + ${LANTERN.fireflies} ✨)</span></button>
     <button class="wl-btn" type="button" data-b="cancel">✕</button>
@@ -142,6 +145,7 @@ layer.innerHTML = `
       <button class="wl-btn" type="button" data-b="wish" aria-label="🍵 Wichtel" hidden><span class="e" aria-hidden="true">🍵</span><span class="t">🍵 Wichtel</span></button>
       <button class="wl-btn" type="button" data-b="chest" aria-label="📦 Truhe" hidden><span class="e" aria-hidden="true">📦</span><span class="t">📦 Truhe</span></button>
       <button class="wl-btn" type="button" data-b="give" aria-label="🤝 Geben" hidden><span class="e" aria-hidden="true">🤝</span><span class="t">🤝 Geben</span></button>
+      <button class="wl-btn" type="button" data-b="lamp" aria-label="🔦 Lampe"><span class="e" aria-hidden="true">🔦</span><span class="t">🔦 Lampe</span></button>
       <button class="wl-btn" type="button" data-b="throw" aria-label="❄️ Werfen" hidden><span class="e" aria-hidden="true">❄️</span><span class="t">❄️ Werfen</span></button>
       <button class="wl-btn" type="button" data-b="rocket" aria-label="🚀 Zünden" hidden><span class="e" aria-hidden="true">🚀</span><span class="t">🚀 Zünden</span></button>
       <button class="wl-btn" type="button" data-b="ring" aria-label="💍 Ring" hidden>💍 Ring</button>
@@ -611,6 +615,26 @@ function doRing() {
   toast(toggleRing(state, me()), 2.5);
 }
 
+/** Taschenlampe an/aus (WL-AK-79) */
+function doFlash() {
+  if (!canPlay()) return;
+  if (mode === "guest") return guestSend({ v: 1, k: "flash" });
+  const t = toggleFlash(me());
+  if (t) toast(t, 3);
+}
+
+/** Erklärkarte der Notfall-Ausrüstung (WL-AK-79) */
+function openKit(back: () => void = () => resume()) {
+  const el = panel(`<h2>🎒 Am Fallschirm hing deine Notfall-Ausrüstung</h2>
+    <ul class="wl-kit">
+      <li>🪓 <b>Axt</b> – zum Holzhacken</li>
+      <li>🔦 <b>Taschenlampe</b> – für die Nacht</li>
+      <li>☀️ <b>Solarpanel</b> – lädt die Lampe auf</li>
+    </ul>
+    <button class="wl-btn primary" type="button" data-a="go">Los geht's</button>`);
+  el.querySelector('[data-a="go"]')!.addEventListener("click", () => back());
+}
+
 /** Schneeball werfen (WL-AK-85) */
 function doThrow() {
   if (!canPlay()) return;
@@ -654,6 +678,8 @@ $('[data-b="chest"]').addEventListener("click", () => openChest());
 $('[data-b="give"]').addEventListener("click", () => toggleGive(true));
 $('[data-b="rocket"]').addEventListener("click", () => doRocket());
 $('[data-b="throw"]').addEventListener("click", () => doThrow());
+$('[data-b="lamp"]').addEventListener("click", () => doFlash());
+$('[data-b="handlantern"]').addEventListener("click", () => doBuild("handlantern"));
 $('[data-b="ring"]').addEventListener("click", () => doRing());
 $('[data-b="build"]').addEventListener("click", () => toggleBuild());
 $('[data-b="tent"]').addEventListener("click", () => doBuild("tent"));
@@ -690,6 +716,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyC") openChest();
   if (e.code === "KeyR" && screen === "play" && me().rockets > 0) doRocket();
   if (e.code === "KeyX" && screen === "play" && me().snowballs > 0) doThrow();
+  if (e.code === "KeyL" && screen === "play") doFlash();
   if (e.code === "KeyI" && screen === "play" && me().ring) doRing();
   if (e.code === "KeyH" && screen === "play") openWish();
   if (e.code === "KeyG") toggleGive(eatBar.hidden === true);
@@ -1060,12 +1087,14 @@ function openMenu() {
   const el = panel(`<h2>Menü</h2>
     <button class="wl-btn primary" type="button" data-a="resume">Weiterspielen</button>
     <button class="wl-btn" type="button" data-a="book">Tierbuch</button>
+    <button class="wl-btn" type="button" data-a="kit">🎒 Ausrüstung</button>
     ${mode === "guest" ? `<button class="wl-btn" type="button" data-a="leave">Welt verlassen</button>` : ""}
     ${mode !== "guest" ? `<button class="wl-btn" type="button" data-a="new">Neue Welt</button>` : ""}
     <button class="wl-btn" type="button" data-a="main">Hauptmenü</button>
     <p><small>Laufen: WASD/Pfeile oder Joystick · Rennen: Umschalt · Aktion: E · Essen: Q · Bauen: B (1 Zelt, 2 Feuer) · Tierbuch: T</small></p>`);
   el.querySelector('[data-a="resume"]')!.addEventListener("click", () => resume());
   el.querySelector('[data-a="book"]')!.addEventListener("click", () => openBook(() => openMenu()));
+  el.querySelector('[data-a="kit"]')!.addEventListener("click", () => openKit(() => openMenu()));
   el.querySelector('[data-a="new"]')?.addEventListener("click", () =>
     confirmLeave(() => {
       closeWorld();
@@ -1344,6 +1373,9 @@ function onGuestMsg(id: string, d: unknown) {
       break;
     case "throw":
       say(throwSnowball(state, p));
+      break;
+    case "flash":
+      say(toggleFlash(p));
       break;
     case "give": {
       const r = giveFood(state, p, g.food);
@@ -1981,7 +2013,8 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
   }
   nightCtx.fillStyle = `rgba(255,110,40,${dusk * 0.22})`;
   nightCtx.fillRect(0, 0, w, h);
-  nightCtx.fillStyle = `rgba(8,12,38,${dark})`;
+  // dunkle Nacht (WL-AK-86): außerhalb von Licht fast schwarz
+  nightCtx.fillStyle = `rgba(6,9,26,${Math.min(0.97, dark * 1.24)})`;
   nightCtx.fillRect(0, 0, w, h);
   nightCtx.globalCompositeOperation = "destination-out";
   const light = (x: number, y: number, r: number) => {
@@ -1996,7 +2029,12 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
   };
   for (const f of state.fires)
     if (f.until > state.total) light(f.x + 0.5, f.y + 0.5, 6 + Math.sin(time / 90) * 0.3);
-  for (const q of Object.values(state.players)) if (!q.sleeping) light(q.x, q.y, 2.4);
+  for (const q of Object.values(state.players)) {
+    if (q.sleeping) continue;
+    const hand = q.handLanternUntil !== null && q.handLanternUntil > state.total;
+    light(q.x, q.y, hand ? 4 : 2.5);
+    if (q.flashOn) flashCone(q, v, scale);
+  }
   // die Brandstelle glimmt nachts (WL-AK-47)
   light(world.plane.x + 0.5, world.plane.y + 0.5, 2.2 + Math.sin(time / 140) * 0.25);
   {
@@ -2037,6 +2075,38 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
     light(x, y, r);
   });
   drawFlakes(w, h, time);
+}
+
+/** Lichtkegel der Taschenlampe in Blickrichtung (WL-AK-79/86) */
+function flashCone(
+  q: { x: number; y: number; fx: number; fy: number },
+  v: Phaser.Geom.Rectangle,
+  scale: number,
+) {
+  const S = (x: number, y: number): [number, number] => [
+    (isoX(x, y) - v.x) * scale,
+    (isoY(x, y, hAt(x, y)) - 8 - v.y) * scale,
+  ];
+  const a = Math.atan2(q.fy, q.fx);
+  const half = (25 * Math.PI) / 180;
+  const [cx, cy] = S(q.x, q.y);
+  const pts: [number, number][] = [[cx, cy]];
+  for (let k = 0; k <= 8; k++) {
+    const b = a - half + (2 * half * k) / 8;
+    pts.push(S(q.x + Math.cos(b) * 7, q.y + Math.sin(b) * 7));
+  }
+  const rr = Math.max(...pts.map(([x, y]) => Math.hypot(x - cx, y - cy)));
+  const g = nightCtx.createRadialGradient(cx, cy, rr * 0.1, cx, cy, rr);
+  g.addColorStop(0, "rgba(0,0,0,0.95)");
+  g.addColorStop(0.75, "rgba(0,0,0,0.75)");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  nightCtx.globalCompositeOperation = "destination-out";
+  nightCtx.fillStyle = g;
+  nightCtx.beginPath();
+  nightCtx.moveTo(pts[0]![0], pts[0]![1]);
+  for (const [x, y] of pts.slice(1)) nightCtx.lineTo(x, y);
+  nightCtx.closePath();
+  nightCtx.fill();
 }
 
 /** Lichterketten an den Weihnachtsbäumen (WL-AK-75) */
@@ -2325,6 +2395,11 @@ function tick(dt: number) {
         "Gelandet! Irgendwo auf der Insel liegt ein abgestürztes Flugzeug – dort findest du ein Funkgerät.",
         5,
       );
+    // Erklärkarte der Notfall-Ausrüstung beim ersten Landen (im Testmodus nur mit &ausruestung)
+    if (wasLanding && !landing && !me().kitSeen && (!debugEnabled || params.has("ausruestung"))) {
+      me().kitSeen = true;
+      openKit();
+    }
     wasLanding = landing;
   }
   // Tiere entdecken
@@ -2333,7 +2408,7 @@ function tick(dt: number) {
     seeTimer = 0;
     const fresh = discover(
       book,
-      visibleAnimals(state, me()).map((a) => a.kind),
+      visibleAnimals(state, me(), world).map((a) => a.kind),
     );
     if (fresh.length) {
       saveBook(store, book);
@@ -2365,6 +2440,10 @@ function updateHud() {
   hud("berries").textContent = `🫐 ${p.berries}`;
   hud("rod").hidden = !p.rod;
   layoutWheel();
+  hud("battery").textContent = `🔦 ${Math.round(p.battery)}%`;
+  hud("battery").classList.toggle("low", p.battery < 20);
+  hud("hand").hidden = !(p.handLanternUntil !== null && p.handLanternUntil > state.total);
+  $('[data-b="lamp"]').classList.toggle("primary", p.flashOn);
   hud("snowballs").hidden = p.snowballs <= 0;
   hud("snowballs").textContent = `❄️ ${p.snowballs}`;
   $<HTMLButtonElement>('[data-b="throw"]').hidden = !state.xmas || p.snowballs <= 0;
@@ -2498,6 +2577,7 @@ if (debugEnabled) {
         fireworks: state.fireworks.map((f) => f.style),
         fireworkParticles,
         fireflyDots,
+        flashCones: Object.values(state.players).filter((q) => q.flashOn).length,
         xmas: state.xmas
           ? {
               year: state.xmas.year,
@@ -2549,6 +2629,10 @@ if (debugEnabled) {
           tea: p.tea,
           sweets: p.sweets,
           snowballs: p.snowballs,
+          battery: Math.round(p.battery),
+          flashOn: p.flashOn,
+          handLantern: p.handLanternUntil !== null && p.handLanternUntil > state.total,
+          kitSeen: p.kitSeen,
           xmasFound: p.xmasFound,
           fireflies: p.fireflies,
           wish: p.wish,

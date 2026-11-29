@@ -37,7 +37,11 @@ export type GuestMsg =
     }
   | { v: 1; k: "act" }
   | { v: 1; k: "eat"; food?: FoodKind }
-  | { v: 1; k: "build"; kind: "tent" | "fire" | "bridge" | "rod" | "lantern" | "snowman" }
+  | {
+      v: 1;
+      k: "build";
+      kind: "tent" | "fire" | "bridge" | "rod" | "lantern" | "snowman" | "handlantern";
+    }
   | { v: 1; k: "chest"; kind: ItemKind; dir: "put" | "take" }
   | { v: 1; k: "give"; food: FoodKind }
   | { v: 1; k: "rocket"; dir: "put" | "take"; n: 1 | 5 }
@@ -46,7 +50,8 @@ export type GuestMsg =
   | { v: 1; k: "wish" }
   | { v: 1; k: "tea" }
   | { v: 1; k: "sweet" }
-  | { v: 1; k: "throw" };
+  | { v: 1; k: "throw" }
+  | { v: 1; k: "flash" };
 
 export interface PlayerSnap {
   id: string;
@@ -90,6 +95,10 @@ export interface PlayerSnap {
   /** Schneebälle (WL-AK-85; fehlen bei älteren Gastgebern) */
   snowballs?: number;
   snowyUntil?: number;
+  /** Taschenlampe und Handlaterne (WL-AK-79/86; fehlen bei älteren Gastgebern) */
+  battery?: number;
+  flashOn?: boolean;
+  handLanternUntil?: number | null;
   radio: boolean;
   landing: number;
 }
@@ -178,7 +187,8 @@ export function parseGuest(d: unknown): GuestMsg | null {
         d.kind === "bridge" ||
         d.kind === "rod" ||
         d.kind === "lantern" ||
-        d.kind === "snowman"
+        d.kind === "snowman" ||
+        d.kind === "handlantern"
         ? { v: 1, k: "build", kind: d.kind }
         : null;
     case "chest":
@@ -202,6 +212,8 @@ export function parseGuest(d: unknown): GuestMsg | null {
       return { v: 1, k: "sweet" };
     case "throw":
       return { v: 1, k: "throw" };
+    case "flash":
+      return { v: 1, k: "flash" };
     case "give":
       return (FOOD_KINDS as unknown[]).includes(d.food)
         ? { v: 1, k: "give", food: d.food as FoodKind }
@@ -252,8 +264,11 @@ function playerSnap(p: unknown): p is PlayerSnap {
         "xmasYear",
         "snowballs",
         "snowyUntil",
+        "battery",
       ] as const
     ).every((k) => p[k] === undefined || num(p[k])) &&
+    (p.flashOn === undefined || bool(p.flashOn)) &&
+    (p.handLanternUntil === undefined || p.handLanternUntil === null || num(p.handLanternUntil)) &&
     bool(p.radio) &&
     num(p.landing)
   );
@@ -448,6 +463,9 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       xmasYear: p.xmasYear,
       snowballs: p.snowballs,
       ...(p.snowyUntil !== undefined ? { snowyUntil: p.snowyUntil } : {}),
+      battery: Math.round(p.battery),
+      flashOn: p.flashOn,
+      handLanternUntil: p.handLanternUntil,
       radio: p.radio,
       landing: +p.landing.toFixed(2),
     })),
@@ -518,6 +536,10 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
         xmasFound: 0,
         xmasYear: 0,
         snowballs: 0,
+        battery: 100,
+        flashOn: false,
+        kitSeen: true,
+        handLanternUntil: null,
         exhausted: false,
         running: false,
         chop: null,
@@ -551,6 +573,9 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       xmasYear: q.xmasYear ?? 0,
       snowballs: q.snowballs ?? 0,
       snowyUntil: q.snowyUntil,
+      battery: q.battery ?? 100,
+      flashOn: q.flashOn === true,
+      handLanternUntil: q.handLanternUntil ?? null,
       radio: q.radio,
       landing: q.landing,
       sleeping: local ? p.sleeping && q.sleeping : q.sleeping,

@@ -17,6 +17,10 @@ interface WlState {
     tea: number;
     sweets: number;
     snowballs: number;
+    battery: number;
+    flashOn: boolean;
+    handLantern: boolean;
+    kitSeen: boolean;
     xmasFound: number;
     fireflies: number;
     wish: { kind: string; n: number } | null;
@@ -71,6 +75,7 @@ interface WlState {
   snowmen: number;
   ghost: "ok" | "bad" | null;
   balls: number;
+  flashCones: number;
   rings: Record<string, { fill: number; low: boolean } | null>;
   lanterns: number;
   fireworks: string[];
@@ -114,8 +119,8 @@ const hooks = <R>(page: Page, fn: (h: Hooks) => R) =>
 const state = (page: Page) => hooks(page, (h) => h.state());
 
 /** relay: Adresse des Raum-Servers; leer = nur Einzelspieler (WL-AK-16) */
-async function open(page: Page, relay = "", seed = 0, datum = "") {
-  const fixed = (seed ? `&seed=${seed}` : "") + (datum ? `&datum=${datum}` : "");
+async function open(page: Page, relay = "", seed = 0, datum = "", extra = "") {
+  const fixed = (seed ? `&seed=${seed}` : "") + (datum ? `&datum=${datum}` : "") + extra;
   await page.goto(`/games/waldlager/?e2e&relay=${encodeURIComponent(relay)}${fixed}`);
   await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
 }
@@ -150,9 +155,12 @@ async function chopTree(page: Page) {
     [tx, ty, sx, sy],
   );
   await expect.poll(async () => (await state(page)).action).toBe("chop");
-  const before = (await state(page)).me.wood;
+  const before = await state(page);
   for (let i = 0; i < 4; i++) await page.keyboard.press("e");
-  await expect.poll(async () => (await state(page)).me.wood).toBe(before + 3);
+  // der Baum fällt immer; Holz gibt es nur mit 33 % Chance (WL-AK-87)
+  await expect.poll(async () => (await state(page)).stumps).toBe(before.stumps + 1);
+  expect((await state(page)).me.wood - before.me.wood).toBeGreaterThanOrEqual(0);
+  expect((await state(page)).me.wood - before.me.wood).toBeLessThanOrEqual(1);
 }
 
 test("WL-AK-13: Desktop – hacken, Feuer und Zelt bauen, Beeren essen, Nacht", async ({ page }) => {
@@ -203,6 +211,8 @@ test("WL-AK-13: Desktop – hacken, Feuer und Zelt bauen, Beeren essen, Nacht", 
     await chopTree(page);
   }
   expect((await state(page)).stumps).toBe(4);
+  // Holz ist knapp (WL-AK-87): fürs Bauen 12 Holz geben
+  await hooks(page, (h) => h.give({ wood: 12 }));
 
   // Feuer bauen (B, 2)
   const spot = (await hooks(page, (h) => h.buildSpot()))!;
@@ -311,8 +321,9 @@ test("WL-AK-14: Mobile – Joystick, Aktion, Essen, Bauen, Menü", async ({ page
     t,
   );
   await expect(page.getByRole("button", { name: "Aktion" })).toHaveText(/Holz hacken/);
+  const stumps0 = (await state(page)).stumps;
   for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Aktion" }).tap();
-  await expect.poll(async () => (await state(page)).me.wood).toBe(3);
+  await expect.poll(async () => (await state(page)).stumps).toBe(stumps0 + 1);
   await page.getByRole("button", { name: "Essen" }).tap();
   await page.getByRole("button", { name: "Bauen" }).tap();
   await expect(page.getByRole("button", { name: /^Lagerfeuer/ })).toBeVisible();
@@ -419,11 +430,15 @@ test("WL-AK-15: zwei Browser – Welt ist offen, Liste im Hauptmenü, beitreten,
     .toBe(true);
   await page.bringToFront();
   await guest.waitForTimeout(400);
+  const guestStumps = (await state(guest)).stumps;
   for (let i = 0; i < 4; i++) {
     await guest.keyboard.press("e");
     await guest.waitForTimeout(150);
   }
-  await expect.poll(async () => (await state(guest)).me.wood, { timeout: 15_000 }).toBe(3);
+  // der Baum fällt beim Gast (Holz gibt es nur mit 33 % Chance, WL-AK-87)
+  await expect
+    .poll(async () => (await state(guest)).stumps, { timeout: 15_000 })
+    .toBe(guestStumps + 1);
 
   // Essen geben (WL-AK-58): Gastgeber gibt dem Gast eine Beere
   if (await page.getByRole("button", { name: "Weiterspielen" }).isVisible())
@@ -635,6 +650,8 @@ test("WL-AK-30: Brücke bauen, über den Fluss laufen, Trümmer ansehen", async 
     await hooks(page, (h) => h.setNeeds({ fitness: 100 }));
     await chopTree(page);
   }
+  // Holz ist knapp (WL-AK-87): für die Brücke Holz geben
+  await hooks(page, (h) => h.give({ wood: 12 }));
   expect((await state(page)).me.wood).toBeGreaterThanOrEqual(12);
   const spot = (await hooks(page, (h) => h.riverSpot()))!;
   expect(spot).not.toBeNull();
@@ -1350,6 +1367,7 @@ test("WL-AK-78: Handy – Aktionsrad, Joystick-Tippen, kompakte Anzeige", async 
   const cx = stick.x + stick.width / 2;
   const cy = stick.y + stick.height / 2;
   const cdp = await page.context().newCDPSession(page);
+  const stumps0 = (await state(page)).stumps;
   for (let i = 0; i < 4; i++) {
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
@@ -1358,7 +1376,7 @@ test("WL-AK-78: Handy – Aktionsrad, Joystick-Tippen, kompakte Anzeige", async 
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await page.waitForTimeout(120);
   }
-  await expect.poll(async () => (await state(page)).me.wood).toBe(3);
+  await expect.poll(async () => (await state(page)).stumps).toBe(stumps0 + 1);
   // Ziehen hackt nicht
   await cdp.send("Input.dispatchTouchEvent", {
     type: "touchStart",
@@ -1370,7 +1388,7 @@ test("WL-AK-78: Handy – Aktionsrad, Joystick-Tippen, kompakte Anzeige", async 
   });
   await page.waitForTimeout(300);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  expect((await state(page)).me.wood).toBe(3);
+  expect((await state(page)).stumps).toBe(stumps0 + 1);
   // ☰ öffnet das Menü
   await expect(page.getByRole("button", { name: "Menü" })).toContainText("☰");
   await tap("Menü");
@@ -1484,5 +1502,56 @@ test("WL-AK-85: Schnee nehmen und Schneeball werfen", async ({ page }) => {
   await tap("❄️ Werfen");
   await expect.poll(async () => (await state(page)).me.snowballs).toBe(0);
   await expect(page.locator('[data-h="snowballs"]')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-79: Notfall-Ausrüstung – Karte nach der Landung, Taschenlampe", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  await open(page, "", 0, "", "&ausruestung");
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  await tap("Los geht's");
+  await page.evaluate(() => (window.__dampf as Hooks).finishLanding());
+  await expect(page.getByRole("heading", { name: /Notfall-Ausrüstung/ })).toBeVisible();
+  for (const t of ["Axt", "Taschenlampe", "Solarpanel"])
+    await expect(page.getByText(t).first()).toBeVisible();
+  await tap("Los geht's");
+  await expect(page.getByRole("heading", { name: /Notfall-Ausrüstung/ })).toBeHidden();
+  expect((await state(page)).me.kitSeen).toBe(true);
+  // im Menü wieder abrufbar
+  await tap("Menü");
+  await tap("🎒 Ausrüstung");
+  await expect(page.getByRole("heading", { name: /Notfall-Ausrüstung/ })).toBeVisible();
+  await tap("Los geht's");
+  await tap("Weiterspielen");
+  // Taschenlampe nachts an: Kegel und Akku sinkt
+  await hooks(page, (h) => h.setTime(600 * 2 + 430));
+  await tap("🔦 Lampe");
+  await expect.poll(async () => (await state(page)).me.flashOn).toBe(true);
+  await expect.poll(async () => (await state(page)).flashCones).toBe(1);
+  await expect
+    .poll(async () => (await state(page)).me.battery, { timeout: 10_000 })
+    .toBeLessThan(100);
+  await expect(page.locator('[data-h="battery"]')).toContainText("🔦");
+  await tap("🔦 Lampe");
+  await expect.poll(async () => (await state(page)).me.flashOn).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-86: Handlaterne aus Glühwürmchen", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  await hooks(page, (h) => h.setTime(600 * 2 + 450));
+  await hooks(page, (h) => h.give({ fireflies: 5 }));
+  await resume();
+  await tap("Bauen");
+  await tap(/Handlaterne/);
+  await expect.poll(async () => (await state(page)).me.handLantern).toBe(true);
+  await expect(page.locator('[data-h="hand"]')).toBeVisible();
+  expect((await state(page)).me.fireflies).toBe(0);
   expect(errors).toEqual([]);
 });

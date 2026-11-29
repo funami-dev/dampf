@@ -79,13 +79,14 @@ describe("WL-AK-02: Kollision", () => {
 });
 
 describe("WL-AK-05: Holz hacken", () => {
-  it("vier Hiebe geben 3 Holz, Baum wird Stumpf und wächst nach einem Spieltag nach", () => {
+  it("vier Hiebe fällen den Baum (0 oder 1 Holz, WL-AK-87), Stumpf wächst nach einem Spieltag nach", () => {
     const { w, s, p } = setup();
     const k = nextToTree(w, s, p);
     expect(actionFor(w, s, p)?.kind).toBe("chop");
     for (let i = 0; i < 3; i++) expect(act(w, s, p)).toBe("Tock!");
-    expect(act(w, s, p)).toBe("+3 Holz");
-    expect(p.wood).toBe(3);
+    const msg = act(w, s, p);
+    expect(["+1 Holz", "Der Baum ist gefallen – aber das Holz ist morsch."]).toContain(msg);
+    expect(p.wood).toBe(msg === "+1 Holz" ? 1 : 0);
     expect(s.stumps[k]).toBeDefined();
     const t = w.trees[k]!;
     expect(free(w, s, t.x, t.y)).toBe(true);
