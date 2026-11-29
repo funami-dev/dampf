@@ -244,6 +244,67 @@ export function addLandscape(tex: Phaser.Textures.TextureManager) {
     g.fillRect(1 + f, 16, 2, 1);
     tex.addCanvas(`fall${f}`, c);
   }
+  // Leuchtturm (WL-AK-93): rot-weiß, Lampenhaus mit dem Wärter am Fenster; 1 = mit Fernglas
+  for (const v of [0, 1]) {
+    const [c, g] = canvas(24, 64);
+    // Fels-Sockel
+    g.fillStyle = "#77706a";
+    g.fillRect(3, 58, 18, 6);
+    g.fillStyle = "#8f8780";
+    g.fillRect(4, 58, 8, 2);
+    // Turm, nach oben schmaler, mit roten und weißen Streifen
+    for (let y = 22; y < 58; y++) {
+      const half = 5 + Math.round(((y - 22) / 36) * 3);
+      const band = Math.floor((y - 22) / 9) % 2 === 0;
+      g.fillStyle = band ? "#d63a32" : "#f2efe8";
+      g.fillRect(12 - half, y, half, 1);
+      g.fillStyle = band ? "#a82822" : "#cfcbc2";
+      g.fillRect(12, y, half, 1);
+    }
+    // Tür und kleines Fenster
+    g.fillStyle = "#4a2e1a";
+    g.fillRect(10, 51, 4, 7);
+    g.fillStyle = "#2b3550";
+    g.fillRect(11, 36, 2, 3);
+    // Umgang mit Geländer
+    g.fillStyle = "#2f2f35";
+    g.fillRect(4, 20, 16, 2);
+    g.fillRect(4, 17, 1, 3);
+    g.fillRect(19, 17, 1, 3);
+    g.fillRect(4, 17, 16, 1);
+    // Lampenhaus: gelbes Glas
+    g.fillStyle = "#3a3a42";
+    g.fillRect(6, 9, 12, 8);
+    g.fillStyle = "#ffe48a";
+    g.fillRect(7, 10, 10, 6);
+    g.fillStyle = "#fff6c8";
+    g.fillRect(8, 11, 3, 4);
+    // Dach mit Spitze
+    g.fillStyle = "#a82822";
+    g.fillRect(6, 7, 12, 2);
+    g.fillRect(8, 5, 8, 2);
+    g.fillRect(10, 3, 4, 2);
+    g.fillStyle = "#2f2f35";
+    g.fillRect(11, 1, 2, 2);
+    // der Wärter am Fenster: Mütze, Gesicht, Bart
+    g.fillStyle = "#24365e";
+    g.fillRect(13, 10, 4, 2);
+    g.fillStyle = "#f1c7a1";
+    g.fillRect(13, 12, 4, 3);
+    g.fillStyle = "#e8e8e8";
+    g.fillRect(13, 14, 4, 2);
+    if (v) {
+      // Fernglas vor den Augen
+      g.fillStyle = "#1c1c22";
+      g.fillRect(12, 12, 2, 2);
+      g.fillRect(15, 12, 2, 2);
+    } else {
+      g.fillStyle = "#1c1c22";
+      g.fillRect(14, 13, 1, 1);
+      g.fillRect(16, 13, 1, 1);
+    }
+    tex.addCanvas(`leuchtturm${v}`, c);
+  }
 }
 
 /** Kiefer, Laubbaum (auch Apfelbaum) und Birke (WL-AK-51) */

@@ -69,6 +69,11 @@ interface WlState {
   burrowTalk: boolean;
   hutRockets: number;
   fireflyDots: number;
+  lighthouse: { x: number; y: number } | null;
+  beam: boolean;
+  castleGhost: boolean;
+  relics: { ground: number; held: number; back: number; glints: number };
+  basket: { day: number; at: number | null };
   xmas: { year: number; trees: number; opened: number } | null;
   snow: boolean;
   flakes: number;
@@ -108,6 +113,8 @@ interface Hooks {
   castleSpot(): [number, number] | null;
   palmSpot(): [number, number, number, number] | null;
   stoneSpot(): [number, number] | null;
+  lighthouseSpot(): [number, number] | null;
+  relicSpot(): [number, number, number, number] | null;
   appleSpot(): [number, number, number, number] | null;
 }
 
@@ -1758,5 +1765,63 @@ test("WL-AK-91: Kokosnuss von der Palme schütteln", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Aktion" })).toContainText("Kokosnuss schütteln");
   await tap("Aktion");
   await expect(page.locator('[data-h="coconuts"]')).toHaveText("🥥 1");
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-93: Leuchtturm – Wärter rufen, Korb am Seil, Lichtstrahl", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  await hooks(page, (h) => h.setTime(600 * 2 + 100));
+  const spot = (await hooks(page, (h) => h.lighthouseSpot()))!;
+  expect(spot).not.toBeNull();
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5), spot);
+  await expect(page.getByText(/Ein Leuchtturm!/)).toBeVisible();
+  await resume();
+  await hooks(page, (h) => h.give({ fish: 1 }));
+  await tap("🗼 Rufen");
+  await expect(page.getByRole("heading", { name: "🗼 Leuchtturm" })).toBeVisible();
+  await expect(page.getByText(/^🗼 „/)).toBeVisible();
+  await page.getByRole("button", { name: "🐟 in den Korb" }).click();
+  await expect.poll(async () => (await state(page)).basket.at).not.toBeNull();
+  await expect(page.getByText(/Der Korb ist oben/)).toBeVisible();
+  await page.getByRole("button", { name: "Tschüss" }).click();
+  await resume();
+  const t = (await state(page)).total;
+  await page.evaluate((t) => (window.__dampf as Hooks).setTime(t + 31), t);
+  await expect(page.getByText(/Der Korb kommt runter: Danke für den Fisch!/)).toBeVisible();
+  expect((await state(page)).basket.at).toBeNull();
+  // nachts dreht sich der Lichtstrahl
+  await hooks(page, (h) => h.setTime(600 * 3 + 500));
+  await resume();
+  await expect.poll(async () => (await state(page)).beam).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-94: Schlossgespenst – Sache aufheben und zurückgeben", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  await hooks(page, (h) => h.setTime(600 * 2 + 500));
+  const [rx, ry, sx, sy] = (await hooks(page, (h) => h.relicSpot()))!;
+  await page.evaluate(
+    ([rx, ry, sx, sy]) =>
+      (window.__dampf as Hooks).teleport(sx! + 0.5, sy! + 0.5, rx! - sx! || 1, ry! - sy!),
+    [rx, ry, sx, sy],
+  );
+  await resume();
+  await expect.poll(async () => (await state(page)).relics.glints).toBeGreaterThan(0);
+  await expect(page.getByRole("button", { name: "Aktion" })).toContainText("Aufheben");
+  await tap("Aktion");
+  await expect(page.getByText(/Gehört das vielleicht jemandem in der Burgruine/)).toBeVisible();
+  expect((await state(page)).relics.held).toBe(1);
+  const c = (await hooks(page, (h) => h.castleSpot()))!;
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5), c);
+  await resume();
+  await expect.poll(async () => (await state(page)).castleGhost).toBe(true);
+  await tap("👻 Gespenst");
+  await expect(page.getByRole("heading", { name: "👻 Schlossgespenst" })).toBeVisible();
+  await page.getByRole("button", { name: "Zurückgeben" }).click();
+  await expect(page.getByText(/vor langer Zeit war ich der Koch/)).toBeVisible();
+  await expect(page.locator('[data-h="rockets"]')).toHaveText("🚀 1");
+  expect((await state(page)).relics.back).toBe(1);
   expect(errors).toEqual([]);
 });

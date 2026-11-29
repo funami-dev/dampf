@@ -4,6 +4,28 @@ import { rng } from "./rng.ts";
 import { FIREWORK, STYLES, type Firework } from "./fireworks.ts";
 import { XMAS, xmasTreesFor, type XmasTree } from "./season.ts";
 import {
+  BASKET_BUSY,
+  BASKET_DONE,
+  BASKET_GIFTS,
+  BASKET_KINDS,
+  BASKET_THANKS,
+  BASKET_UP,
+  EXCUSES,
+  GHOST,
+  GHOST_ASK,
+  GHOST_DAY,
+  GHOST_DONE,
+  GHOST_ITEMS,
+  GHOST_STORY,
+  GIFT_TEXT,
+  LIGHTHOUSE,
+  LIGHTHOUSE_FOUND,
+  ghostSpot,
+  inBeam,
+  type BasketGift,
+  type BasketKind,
+} from "./visitors.ts";
+import {
   FULL,
   RATES,
   FREEZE,
@@ -123,6 +145,16 @@ export interface Player {
   /** Steinkreis und Burgruine schon besucht (WL-AK-80) */
   stonesSeen: boolean;
   castleSeen: boolean;
+  /** Leuchtturm (WL-AK-93): schon besucht, letzte Ausrede (nicht gespeichert), Korb */
+  lighthouseSeen: boolean;
+  excuse?: number;
+  basketDay: number;
+  basketAt: number | null;
+  basketKind: BasketKind | null;
+  /** aufgehobene Sachen des Schlossgespensts (Nummern in GHOST_ITEMS, WL-AK-94) */
+  relics: number[];
+  /** Spieltag des letzten Tages-Hinweises in der Burg (nicht gespeichert) */
+  ghostHintDay?: number;
   /** Wichtel-Aufträge (WL-AK-70): aktueller Wunsch, Spieltag des letzten Geschenks, Zahl, Tee */
   wish: Wish | null;
   wishDay: number;
@@ -230,6 +262,8 @@ export interface State {
   balls: Ball[];
   nextBall: number;
   splashes: { x: number; y: number; at: number }[];
+  /** dem Schlossgespenst zurückgegebene Sachen, in der Reihenfolge der Rückgabe (WL-AK-94) */
+  ghostBack: number[];
 }
 
 export interface Ball {
@@ -398,6 +432,7 @@ export function createState(w: World): State {
     balls: [],
     nextBall: 1,
     splashes: [],
+    ghostBack: [],
   };
   const awayFromStart = (x: number, y: number) => Math.hypot(x - w.start.x, y - w.start.y) >= 6;
   const scale = Math.max(1, Math.min(4, Math.round(w.size / 128)));
@@ -571,6 +606,11 @@ export function addPlayer(
     handLanternUntil: null,
     stonesSeen: false,
     castleSeen: false,
+    lighthouseSeen: false,
+    basketDay: -1,
+    basketAt: null,
+    basketKind: null,
+    relics: [],
     wish: null,
     wishDay: -1,
     wishLast: null,
@@ -820,8 +860,12 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       Math.hypot(ca.chest.x + 0.5 - p.x, ca.chest.y + 0.5 - p.y) <= LANDMARK_SEE
     ) {
       p.castleSeen = true;
-      events.push({ player: p.id, text: CASTLE_FOUND });
+      // tagsüber gleich mit dem Hinweis aufs Gespenst, damit keine Meldung die andere verdrängt
+      const hint = !isNight(s.total) && !ghostHappy(s);
+      if (hint) p.ghostHintDay = dayOfTotal(s.total);
+      events.push({ player: p.id, text: hint ? `${CASTLE_FOUND} ${GHOST_DAY}` : CASTLE_FOUND });
     }
+    stepVisitors(w, s, p, events);
     if (!p.radio && nearPlane(w, p)) {
       p.radio = true;
       events.push({
@@ -996,6 +1040,8 @@ export function visibleAnimals(
     if (flash && inFlashCone(p as { x: number; y: number; fx: number; fy: number }, a.x, a.y))
       return true;
     if (d > 30) return false;
+    // im Lichtstrahl des Leuchtturms (WL-AK-93)
+    if (w?.lighthouse && inBeam(w.lighthouse, s.total, a.x, a.y)) return true;
     return (
       burning.some((f) => Math.hypot(f.x + 0.5 - a.x, f.y + 0.5 - a.y) <= SIGHT.fire) ||
       s.lanterns.some((l) => Math.hypot(l.x + 0.5 - a.x, l.y + 0.5 - a.y) <= SIGHT.lantern) ||
@@ -1018,7 +1064,8 @@ export type ActionKind =
   | "catch"
   | "presents"
   | "snow"
-  | "coconut";
+  | "coconut"
+  | "relic";
 
 /** Fischstelle hat gerade Fische (sonst ruht sie nach einem Fang) */
 export const fishHere = (s: State, k: number) => !((s.fishRest[k] ?? 0) > s.total);
@@ -1108,6 +1155,12 @@ export function actionFor(
       if (d <= SWARM.reach && swarmLeft(s, k) > 0)
         opts.push({ kind: "catch", label: "Glühwürmchen fangen", target: k, d: d - 0.5 });
     });
+  // Sachen des Schlossgespensts aufheben (WL-AK-94)
+  for (const k of relicsOnGround(w, s)) {
+    const r = w.relics[k]!;
+    const d = Math.hypot(r.x + 0.5 - p.x, r.y + 0.5 - p.y);
+    if (d <= REACH + 0.3) opts.push({ kind: "relic", label: "✨ Aufheben", target: k, d: d - 0.5 });
+  }
   // Schnee nehmen (WL-AK-85): nur in der Weihnachtszeit, auf Schnee und wenn sonst nichts geht
   if (!opts.length && s.xmas && p.snowballs < SNOWBALL.pocket && snowAt(w, p.x, p.y))
     opts.push({ kind: "snow", label: "❄️ Schnee nehmen", target: -1, d: 0 });
@@ -1210,6 +1263,11 @@ export function act(w: World, s: State, p: Player): string | null {
       p.sweets = Math.min(XMAS.pocket, p.sweets + t.gifts.length);
       const n = t.gifts.length;
       return `🎁 ${n === 1 ? "1 Geschenk" : `${n} Geschenke`}: ${t.gifts.join(" ")}! Du hast schon ${p.xmasFound} von ${x.trees.length} Weihnachtsbäumen gefunden.`;
+    }
+    case "relic": {
+      const it = GHOST_ITEMS[a.target]!;
+      p.relics.push(a.target);
+      return `✨ Du hast ${it.icon} ${it.name === "Brille" || it.name === "Krone" || it.name === "Socke" ? "eine" : "einen"} ${it.name} gefunden! Gehört das vielleicht jemandem in der Burgruine?`;
     }
     case "snow":
       p.snowballs++;
@@ -1695,6 +1753,7 @@ export function landmarkCells(w: World): Set<number> {
       for (const [x, y] of [...c.walls, ...c.tower]) set.add(idx(w, x, y));
       set.add(idx(w, c.chest.x, c.chest.y));
     }
+    if (w.lighthouse) set.add(idx(w, w.lighthouse.x, w.lighthouse.y));
     landmarkCache.set(w, set);
   }
   return set;
@@ -1876,4 +1935,136 @@ export function giveFood(
     text: `Du hast ${q.name} ${what} gegeben ${FOODS[kind].icon}`,
     to: { player: q.id, text: `${FOODS[kind].icon} ${p.name} hat dir ${what} gegeben!` },
   };
+}
+
+// --- Leuchtturmwärter und Schlossgespenst (WL-AK-93/94) --------------------------------
+
+export const dayOfTotal = (total: number) => Math.floor(total / DAY);
+
+export const atLighthouse = (w: World, p: { x: number; y: number }) =>
+  !!w.lighthouse &&
+  Math.hypot(w.lighthouse.x + 0.5 - p.x, w.lighthouse.y + 0.5 - p.y) <= LIGHTHOUSE.see;
+
+/** Lichtstrahl dreht sich (Dämmerung und Nacht) */
+export const beamOn = (w: World, total: number) => {
+  const ph = phaseOf(total);
+  return !!w.lighthouse && (ph === "nacht" || ph === "daemmerung");
+};
+
+/** Wärter rufen: jedes Mal eine andere Ausrede */
+export function callKeeper(w: World, s: State, p: Player): string {
+  if (!atLighthouse(w, p)) return "Der Wärter wohnt oben im Leuchtturm.";
+  let k = Math.floor(nextRand(s) * (EXCUSES.length - 1));
+  if (p.excuse !== undefined && k >= p.excuse) k++;
+  p.excuse = Math.min(EXCUSES.length - 1, k);
+  return `🗼 „${EXCUSES[p.excuse]}“`;
+}
+
+/** Korb: heute noch frei? */
+export function basketFree(s: State, p: Player): boolean {
+  return p.basketAt === null && p.basketDay !== dayOfTotal(s.total);
+}
+
+/** Eine Sache in den Korb legen; nach 30 s kommt ein Geschenk herunter */
+export function sendBasket(w: World, s: State, p: Player, kind: BasketKind): string {
+  if (!atLighthouse(w, p)) return "Der Korb hängt am Leuchtturm.";
+  if (!(BASKET_KINDS as readonly string[]).includes(kind)) return "Das passt nicht in den Korb.";
+  if (p.basketAt !== null) return BASKET_BUSY;
+  if (p.basketDay === dayOfTotal(s.total)) return BASKET_DONE;
+  if (p[kind] <= 0) return "Davon hast du nichts dabei.";
+  p[kind]--;
+  p.basketKind = kind;
+  p.basketAt = s.total + LIGHTHOUSE.basket;
+  p.basketDay = dayOfTotal(s.total);
+  return BASKET_UP;
+}
+
+const giftRoom = (p: Player, g: BasketGift) =>
+  g === "rockets"
+    ? p.rockets < FIREWORK.pocket
+    : g === "cans"
+      ? p.cans < LIMITS.food
+      : g === "battery"
+        ? p.battery < 100
+        : p.tea < TEA.max;
+
+/** Korb kommt herunter: ein Geschenk, für das noch Platz ist */
+function basketDown(s: State, p: Player): string {
+  const thanks = p.basketKind ? BASKET_THANKS[p.basketKind] : "Danke!";
+  p.basketAt = null;
+  p.basketKind = null;
+  const pool = BASKET_GIFTS.filter((g) => giftRoom(p, g));
+  if (!pool.length)
+    return `🧺 Der Korb kommt runter: ${thanks} Aber deine Taschen sind schon voll.`;
+  const g = pool[Math.floor(nextRand(s) * pool.length)]!;
+  if (g === "battery") p.battery = 100;
+  else p[g]++;
+  return `🧺 Der Korb kommt runter: ${thanks} Hier, ${GIFT_TEXT[g]}.`;
+}
+
+/** Sachen, die noch auf der Insel liegen: nicht zurückgegeben und von niemandem eingesteckt */
+export function relicsOnGround(w: World, s: State): number[] {
+  if (!w.castle) return [];
+  const held = new Set<number>();
+  for (const q of Object.values(s.players)) for (const k of q.relics ?? []) held.add(k);
+  const back = new Set(s.ghostBack);
+  return w.relics.map((_, k) => k).filter((k) => !held.has(k) && !back.has(k));
+}
+
+/** Das Gespenst ist nur nachts da */
+export function ghostAt(w: World, s: State): { x: number; y: number } | null {
+  if (!w.castle || !isNight(s.total)) return null;
+  return ghostSpot(w.castle.chest, s.total);
+}
+
+export const ghostHappy = (s: State) => s.ghostBack.length >= GHOST_ITEMS.length;
+
+export function nearGhost(w: World, s: State, p: { x: number; y: number }): boolean {
+  const g = ghostAt(w, s);
+  return !!g && Math.hypot(g.x - p.x, g.y - p.y) <= GHOST.see;
+}
+
+/** Noch fehlende Sachen (für das Gespräch) */
+export const ghostMissing = (s: State) =>
+  GHOST_ITEMS.map((_, k) => k).filter((k) => !s.ghostBack.includes(k));
+
+/** Eine eingesteckte Sache zurückgeben: nächster Teil der Geschichte und 1 Rakete */
+export function returnRelic(w: World, s: State, p: Player): string {
+  if (!nearGhost(w, s, p)) return "Das Gespenst kommt nur nachts in die Burgruine.";
+  if (ghostHappy(s)) return GHOST_DONE;
+  const k = p.relics.shift();
+  if (k === undefined) return GHOST_ASK;
+  if (!s.ghostBack.includes(k)) s.ghostBack.push(k);
+  const it = GHOST_ITEMS[k]!;
+  const part = GHOST_STORY[Math.min(GHOST_STORY.length, s.ghostBack.length) - 1]!;
+  let text = `👻 ${it.icon} ${part}`;
+  if (p.rockets < FIREWORK.pocket) {
+    p.rockets++;
+    text += " Hier, eine 🚀 Rakete für dich!";
+  }
+  if (ghostHappy(s)) text += ` ${GHOST_DONE}`;
+  return text;
+}
+
+/** Je Figur und Zeitschritt: Leuchtturm-Besuch, Korb, Tages-Hinweis in der Burg */
+function stepVisitors(w: World, s: State, p: Player, events: GameEvent[]) {
+  const lh = w.lighthouse;
+  if (lh && !p.lighthouseSeen && Math.hypot(lh.x + 0.5 - p.x, lh.y + 0.5 - p.y) <= LANDMARK_SEE) {
+    p.lighthouseSeen = true;
+    events.push({ player: p.id, text: LIGHTHOUSE_FOUND });
+  }
+  if (p.basketAt !== null && p.basketAt <= s.total)
+    events.push({ player: p.id, text: basketDown(s, p) });
+  const ca = w.castle;
+  const day = dayOfTotal(s.total);
+  if (
+    ca &&
+    !isNight(s.total) &&
+    !ghostHappy(s) &&
+    p.ghostHintDay !== day &&
+    Math.hypot(ca.chest.x + 0.5 - p.x, ca.chest.y + 0.5 - p.y) <= LANDMARK_SEE
+  ) {
+    p.ghostHintDay = day;
+    events.push({ player: p.id, text: GHOST_DAY });
+  }
 }

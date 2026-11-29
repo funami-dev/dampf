@@ -65,7 +65,29 @@ import {
   ringLabel,
   rocketMove,
   toggleRing,
+  atLighthouse,
+  basketFree,
+  beamOn,
+  callKeeper,
+  ghostAt,
+  ghostHappy,
+  ghostMissing,
+  nearGhost,
+  relicsOnGround,
+  returnRelic,
+  sendBasket,
 } from "./logic/sim.ts";
+import {
+  BASKET_DONE,
+  BASKET_ICON,
+  BASKET_KINDS,
+  GHOST,
+  GHOST_ASK,
+  GHOST_DONE,
+  GHOST_ITEMS,
+  LIGHTHOUSE,
+  beamAngle,
+} from "./logic/visitors.ts";
 import { FIREWORK, particleAt, particlesFor, type Particle } from "./logic/fireworks.ts";
 import { NO_TRACKS, TRACKS, Tracks, XMAS, dayOf, seasonYear } from "./logic/season.ts";
 import { browserStore, load, save } from "./logic/save.ts";
@@ -113,7 +135,7 @@ layer.innerHTML = `
       <div class="wl-bar" data-n="rest"><span><em aria-hidden="true">😴</em><u>Müdigkeit</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="fitness"><span><em aria-hidden="true">💪</em><u>Fitness</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="warmth" hidden><span><em aria-hidden="true">🔥</em><u>Wärme</u></span><i><b></b></i></div>
-      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="coconuts" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span></div>
+      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="coconuts" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span> <span data-h="relics" hidden></span></div>
       <div class="wl-inv wl-tools" aria-label="Werkzeuge"><button class="wl-bag" type="button" data-b="bag" aria-label="🎒 Vorräte" aria-expanded="false">🎒</button> <span data-h="axe" title="Axt">🪓</span> <span data-h="rod" title="Angel" hidden>🎣</span> <span data-h="hand" hidden title="Handlaterne">🏮</span> <span data-h="battery" title="Akku der Taschenlampe">🔦 100%</span></div>
     </div>
     <div class="wl-side">
@@ -145,6 +167,8 @@ layer.innerHTML = `
     <div class="wl-actions">
       <button class="wl-btn" type="button" data-b="radio" aria-label="🗺️ Karte" hidden><span class="e" aria-hidden="true">🗺️</span><span class="t">🗺️ Karte</span></button>
       <button class="wl-btn" type="button" data-b="wish" aria-label="🍵 Wichtel" hidden><span class="e" aria-hidden="true">🍵</span><span class="t">🍵 Wichtel</span></button>
+      <button class="wl-btn" type="button" data-b="keeper" aria-label="🗼 Rufen" hidden><span class="e" aria-hidden="true">🗼</span><span class="t">🗼 Rufen</span></button>
+      <button class="wl-btn" type="button" data-b="ghost" aria-label="👻 Gespenst" hidden><span class="e" aria-hidden="true">👻</span><span class="t">👻 Gespenst</span></button>
       <button class="wl-btn" type="button" data-b="chest" aria-label="📦 Truhe" hidden><span class="e" aria-hidden="true">📦</span><span class="t">📦 Truhe</span></button>
       <button class="wl-btn" type="button" data-b="give" aria-label="🤝 Geben" hidden><span class="e" aria-hidden="true">🤝</span><span class="t">🤝 Geben</span></button>
       <button class="wl-btn" type="button" data-b="lamp" aria-label="🔦 Lampe"><span class="e" aria-hidden="true">🔦</span><span class="t">🔦 Lampe</span></button>
@@ -267,6 +291,7 @@ const ACTION_EMOJI: Record<ActionKind, string> = {
   presents: "🎁",
   snow: "❄️",
   coconut: "🥥",
+  relic: "✨",
 };
 /** Texturen mit Schnee-Variante (`key~s`) */
 const snowKeys = new Set<string>();
@@ -354,7 +379,20 @@ const setPhone = () => layer.classList.toggle("wl-mobile", phoneQuery.matches);
 setPhone();
 phoneQuery.addEventListener("change", setPhone);
 /** Reihenfolge der kleinen Knöpfe im Rad */
-const WHEEL = ["eat", "build", "radio", "chest", "give", "throw", "rocket", "ring", "wish", "lamp"];
+const WHEEL = [
+  "eat",
+  "build",
+  "radio",
+  "chest",
+  "give",
+  "throw",
+  "rocket",
+  "ring",
+  "wish",
+  "keeper",
+  "ghost",
+  "lamp",
+];
 const WHEEL_BOX = 230;
 const WHEEL_MAIN = 84;
 const WHEEL_SMALL = 52;
@@ -676,6 +714,113 @@ function openWish() {
   wishTimer = setInterval(draw, 500);
 }
 
+/** Leuchtturmwärter rufen und Korb am Seil (WL-AK-93) */
+let keeperTimer: ReturnType<typeof setInterval> | null = null;
+function openKeeper() {
+  if (!canPlay() || !atLighthouse(world, me())) return;
+  toggleBuild(false);
+  toggleEat(false);
+  let said = "Der Wärter ruft von oben etwas herunter …";
+  if (mode === "guest") guestSend({ v: 1, k: "keeper" });
+  else said = callKeeper(world, state, me());
+  const el = panel(`<h2>🗼 Leuchtturm</h2>
+    <p data-c="text"></p>
+    <p>🧺 Leg was in den Korb!</p>
+    <div class="wl-row" data-c="items"></div>
+    <p data-c="state"></p>
+    <div class="wl-row"><button class="wl-btn" type="button" data-a="back">Tschüss</button></div>`);
+  el.querySelector("[data-c=text]")!.textContent = said;
+  const items = el.querySelector<HTMLElement>("[data-c=items]")!;
+  for (const k of BASKET_KINDS) {
+    const b = document.createElement("button");
+    b.className = "wl-btn";
+    b.type = "button";
+    b.dataset.k = k;
+    b.textContent = `${BASKET_ICON[k]} hineinlegen`;
+    b.setAttribute("aria-label", `${BASKET_ICON[k]} in den Korb`);
+    b.addEventListener("click", () => {
+      if (mode === "guest") guestSend({ v: 1, k: "basket", kind: k });
+      else toast(sendBasket(world, state, me(), k), 3);
+      draw();
+    });
+    items.append(b);
+  }
+  const draw = () => {
+    if (!el.isConnected) {
+      if (keeperTimer) clearInterval(keeperTimer);
+      keeperTimer = null;
+      return;
+    }
+    const p = me();
+    if (!atLighthouse(world, p)) return resume();
+    const free = basketFree(state, p);
+    for (const b of items.querySelectorAll<HTMLButtonElement>("button")) {
+      const k = b.dataset.k as (typeof BASKET_KINDS)[number];
+      b.hidden = p[k] <= 0;
+      b.disabled = !free;
+    }
+    el.querySelector("[data-c=state]")!.textContent =
+      p.basketAt !== null
+        ? `Der Korb ist oben … noch ${Math.max(0, Math.ceil(p.basketAt - state.total))} s.`
+        : !free
+          ? BASKET_DONE
+          : BASKET_KINDS.some((k) => p[k] > 0)
+            ? ""
+            : "Du hast nichts dabei, was in den Korb passt (🐟 🫐 🍎 🍄 🥥 🪵).";
+  };
+  el.querySelector('[data-a="back"]')!.addEventListener("click", () => resume());
+  draw();
+  if (keeperTimer) clearInterval(keeperTimer);
+  keeperTimer = setInterval(draw, 500);
+}
+
+/** Schlossgespenst: verlorene Sachen zurückgeben (WL-AK-94) */
+let ghostTimer: ReturnType<typeof setInterval> | null = null;
+function openGhost() {
+  if (!canPlay() || !nearGhost(world, state, me())) return;
+  toggleBuild(false);
+  toggleEat(false);
+  const el = panel(`<h2>👻 Schlossgespenst</h2>
+    <p data-c="text"></p>
+    <p data-c="missing"></p>
+    <p data-c="have"></p>
+    <div class="wl-row"><button class="wl-btn primary" type="button" data-a="give">Zurückgeben</button>
+    <button class="wl-btn" type="button" data-a="back">Tschüss</button></div>`);
+  let story = "";
+  const draw = () => {
+    if (!el.isConnected) {
+      if (ghostTimer) clearInterval(ghostTimer);
+      ghostTimer = null;
+      return;
+    }
+    const p = me();
+    if (!nearGhost(world, state, p)) return resume();
+    const happy = ghostHappy(state);
+    el.querySelector("[data-c=text]")!.textContent = story || (happy ? GHOST_DONE : GHOST_ASK);
+    const missing = ghostMissing(state);
+    el.querySelector("[data-c=missing]")!.textContent = missing.length
+      ? `Es fehlen noch: ${missing.map((k) => `${GHOST_ITEMS[k]!.icon} ${GHOST_ITEMS[k]!.name}`).join(", ")}`
+      : "";
+    el.querySelector("[data-c=have]")!.textContent = p.relics.length
+      ? `Du hast dabei: ${p.relics.map((k) => GHOST_ITEMS[k]!.icon).join(" ")}`
+      : happy
+        ? ""
+        : "Du hast nichts davon dabei. Die Sachen glitzern irgendwo auf der Insel.";
+    const give = el.querySelector<HTMLButtonElement>('[data-a="give"]')!;
+    give.hidden = happy;
+    give.disabled = !p.relics.length;
+  };
+  el.querySelector('[data-a="give"]')!.addEventListener("click", () => {
+    if (mode === "guest") guestSend({ v: 1, k: "ghost" });
+    else story = returnRelic(world, state, me());
+    draw();
+  });
+  el.querySelector('[data-a="back"]')!.addEventListener("click", () => resume());
+  draw();
+  if (ghostTimer) clearInterval(ghostTimer);
+  ghostTimer = setInterval(draw, 500);
+}
+
 /** Wichtelring anstecken/abnehmen (WL-AK-68) */
 function doRing() {
   if (!canPlay()) return;
@@ -764,6 +909,8 @@ $('[data-b="rod"]').addEventListener("click", () => doBuild("rod"));
 $('[data-b="lantern"]').addEventListener("click", () => doBuild("lantern"));
 $('[data-b="snowman"]').addEventListener("click", () => doBuild("snowman"));
 $('[data-b="wish"]').addEventListener("click", () => openWish());
+$('[data-b="keeper"]').addEventListener("click", () => openKeeper());
+$('[data-b="ghost"]').addEventListener("click", () => openGhost());
 $('[data-b="cancel"]').addEventListener("click", () => toggleBuild(false));
 $('[data-b="menu"]').addEventListener("click", () => openMenu());
 
@@ -793,7 +940,11 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyX" && screen === "play" && me().snowballs > 0) doThrow();
   if (e.code === "KeyL" && screen === "play") doFlash();
   if (e.code === "KeyI" && screen === "play" && me().ring) doRing();
-  if (e.code === "KeyH" && screen === "play") openWish();
+  if (e.code === "KeyH" && screen === "play") {
+    if (atLighthouse(world, me())) openKeeper();
+    else if (nearGhost(world, state, me())) openGhost();
+    else openWish();
+  }
   if (e.code === "KeyG") toggleGive(eatBar.hidden === true);
   if (!eatBar.hidden && eatBar.dataset.mode === "eat" && /^Digit[1-5]$/.test(e.code)) {
     const k = foodsOf(me())[Number(e.code.slice(5)) - 1];
@@ -1122,6 +1273,8 @@ function openRadio() {
       g.fillText("🪨", ...P(world.stoneCircle.x + 0.5, world.stoneCircle.y + 0.5));
     if (world.castle && me().castleSeen)
       g.fillText("🏰", ...P(world.castle.chest.x + 0.5, world.castle.chest.y + 0.5));
+    if (world.lighthouse && me().lighthouseSeen)
+      g.fillText("🗼", ...P(world.lighthouse.x + 0.5, world.lighthouse.y + 0.5));
     // übrige Weihnachtsbäume ab 5 gefundenen (WL-AK-75)
     g.font = "11px system-ui";
     for (const t of xmasOnMap(state, me())) g.fillText("🎄", ...P(t.x + 0.5, t.y + 0.5));
@@ -1456,6 +1609,15 @@ function onGuestMsg(id: string, d: unknown) {
       break;
     case "flash":
       say(toggleFlash(p));
+      break;
+    case "keeper":
+      say(callKeeper(world, state, p));
+      break;
+    case "basket":
+      say(sendBasket(world, state, p, g.kind));
+      break;
+    case "ghost":
+      say(returnRelic(world, state, p));
       break;
     case "give": {
       const r = giveFood(state, p, g.food);
@@ -1821,6 +1983,13 @@ class WorldScene extends Phaser.Scene {
             .setOrigin(0.5, 0.8)
             .setPosition(cx, cy)
             .setDepth((x + y + 1) * 10);
+        // Leuchtturm, oben schaut der Wärter heraus (WL-AK-93)
+        if (world.lighthouse && x === world.lighthouse.x && y === world.lighthouse.y)
+          this.pool(this.objects, oi++)
+            .setTexture(Math.floor(time / 3000) % 3 === 2 ? "leuchtturm1" : "leuchtturm0")
+            .setOrigin(0.5, 0.94)
+            .setPosition(cx, cy)
+            .setDepth((x + y + 1) * 10);
         // Steinkreis, Burgruine, Wasserfall (WL-AK-80)
         const lm = landmarkAt().get(i);
         if (lm)
@@ -2094,7 +2263,10 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
   lastDark = dark;
   const v = cam.worldView;
   const scale = cam.zoom / 3;
+  beamShown = false;
+  castleGhostShown = false;
   if (dark <= 0.01 && dusk <= 0.01) {
+    drawRelics(v, scale, time);
     drawFireworks(v, scale, time, () => {});
     drawFlakes(w, h, time);
     return;
@@ -2159,6 +2331,9 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
   drawFireflies(v, scale, time, light);
   drawXmasLights(v, scale, time, light);
   drawStoneGlow(v, scale, time);
+  drawBeam(v, scale);
+  drawCastleGhost(v, scale, time, light);
+  drawRelics(v, scale, time);
   drawFireworks(v, scale, time, (x, y, r) => {
     nightCtx.globalCompositeOperation = "destination-out";
     light(x, y, r);
@@ -2315,6 +2490,152 @@ function landmarkAt(): Map<number, string> {
   landmarkMap = m;
   landmarkWorld = world;
   return m;
+}
+
+/** Lichtstrahl des Leuchtturms (WL-AK-93) */
+let beamShown = false;
+function drawBeam(v: Phaser.Geom.Rectangle, scale: number) {
+  const lh = world.lighthouse;
+  const p = state.players[meId];
+  if (!lh || !p || !beamOn(world, state.total)) return;
+  if (Math.abs(lh.x - p.x) > 40 || Math.abs(lh.y - p.y) > 40) return;
+  const S = (x: number, y: number, up = 8): [number, number] => [
+    (isoX(x, y) - v.x) * scale,
+    (isoY(x, y, hAt(lh.x, lh.y)) - up - v.y) * scale,
+  ];
+  const a = beamAngle(state.total);
+  const [cx, cy] = S(lh.x + 0.5, lh.y + 0.5, 44);
+  const pts: [number, number][] = [];
+  for (let k = 0; k <= 6; k++) {
+    const b = a - LIGHTHOUSE.beamHalf + (2 * LIGHTHOUSE.beamHalf * k) / 6;
+    pts.push(
+      S(
+        lh.x + 0.5 + Math.cos(b) * LIGHTHOUSE.beamLen,
+        lh.y + 0.5 + Math.sin(b) * LIGHTHOUSE.beamLen,
+      ),
+    );
+  }
+  const rr = Math.max(...pts.map(([x, y]) => Math.hypot(x - cx, y - cy)));
+  const fill = (comp: GlobalCompositeOperation, c0: string, c1: string) => {
+    const g = nightCtx.createRadialGradient(cx, cy, 0, cx, cy, rr);
+    g.addColorStop(0, c0);
+    g.addColorStop(1, c1);
+    nightCtx.globalCompositeOperation = comp;
+    nightCtx.fillStyle = g;
+    nightCtx.beginPath();
+    nightCtx.moveTo(cx, cy);
+    for (const [x, y] of pts) nightCtx.lineTo(x, y);
+    nightCtx.closePath();
+    nightCtx.fill();
+  };
+  fill("destination-out", "rgba(0,0,0,0.9)", "rgba(0,0,0,0)");
+  fill("source-over", "rgba(255,240,170,0.22)", "rgba(255,240,170,0)");
+  // die Lampe oben glüht
+  const g = nightCtx.createRadialGradient(cx, cy, 0, cx, cy, 6 * scale);
+  g.addColorStop(0, "rgba(255,245,190,0.9)");
+  g.addColorStop(1, "rgba(255,245,190,0)");
+  nightCtx.fillStyle = g;
+  nightCtx.fillRect(cx - 6 * scale, cy - 6 * scale, 12 * scale, 12 * scale);
+  beamShown = true;
+}
+
+/** Schlossgespenst schwebt nachts durch den Hof; glücklich mit Krone und Laternen (WL-AK-94) */
+let castleGhostShown = false;
+function drawCastleGhost(
+  v: Phaser.Geom.Rectangle,
+  scale: number,
+  time: number,
+  light: (x: number, y: number, r: number) => void,
+) {
+  const c = world.castle;
+  const p = state.players[meId];
+  if (!c || !p || Math.abs(c.chest.x - p.x) > 30 || Math.abs(c.chest.y - p.y) > 30) return;
+  const happy = ghostHappy(state);
+  if (happy && lastDark > 0.05) {
+    // Laternen auf den Mauern
+    const spots = [...c.tower.slice(0, 1), ...c.walls.filter((_, k) => k % 4 === 0)];
+    for (const [x, y] of spots) {
+      nightCtx.globalCompositeOperation = "destination-out";
+      light(x + 0.5, y + 0.5, 1.8);
+      const lx = (isoX(x + 0.5, y + 0.5) - v.x) * scale;
+      const ly = (isoY(x + 0.5, y + 0.5, hAt(x, y)) - 26 - v.y) * scale;
+      const rr = 5 * scale;
+      const g = nightCtx.createRadialGradient(lx, ly, 0, lx, ly, rr);
+      g.addColorStop(0, "rgba(255,210,110,0.85)");
+      g.addColorStop(1, "rgba(255,210,110,0)");
+      nightCtx.globalCompositeOperation = "source-over";
+      nightCtx.fillStyle = g;
+      nightCtx.fillRect(lx - rr, ly - rr, rr * 2, rr * 2);
+    }
+  }
+  const at = ghostAt(world, state);
+  if (!at) return;
+  nightCtx.globalCompositeOperation = "destination-out";
+  light(at.x, at.y, 1.6);
+  const bob = Math.sin(time / 400) * 2;
+  const gx = (isoX(at.x, at.y) - v.x) * scale;
+  const gy = (isoY(at.x, at.y, hAt(Math.floor(at.x), Math.floor(at.y))) - 22 + bob - v.y) * scale;
+  const r = 6 * scale;
+  nightCtx.globalCompositeOperation = "source-over";
+  const glow = nightCtx.createRadialGradient(gx, gy, 0, gx, gy, r * 2.4);
+  glow.addColorStop(0, happy ? "rgba(255,225,120,0.45)" : "rgba(210,230,255,0.4)");
+  glow.addColorStop(1, "rgba(210,230,255,0)");
+  nightCtx.fillStyle = glow;
+  nightCtx.fillRect(gx - r * 2.4, gy - r * 2.4, r * 4.8, r * 4.8);
+  // Körper: runder Kopf, welliger Saum
+  nightCtx.fillStyle = "rgba(245,248,255,0.82)";
+  nightCtx.beginPath();
+  nightCtx.arc(gx, gy, r, Math.PI, 0);
+  nightCtx.lineTo(gx + r, gy + r * 1.3);
+  for (let k = 0; k < 4; k++) {
+    const x0 = gx + r - (k + 0.5) * (r / 2);
+    const wave = Math.sin(time / 180 + k) * r * 0.15;
+    nightCtx.quadraticCurveTo(x0, gy + r * 0.9 + wave, x0 - r / 4, gy + r * 1.3);
+  }
+  nightCtx.closePath();
+  nightCtx.fill();
+  nightCtx.fillStyle = "#1b2240";
+  nightCtx.fillRect(gx - r * 0.45, gy - r * 0.25, Math.max(1, r * 0.25), Math.max(1, r * 0.35));
+  nightCtx.fillRect(gx + r * 0.2, gy - r * 0.25, Math.max(1, r * 0.25), Math.max(1, r * 0.35));
+  if (happy) {
+    nightCtx.fillStyle = "#ffd84a";
+    nightCtx.beginPath();
+    nightCtx.moveTo(gx - r * 0.6, gy - r * 0.8);
+    nightCtx.lineTo(gx - r * 0.6, gy - r * 1.5);
+    nightCtx.lineTo(gx - r * 0.3, gy - r * 1.1);
+    nightCtx.lineTo(gx, gy - r * 1.6);
+    nightCtx.lineTo(gx + r * 0.3, gy - r * 1.1);
+    nightCtx.lineTo(gx + r * 0.6, gy - r * 1.5);
+    nightCtx.lineTo(gx + r * 0.6, gy - r * 0.8);
+    nightCtx.closePath();
+    nightCtx.fill();
+  }
+  castleGhostShown = true;
+}
+
+/** Verlorene Sachen glitzern, erst aus 4 Feldern Nähe (WL-AK-94) */
+let relicGlints = 0;
+function drawRelics(v: Phaser.Geom.Rectangle, scale: number, time: number) {
+  relicGlints = 0;
+  const p = state.players[meId];
+  if (!p) return;
+  nightCtx.globalCompositeOperation = "source-over";
+  for (const k of relicsOnGround(world, state)) {
+    const r = world.relics[k]!;
+    if (Math.hypot(r.x + 0.5 - p.x, r.y + 0.5 - p.y) > GHOST.itemSee) continue;
+    const sx = (isoX(r.x + 0.5, r.y + 0.5) - v.x) * scale;
+    const sy = (isoY(r.x + 0.5, r.y + 0.5, hAt(r.x, r.y)) - 3 - v.y) * scale;
+    const a = 0.45 + 0.55 * Math.abs(Math.sin(time / 300 + k * 1.3));
+    const len = (2 + 2 * a) * scale;
+    nightCtx.globalAlpha = a;
+    nightCtx.fillStyle = "#fff6c2";
+    nightCtx.fillRect(sx - len, sy - 0.5, len * 2, 1);
+    nightCtx.fillRect(sx - 0.5, sy - len, 1, len * 2);
+    nightCtx.fillStyle = "#ffffff";
+    nightCtx.fillRect(sx - 1, sy - 1, 2, 2);
+    relicGlints++;
+  }
+  nightCtx.globalAlpha = 1;
 }
 
 /** Steinkreis leuchtet nachts leise blau (WL-AK-80) */
@@ -2583,6 +2904,10 @@ function updateHud() {
   hud("fireflies").hidden = p.fireflies <= 0;
   hud("fireflies").textContent = `✨ ${p.fireflies}`;
   $<HTMLButtonElement>('[data-b="wish"]').hidden = !atBurrow(world, p);
+  $<HTMLButtonElement>('[data-b="keeper"]').hidden = !atLighthouse(world, p);
+  $<HTMLButtonElement>('[data-b="ghost"]').hidden = !nearGhost(world, state, p);
+  hud("relics").hidden = !p.relics.length;
+  hud("relics").textContent = p.relics.map((k) => GHOST_ITEMS[k]!.icon).join("");
   hud("rockets").hidden = p.rockets <= 0;
   hud("rockets").textContent = `🚀 ${p.rockets}`;
   $<HTMLButtonElement>('[data-b="rocket"]').hidden = p.rockets <= 0;
@@ -2711,6 +3036,16 @@ if (debugEnabled) {
           palms: world.trees.filter((t) => t.palm).length,
         },
         castleRockets: state.castleRockets,
+        lighthouse: world.lighthouse,
+        beam: beamShown,
+        castleGhost: castleGhostShown,
+        relics: {
+          ground: relicsOnGround(world, state).length,
+          held: p.relics.length,
+          back: state.ghostBack.length,
+          glints: relicGlints,
+        },
+        basket: { day: p.basketDay, at: p.basketAt },
         flashCones: Object.values(state.players).filter((q) => q.flashOn).length,
         xmas: state.xmas
           ? {
@@ -2990,6 +3325,34 @@ if (debugEnabled) {
       return null;
     },
     stoneSpot: () => (world.stoneCircle ? [world.stoneCircle.x, world.stoneCircle.y] : null),
+    lighthouseSpot: () => {
+      // freies Feld neben dem Leuchtturm: [x, y]
+      const lh = world.lighthouse;
+      if (!lh) return null;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, 1],
+        [-1, 1],
+        [1, -1],
+        [-1, -1],
+      ] as const)
+        if (free(world, state, lh.x + dx, lh.y + dy)) return [lh.x + dx, lh.y + dy];
+      return null;
+    },
+    relicSpot: () => {
+      // Stehfeld neben einer liegenden Sache des Gespensts: [x, y, Stehfeld x, y]
+      for (const k of relicsOnGround(world, state)) {
+        const r = world.relics[k]!;
+        if (free(world, state, r.x, r.y) && actionAt(r.x + 0.5, r.y + 0.5) === "relic")
+          return [r.x, r.y, r.x, r.y];
+        const s = standFor(r.x, r.y, ["relic"]);
+        if (s) return s;
+      }
+      return null;
+    },
     palmSpot: () => {
       // Stehfeld neben der nächsten Palme mit Kokosnüssen: [Palme x, y, Stehfeld x, y]
       const p = me();

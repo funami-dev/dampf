@@ -11,8 +11,18 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.26.1",
+  "version": "1.27.0",
   "changelog": [
+    {
+      "version": "1.27.0",
+      "date": "2026-11-30",
+      "time": "00:18",
+      "items": [
+        "Neu: ein Leuchtturm! Der Wärter kommt nie runter – aber er lässt einen Korb am Seil herab 🧺",
+        "Nachts dreht sich das Licht des Leuchtturms über die Küste 🗼",
+        "Nachts spukt ein vergessliches Gespenst in der Burgruine. Findest du seine 5 Sachen? 👻"
+      ]
+    },
     {
       "version": "1.26.1",
       "date": "2026-11-29",

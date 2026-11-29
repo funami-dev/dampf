@@ -11,7 +11,8 @@ import {
   type State,
 } from "./sim.ts";
 import { SIZE, T, generateWorld, idx, inside, type World } from "./world.ts";
-import { isChest, isWish } from "./protocol.ts";
+import { isChest, isRelics, isWish } from "./protocol.ts";
+import { BASKET_KINDS } from "./visitors.ts";
 import { FIREWORK } from "./fireworks.ts";
 import { XMAS } from "./season.ts";
 
@@ -197,6 +198,8 @@ export function load(store: Store): { world: World; state: State; me: string } |
           )
         : [],
       nextSnowman: num(s.nextSnowman) ? s.nextSnowman : 1,
+      // Schlossgespenst (WL-AK-94)
+      ghostBack: isRelics(s.ghostBack) ? s.ghostBack : [],
       players: {},
     };
     const home = { x: Math.floor(me.x), y: Math.floor(me.y) };
@@ -251,6 +254,16 @@ export function load(store: Store): { world: World; state: State; me: string } |
       kitSeen: me.kitSeen === true,
       stonesSeen: me.stonesSeen === true,
       castleSeen: me.castleSeen === true,
+      // Leuchtturm und Gespenster-Sachen (WL-AK-93/94)
+      lighthouseSeen: me.lighthouseSeen === true,
+      basketDay: num(me.basketDay) ? me.basketDay : -1,
+      basketAt: num(me.basketAt) ? me.basketAt : null,
+      basketKind: (BASKET_KINDS as readonly unknown[]).includes(me.basketKind)
+        ? me.basketKind
+        : null,
+      relics: isRelics(me.relics)
+        ? me.relics.filter((k) => !(isRelics(s.ghostBack) ? s.ghostBack : []).includes(k))
+        : [],
       handLanternUntil: num(me.handLanternUntil) ? me.handLanternUntil : null,
       snowballs: num(me.snowballs)
         ? Math.max(0, Math.min(SNOWBALL.pocket, Math.floor(me.snowballs)))

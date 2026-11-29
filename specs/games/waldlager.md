@@ -559,6 +559,58 @@ bleiben, wie sie sind.
   Hof steht eine Schatztruhe.“ Mindestens 30 Felder von Inselmitte, Hütte, Höhle und Steinkreis.
 - Alle vier sind auf der 🗺️ Karte zu sehen (Steinkreis 🪨, Burg 🏰), sobald man sie gefunden hat.
 
+### Der Leuchtturm und sein Wärter
+
+Eigene Idee: ein Wärter, der nie herunterkommt. Kommt mit eigenem Zufall dazu, bestehende Inseln
+bleiben gleich.
+
+- **Leuchtturm (genau einer):** Auf einem Sandfeld direkt an der Meeresküste steht ein rot-weißer
+  **Leuchtturm** (1 Feld, nicht begehbar), mindestens 30 Felder von Inselmitte, Hütte, Höhle,
+  Steinkreis und Burg. Beim ersten Besuch: „🗼 Ein Leuchtturm! Oben am Fenster bewegt sich
+  jemand …“ Auf der 🗺️ Karte als 🗼, sobald gefunden.
+- **Der Wärter:** Er ist nur oben am Fenster zu sehen (kleine Figur mit Mütze, manchmal mit
+  Fernglas). Er kommt **nie** herunter.
+- **Rufen:** Steht man auf 3 Felder am Turm, erscheint „🗼 Rufen“ (Taste **H**). Der Wärter
+  antwortet jedes Mal mit einer anderen Ausrede, z. B. „Keine Zeit, hab zu tun! Die Lampe muss
+  geputzt werden!“, „Ich zähle gerade die Möwen!“, „Mein Tee wird kalt!“ (mindestens 12
+  verschiedene, nie zweimal hintereinander dieselbe).
+- **Der Korb am Seil:** Beim Rufen öffnet sich zusätzlich ein Fenster: „Leg was in den Korb!“
+  Man kann **eine** Sache hineinlegen (🐟, 🫐, 🍎, 🍄, 🥥 oder 🪵 – je 1 Stück). Der Korb wird
+  hochgezogen; **nach 30 Sekunden** kommt er wieder runter, mit einem Geschenk für die Figur:
+  zufällig 🚀 Rakete, 🥫 Dose, 🔋 Batterie oder 🍵 Tee (jeweils nur, wenn noch Platz in der
+  Tasche ist, sonst etwas anderes). Meldung: „🧺 Der Korb kommt runter: Danke für den Fisch! Hier,
+  eine 🚀 Rakete.“ **Ein Korb je Figur und Spieltag** („Der Korb ist heute schon oben gewesen.“).
+- **Licht:** Nachts dreht sich oben ein **Lichtstrahl** (etwa 12 Felder lang, eine Runde in
+  8 Sekunden), der die Dunkelheit kurz aufhellt – im Strahl sieht man Tiere wie bei
+  anderem Licht. Tagsüber kein Strahl.
+- Korb-Stand („heute schon“, Korb gerade oben) gilt je Figur, wird gespeichert und geht im
+  Mehrspieler an die Gäste (Gäste geben über den Gastgeber).
+
+### Das Schlossgespenst
+
+- **Nur nachts:** In der Burgruine schwebt nachts ein freundliches, etwas vergessliches
+  **Gespenst** (weiß, halb durchsichtig, leuchtet leicht) langsam durch den Hof. Tagsüber ist es
+  nicht da; wer tagsüber in die Ruine kommt, liest einmal am Tag: „Psst … tagsüber schläft hier
+  jemand im Turm.“ Beim ersten Besuch steht der Satz direkt hinter der Burg-Meldung (eine Meldung, damit keine
+  die andere verdrängt).
+- **Gespräch:** Nachts auf 3 Felder am Gespenst erscheint „👻 Gespenst“ (Taste **H**). Es klagt:
+  „Huuu … ich habe meine Sachen verloren! Meine Krone, meinen Löffel …“ und zeigt, welche Dinge
+  noch fehlen.
+- **Die verlorenen Sachen:** 5 Dinge – 👑 Krone, 🥄 Löffel, 🧦 Socke, 🗝️ Schlüssel, 👓 Brille – liegen
+  verstreut auf der Insel (je Welt fest, mit eigenem Zufall, auf erreichbaren Wiesen-, Wald- oder
+  Sandfeldern, mindestens 15 Felder auseinander und vom Startpunkt). Sie **glitzern** leicht und
+  sind erst aus 4 Feldern Nähe zu sehen; nicht auf Karte oder Kompass. „✨ Aufheben“ steckt sie
+  ein (eigene Zeile in der Tasche, nicht essbar, nicht tauschbar in Truhen).
+- **Zurückbringen:** Hat man beim Gespräch eines dabei, gibt „Zurückgeben“ es ab. Für jedes Ding
+  erzählt das Gespenst **ein Stück seiner Geschichte** (5 kurze, lustige Teile der Reihe nach,
+  egal welches Ding) und schenkt **1 🚀 Rakete** (wenn Platz ist).
+- **Alle 5 zurück:** Das Gespenst setzt die Krone auf und strahlt golden: „Jetzt bin ich wieder
+  ein richtiges Schlossgespenst! Danke!“ Ab dann stehen nachts **leuchtende Laternen** auf den
+  Burgmauern, und das Gespenst trägt die Krone.
+- Die Sachen gehören der **ganzen Welt**: Wer etwas aufhebt, nimmt es allen weg; jeder darf es
+  zurückbringen. Lage, gefundene und zurückgegebene Dinge und die Geschichte werden mit der Welt
+  gespeichert und gehen im Mehrspieler an die Gäste.
+
 ### Echtes Wetter (Feedback `fb_adja9ttr`)
 
 - Das Spiel zeigt das **aktuelle Wetter eines festen Ortes in Deutschland** (der Ort steht nur in
@@ -1165,6 +1217,18 @@ Figur steht.
   Außerhalb der Zeit: Tasche 0, keine Aktion. Tasche übersteht Speichern/Laden; Bälle und Treffer
   gehen im Schnappschuss an Gäste. (E2E) Mit `datum` in der Weihnachtszeit: „❄️ Schnee nehmen“ →
   ❄️ 1 → „❄️ Werfen“ → ein Ball fliegt (Test-Hook) und ❄️ ist weg.
+
+- **WL-AK-93** (Vitest) Leuchtturm: Je Welt genau einer auf Sand am Meer mit den Abständen,
+  nicht begehbar, bestehende Bäume, Hütte, Höhle, Burg bleiben gleich. „Rufen“ nur auf 3 Felder,
+  nie zweimal hintereinander dieselbe Ausrede. Korb: eine Sache weg, nach 30 s genau ein Geschenk
+  aus der Liste (Tasche voll → anderes), höchstens einmal je Spieltag; übersteht Speichern/Laden.
+  Nachts gibt es den Lichtstrahl (Test-Hook), tagsüber nicht. (E2E) Teleport zum Leuchtturm →
+  Meldung, „🗼 Rufen“ zeigt Ausrede und Korb, 🐟 hineinlegen, Zeit vorspulen → Geschenk-Meldung.
+- **WL-AK-94** (Vitest) Schlossgespenst: Gespenst nur nachts; 5 Dinge je Welt fest verteilt mit
+  Abständen, erst aus 4 Feldern sichtbar; Aufheben nimmt es der Welt weg; Zurückgeben gibt den
+  nächsten Geschichtsteil und 1 🚀; nach allen 5 Krone und Laternen; alles übersteht
+  Speichern/Laden und kommt im Schnappschuss bei Gästen an. (E2E) Nachts Teleport zu einem Ding →
+  „✨ Aufheben“, Teleport zur Burg → „👻 Gespenst“ → „Zurückgeben“ → Geschichtsteil und 🚀 1.
 
 ## Nicht-Ziele (MVP)
 
