@@ -1,5 +1,6 @@
 import {
   COLORS,
+  SNOWBALL,
   TEA,
   WISHES,
   addPlayer,
@@ -237,6 +238,9 @@ export function load(store: Store): { world: World; state: State; me: string } |
       sweets: num(me.sweets) ? Math.max(0, Math.min(XMAS.pocket, Math.floor(me.sweets))) : 0,
       xmasFound: num(me.xmasFound) ? Math.max(0, Math.min(24, Math.floor(me.xmasFound))) : 0,
       xmasYear: num(me.xmasYear) ? me.xmasYear : 0,
+      snowballs: num(me.snowballs)
+        ? Math.max(0, Math.min(SNOWBALL.pocket, Math.floor(me.snowballs)))
+        : 0,
       rockets: num(me.rockets) ? Math.max(0, Math.min(FIREWORK.pocket, Math.floor(me.rockets))) : 0,
       landing: 0,
     });

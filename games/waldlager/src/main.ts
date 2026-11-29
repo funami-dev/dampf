@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import type { Needs } from "./logic/needs.ts";
 import { mountGameShell } from "@dampf/game-kit/shell";
 import manifest from "../game.json";
 import "./ui/style.css";
@@ -50,6 +51,7 @@ import {
   atBurrow,
   eatSweet,
   setSeason,
+  throwSnowball,
   xmasOnMap,
   fireflyTime,
   swarmLeft,
@@ -107,7 +109,7 @@ layer.innerHTML = `
       <div class="wl-bar" data-n="rest"><span><em aria-hidden="true">😴</em><u>Müdigkeit</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="fitness"><span><em aria-hidden="true">💪</em><u>Fitness</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="warmth" hidden><span><em aria-hidden="true">🔥</em><u>Wärme</u></span><i><b></b></i></div>
-      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span></div>
+      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span></div>
       <div class="wl-inv wl-tools" aria-label="Werkzeuge"><span data-h="axe" title="Axt">🪓</span> <span data-h="rod" title="Angel" hidden>🎣</span></div>
     </div>
     <div class="wl-side">
@@ -134,12 +136,13 @@ layer.innerHTML = `
   </div>
   <div class="wl-buildbar wl-eatbar" role="group" aria-label="Was möchtest du essen?" hidden></div>
   <div class="wl-bottom">
-    <div class="wl-stick" role="slider" aria-label="Laufen"><div class="wl-knob"></div></div>
+    <div class="wl-stick" role="slider" aria-label="Laufen"><svg class="wl-rings" viewBox="-88 -88 176 176" aria-hidden="true"></svg><div class="wl-knob"></div></div>
     <div class="wl-actions">
       <button class="wl-btn" type="button" data-b="radio" aria-label="🗺️ Karte" hidden><span class="e" aria-hidden="true">🗺️</span><span class="t">🗺️ Karte</span></button>
       <button class="wl-btn" type="button" data-b="wish" aria-label="🍵 Wichtel" hidden><span class="e" aria-hidden="true">🍵</span><span class="t">🍵 Wichtel</span></button>
       <button class="wl-btn" type="button" data-b="chest" aria-label="📦 Truhe" hidden><span class="e" aria-hidden="true">📦</span><span class="t">📦 Truhe</span></button>
       <button class="wl-btn" type="button" data-b="give" aria-label="🤝 Geben" hidden><span class="e" aria-hidden="true">🤝</span><span class="t">🤝 Geben</span></button>
+      <button class="wl-btn" type="button" data-b="throw" aria-label="❄️ Werfen" hidden><span class="e" aria-hidden="true">❄️</span><span class="t">❄️ Werfen</span></button>
       <button class="wl-btn" type="button" data-b="rocket" aria-label="🚀 Zünden" hidden><span class="e" aria-hidden="true">🚀</span><span class="t">🚀 Zünden</span></button>
       <button class="wl-btn" type="button" data-b="ring" aria-label="💍 Ring" hidden>💍 Ring</button>
       <button class="wl-btn" type="button" data-b="build" aria-label="Bauen"><span class="e" aria-hidden="true">🔨</span><span class="t">Bauen</span></button>
@@ -256,6 +259,7 @@ const ACTION_EMOJI: Record<ActionKind, string> = {
   fish: "🎣",
   catch: "✨",
   presents: "🎁",
+  snow: "❄️",
 };
 /** Texturen mit Schnee-Variante (`key~s`) */
 const snowKeys = new Set<string>();
@@ -341,7 +345,7 @@ const setPhone = () => layer.classList.toggle("wl-mobile", phoneQuery.matches);
 setPhone();
 phoneQuery.addEventListener("change", setPhone);
 /** Reihenfolge der kleinen Knöpfe im Rad */
-const WHEEL = ["eat", "build", "radio", "chest", "give", "rocket", "ring", "wish", "lamp"];
+const WHEEL = ["eat", "build", "radio", "chest", "give", "throw", "rocket", "ring", "wish", "lamp"];
 const WHEEL_BOX = 230;
 const WHEEL_MAIN = 84;
 const WHEEL_SMALL = 52;
@@ -607,6 +611,14 @@ function doRing() {
   toast(toggleRing(state, me()), 2.5);
 }
 
+/** Schneeball werfen (WL-AK-85) */
+function doThrow() {
+  if (!canPlay()) return;
+  if (mode === "guest") return guestSend({ v: 1, k: "throw" });
+  const t = throwSnowball(state, me());
+  if (t) toast(t, 2.5);
+}
+
 /** Rakete zünden (WL-AK-66) */
 function doRocket() {
   if (!canPlay()) return;
@@ -641,6 +653,7 @@ $('[data-b="radio"]').addEventListener("click", () => openRadio());
 $('[data-b="chest"]').addEventListener("click", () => openChest());
 $('[data-b="give"]').addEventListener("click", () => toggleGive(true));
 $('[data-b="rocket"]').addEventListener("click", () => doRocket());
+$('[data-b="throw"]').addEventListener("click", () => doThrow());
 $('[data-b="ring"]').addEventListener("click", () => doRing());
 $('[data-b="build"]').addEventListener("click", () => toggleBuild());
 $('[data-b="tent"]').addEventListener("click", () => doBuild("tent"));
@@ -676,6 +689,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyB") toggleBuild();
   if (e.code === "KeyC") openChest();
   if (e.code === "KeyR" && screen === "play" && me().rockets > 0) doRocket();
+  if (e.code === "KeyX" && screen === "play" && me().snowballs > 0) doThrow();
   if (e.code === "KeyI" && screen === "play" && me().ring) doRing();
   if (e.code === "KeyH" && screen === "play") openWish();
   if (e.code === "KeyG") toggleGive(eatBar.hidden === true);
@@ -1328,6 +1342,9 @@ function onGuestMsg(id: string, d: unknown) {
     case "sweet":
       say(eatSweet(p));
       break;
+    case "throw":
+      say(throwSnowball(state, p));
+      break;
     case "give": {
       const r = giveFood(state, p, g.food);
       say(r.text);
@@ -1733,8 +1750,43 @@ class WorldScene extends Phaser.Scene {
         place(`tent:${q.id}`, addTent(this.textures, q.color), q.tent.x + 0.5, q.tent.y + 0.5, 0.8);
     }
     for (const l of state.lanterns) place(`lantern:${l.id}`, "lantern", l.x + 0.5, l.y + 0.5, 0.95);
-    for (const m of state.snowmen)
-      place(`snowman:${m.id}`, addSnowman(this.textures, m.color), m.x + 0.5, m.y + 0.5, 0.92);
+    for (const m of state.snowmen) {
+      const flying = m.hatUntil !== undefined && m.hatUntil > state.total;
+      const body = place(
+        `snowman:${m.id}`,
+        addSnowman(this.textures, m.color, flying),
+        m.x + 0.5,
+        m.y + 0.5,
+        0.92,
+      );
+      // Mütze fliegt nach einem Schneeball-Treffer kurz hoch (WL-AK-85)
+      if (flying) {
+        const k = 1 - (m.hatUntil! - state.total) / 1.5;
+        const hat = place(`hat:${m.id}`, `hat${m.color}`, m.x + 0.5, m.y + 0.5, 0.5);
+        hat
+          .setPosition(body.x + Math.sin(k * 6) * 3, body.y - 26 - Math.sin(Math.PI * k) * 18)
+          .setAngle(k * 360)
+          .setDepth(body.depth + 1);
+      }
+    }
+    // Schneebälle in der Luft mit Schatten, Flocken-Wolken (WL-AK-85)
+    for (const b of state.balls) {
+      const arc = Math.sin((Math.PI * Math.min(b.dist, 6)) / 6) * 10 + 8;
+      place(`bshadow:${b.id}`, "ballShadow", b.x, b.y, 0.5).setDepth((b.x + b.y) * 10);
+      const ball = place(`ball:${b.id}`, "snowball", b.x, b.y, 0.5);
+      ball.setPosition(ball.x, ball.y - arc).setDepth(1e5);
+    }
+    for (const f of state.splashes) {
+      const k = Math.min(1, (state.total - f.at) / 0.8);
+      for (let j = 0; j < 6; j++) {
+        const a = (j / 6) * Math.PI * 2 + f.x;
+        const sp = place(`splash:${f.at}:${f.x}:${j}`, "snowball", f.x, f.y, 0.5);
+        sp.setPosition(sp.x + Math.cos(a) * 8 * k, sp.y - 6 + Math.sin(a) * 4 * k - 6 * k)
+          .setScale(0.6)
+          .setAlpha(1 - k)
+          .setDepth(1e5);
+      }
+    }
     this.drawPrints(time);
     const flick = Math.floor(time / 160) % 2;
     for (const f of state.fires)
@@ -1795,6 +1847,11 @@ class WorldScene extends Phaser.Scene {
       if (q.moving) s.y -= Math.floor(time / 120) % 2;
       // Wichtelring: durchsichtig; schwindelig: kurz wackeln (WL-AK-68)
       s.setAlpha(q.ringOn ? 0.45 : 1);
+      // vom Schneeball gepudert: flackert weiß (WL-AK-85)
+      if (q.snowyUntil !== undefined && q.snowyUntil > state.total && Math.floor(time / 140) % 2) {
+        s.setTint(0xffffff);
+        s.tintMode = Phaser.TintModes.FILL;
+      } else s.clearTint();
       const dz = q.dizzyAt !== undefined ? state.total - q.dizzyAt : Infinity;
       s.setAngle(dz >= 0 && dz < 2.5 ? Math.sin(time / 60) * 12 * (1 - dz / 2.5) : 0);
       if (q.id === meId) meAlpha = s.alpha;
@@ -2035,6 +2092,53 @@ function drawFlakes(w: number, h: number, time: number) {
 let flakes = 0;
 const TRAIL_VIEW = 24;
 let lastDark = 0;
+// --- Statusring um den Joystick (WL-AK-84) ---------------------------------------------
+const RING_PARTS = [
+  { k: "hunger", emoji: "🍗", color: "#7bd35a", from: -90 },
+  { k: "rest", emoji: "😴", color: "#7fb3ff", from: 0 },
+  { k: "fitness", emoji: "💪", color: "#f6c344", from: 90 },
+  { k: "warmth", emoji: "🔥", color: "#ff9f43", from: 180 },
+] as const;
+const RING_R = 68;
+/** Füllung je Viertel 0–1 (Test-Hook), null = nicht gezeigt */
+let ringInfo: Record<string, { fill: number; low: boolean } | null> = {};
+let ringKey = "";
+const arc = (from: number, frac: number) => {
+  const a0 = ((from + 3) * Math.PI) / 180;
+  const a1 = ((from + 3 + 84 * frac) * Math.PI) / 180;
+  const p = (a: number) =>
+    `${(Math.cos(a) * RING_R).toFixed(1)} ${(Math.sin(a) * RING_R).toFixed(1)}`;
+  return `M ${p(a0)} A ${RING_R} ${RING_R} 0 0 1 ${p(a1)}`;
+};
+function drawRings(p: { needs: Needs }) {
+  const svg = layer.querySelector<SVGSVGElement>(".wl-rings")!;
+  const warm = !$('[data-n="warmth"]').hidden;
+  const info: typeof ringInfo = {};
+  let html = "";
+  for (const r of RING_PARTS) {
+    if (r.k === "warmth" && !warm) {
+      info[r.k] = null;
+      continue;
+    }
+    const v = Math.max(0, Math.min(100, p.needs[r.k]));
+    const fill = Math.round(v) / 100;
+    const low = v < 25;
+    info[r.k] = { fill, low };
+    const mid = ((r.from + 45) * Math.PI) / 180;
+    html +=
+      `<path class="bg" d="${arc(r.from, 1)}" />` +
+      (fill > 0.005
+        ? `<path class="fg${low ? " low" : ""}" data-k="${r.k}" stroke="${low ? "#ff5b5b" : r.color}" d="${arc(r.from, fill)}" />`
+        : "") +
+      `<text x="${(Math.cos(mid) * 80).toFixed(1)}" y="${(Math.sin(mid) * 80 + 4).toFixed(1)}">${r.emoji}</text>`;
+  }
+  ringInfo = info;
+  if (html !== ringKey) {
+    ringKey = html;
+    svg.innerHTML = html;
+  }
+}
+
 /** Glühwürmchen-Schwärme und Laternen-Schimmer (WL-AK-71) */
 function drawFireflies(
   v: Phaser.Geom.Rectangle,
@@ -2261,6 +2365,10 @@ function updateHud() {
   hud("berries").textContent = `🫐 ${p.berries}`;
   hud("rod").hidden = !p.rod;
   layoutWheel();
+  hud("snowballs").hidden = p.snowballs <= 0;
+  hud("snowballs").textContent = `❄️ ${p.snowballs}`;
+  $<HTMLButtonElement>('[data-b="throw"]').hidden = !state.xmas || p.snowballs <= 0;
+  drawRings(p);
   hud("sweets").hidden = p.sweets <= 0;
   hud("sweets").textContent = `🍬 ${p.sweets}`;
   $<HTMLButtonElement>('[data-b="snowman"]').hidden = !state.xmas;
@@ -2401,6 +2509,8 @@ if (debugEnabled) {
         flakes,
         prints: tracks.prints.length,
         snowmen: state.snowmen.length,
+        balls: state.balls.length,
+        rings: ringInfo,
         lanterns: state.lanterns.length,
         herds: state.herds.map((h, k) => ({
           x: h.x,
@@ -2438,6 +2548,7 @@ if (debugEnabled) {
           alpha: meAlpha,
           tea: p.tea,
           sweets: p.sweets,
+          snowballs: p.snowballs,
           xmasFound: p.xmasFound,
           fireflies: p.fireflies,
           wish: p.wish,
@@ -2645,6 +2756,26 @@ if (debugEnabled) {
         at: state.total + delay,
         seed: Math.floor(Math.random() * 1e9),
       });
+    },
+    snowSpot: () => {
+      // Feld nahe der Figur, auf dem „Schnee nehmen“ die Aktion ist: [x, y]
+      const p = me();
+      const [ox, oy] = [p.x, p.y];
+      for (let r = 0; r < 25; r++)
+        for (let dy = -r; dy <= r; dy++)
+          for (let dx = -r; dx <= r; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+            const x = Math.floor(ox) + dx;
+            const y = Math.floor(oy) + dy;
+            if (!free(world, state, x, y)) continue;
+            p.x = x + 0.5;
+            p.y = y + 0.5;
+            const ok = actionFor(world, state, p)?.kind === "snow";
+            p.x = ox;
+            p.y = oy;
+            if (ok) return [x, y];
+          }
+      return null;
     },
     xmasSpot: () => {
       // Stehfeld neben dem nächsten Weihnachtsbaum mit Geschenken: [Baum x, y, Stehfeld x, y]

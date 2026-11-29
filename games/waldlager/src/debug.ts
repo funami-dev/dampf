@@ -16,6 +16,8 @@ export interface DebugHooks {
   swarmSpot(): [number, number] | null;
   /** Stehfeld neben einem Weihnachtsbaum mit Geschenken (WL-AK-77) */
   xmasSpot(): [number, number, number, number] | null;
+  /** Feld, auf dem „Schnee nehmen“ die Aktion ist (WL-AK-85) */
+  snowSpot(): [number, number] | null;
   /** Feuerwerk mit festem Stil zünden (Test-Hilfe, WL-AK-67) */
   firework(style: FireworkStyle, dx?: number, dy?: number, delay?: number): void;
   appleSpot(): [number, number, number, number] | null;

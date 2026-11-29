@@ -16,6 +16,7 @@ interface WlState {
     alpha: number;
     tea: number;
     sweets: number;
+    snowballs: number;
     xmasFound: number;
     fireflies: number;
     wish: { kind: string; n: number } | null;
@@ -69,6 +70,8 @@ interface WlState {
   flakes: number;
   snowmen: number;
   ghost: "ok" | "bad" | null;
+  balls: number;
+  rings: Record<string, { fill: number; low: boolean } | null>;
   lanterns: number;
   fireworks: string[];
   fireworkParticles: number;
@@ -96,6 +99,7 @@ interface Hooks {
   burrowSpot(): [number, number, number, number] | null;
   swarmSpot(): [number, number] | null;
   xmasSpot(): [number, number, number, number] | null;
+  snowSpot(): [number, number] | null;
   appleSpot(): [number, number, number, number] | null;
 }
 
@@ -1029,6 +1033,16 @@ test("WL-AK-48: nachts erscheint die Wärme-Leiste", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Los geht's" }).click();
   await landed(page);
+  // auf dem Handy steht die Wärme als Viertel im Ring um den Joystick (WL-AK-84)
+  if (isMobile(page)) {
+    await hooks(page, (h) => h.setTime(100));
+    await expect.poll(async () => (await state(page)).rings.warmth).toBeNull();
+    await hooks(page, (h) => h.setTime(500));
+    await expect.poll(async () => (await state(page)).rings.warmth).not.toBeNull();
+    await expect(page.locator(".wl-rings")).toContainText("🔥");
+    await expectNoErrors(errors);
+    return;
+  }
   const bar = page.locator('.wl-bar[data-n="warmth"]');
   await hooks(page, (h) => h.setTime(100));
   await expect(bar).toBeHidden();
@@ -1419,5 +1433,56 @@ test("WL-AK-83: Bau-Vorschau mit Rahmen, auch im Schnee", async ({ page }) => {
   await expect.poll(async () => (await state(page)).ghost).toBe("bad");
   await tap("✕");
   await expect.poll(async () => (await state(page)).ghost).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-84: Handy – Statusring um den Joystick", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobile");
+  const { errors } = await startGame(page);
+  await hooks(page, (h) => h.setNeeds({ hunger: 50, rest: 20, fitness: 100 }));
+  await expect.poll(async () => (await state(page)).rings.hunger?.fill).toBe(0.5);
+  const r = (await state(page)).rings;
+  expect(r.rest).toEqual({ fill: 0.2, low: true });
+  expect(r.fitness).toEqual({ fill: 1, low: false });
+  expect(r.warmth).toBeNull();
+  const svg = page.locator(".wl-rings");
+  await expect(svg).toBeVisible();
+  await expect(svg.locator("path.fg")).toHaveCount(3);
+  await expect(svg.locator("path.low")).toHaveCount(1);
+  for (const e of ["🍗", "😴", "💪"]) await expect(svg).toContainText(e);
+  // Leisten oben links weg, Anzeige flach
+  await expect(page.locator('.wl-bar[data-n="hunger"]')).toBeHidden();
+  expect((await page.locator(".wl-hud").boundingBox())!.height).toBeLessThanOrEqual(50);
+  // nachts kommt das Wärme-Viertel dazu
+  await hooks(page, (h) => h.setTime(600 * 2 + 450));
+  await expect.poll(async () => (await state(page)).rings.warmth).not.toBeNull();
+  await expect(svg.locator("path.fg")).toHaveCount(4);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-84: am Computer Leisten statt Ring", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const { errors } = await startGame(page);
+  await expect(page.locator(".wl-rings")).toBeHidden();
+  await expect(page.locator('.wl-bar[data-n="hunger"]')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-85: Schnee nehmen und Schneeball werfen", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page, "2026-12-05");
+  const spot = (await hooks(page, (h) => h.snowSpot()))!;
+  expect(spot).not.toBeNull();
+  await page.evaluate(
+    ([x, y]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5, 1, 0),
+    spot,
+  );
+  await resume();
+  await expect(page.getByRole("button", { name: "Aktion" })).toContainText("Schnee nehmen");
+  await tap("Aktion");
+  await expect(page.locator('[data-h="snowballs"]')).toHaveText("❄️ 1");
+  await tap("❄️ Werfen");
+  await expect.poll(async () => (await state(page)).me.snowballs).toBe(0);
+  await expect(page.locator('[data-h="snowballs"]')).toBeHidden();
   expect(errors).toEqual([]);
 });

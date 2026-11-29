@@ -700,6 +700,7 @@ export function addTextures(tex: Phaser.Textures.TextureManager) {
   addWreck(tex);
   addDebris(tex);
   addXmasTrees(tex);
+  addSnowball(tex);
   addSnowVariants(tex);
   // Bau-Vorschau mit kräftigem Rahmen und dunkler Außenkante (WL-AK-83)
   tex.addCanvas("ghost", frameDiamond("rgba(90,220,90,0.22)", "#5cff5c"));
@@ -709,6 +710,22 @@ export function addTextures(tex: Phaser.Textures.TextureManager) {
 // --- Weihnachtszeit (WL-AK-75/76) ----------------------------------------------------
 
 /** Weihnachtsbaum mit Kugeln und Stern; `gifts` = Zahl der Geschenke darunter (0–2) */
+/** Schneeball und sein Schatten (WL-AK-85) */
+export function addSnowball(tex: Phaser.Textures.TextureManager) {
+  const [c, g] = canvas(5, 5);
+  g.fillStyle = "#dfe8f2";
+  g.fillRect(0, 1, 5, 3);
+  g.fillRect(1, 0, 3, 5);
+  g.fillStyle = "#ffffff";
+  g.fillRect(1, 1, 2, 2);
+  tex.addCanvas("snowball", c);
+  const [s2, g2] = canvas(6, 3);
+  g2.fillStyle = "rgba(40,50,70,0.35)";
+  g2.fillRect(1, 0, 4, 3);
+  g2.fillRect(0, 1, 6, 1);
+  tex.addCanvas("ballShadow", s2);
+}
+
 export function addXmasTrees(tex: Phaser.Textures.TextureManager) {
   for (const gifts of [0, 1, 2]) {
     const [c, g] = canvas(30, 46);
@@ -760,10 +777,20 @@ export function addXmasTrees(tex: Phaser.Textures.TextureManager) {
   }
 }
 
-/** Schneemann mit Karotten-Nase und Mütze in der Farbe der Figur */
-export function addSnowman(tex: Phaser.Textures.TextureManager, color: string) {
-  const key = `snowman${color}`;
+/** Schneemann mit Karotten-Nase und Mütze in der Farbe der Figur (ohne Mütze: sie fliegt gerade) */
+export function addSnowman(tex: Phaser.Textures.TextureManager, color: string, noHat = false) {
+  const key = `snowman${noHat ? "-" : ""}${color}`;
   if (tex.exists(key)) return key;
+  if (!tex.exists(`hat${color}`)) {
+    const [hc, hg] = canvas(10, 9);
+    hg.fillStyle = shade(color, 0.8);
+    hg.fillRect(1, 6, 8, 2);
+    hg.fillStyle = color;
+    hg.fillRect(2, 2, 6, 4);
+    hg.fillStyle = "#ffffff";
+    hg.fillRect(4, 0, 2, 2);
+    tex.addCanvas(`hat${color}`, hc);
+  }
   const [c, g] = canvas(22, 30);
   const ball = (cx: number, cy: number, r: number) => {
     for (let y = -r; y <= r; y++) {
@@ -789,12 +816,14 @@ export function addSnowman(tex: Phaser.Textures.TextureManager, color: string) {
   g.fillStyle = "#e67e22";
   g.fillRect(11, 13, 3, 1);
   // Mütze in der eigenen Farbe
-  g.fillStyle = shade(color, 0.8);
-  g.fillRect(7, 8, 8, 2);
-  g.fillStyle = color;
-  g.fillRect(8, 4, 6, 4);
-  g.fillStyle = "#ffffff";
-  g.fillRect(10, 2, 2, 2);
+  if (!noHat) {
+    g.fillStyle = shade(color, 0.8);
+    g.fillRect(7, 8, 8, 2);
+    g.fillStyle = color;
+    g.fillRect(8, 4, 6, 4);
+    g.fillStyle = "#ffffff";
+    g.fillRect(10, 2, 2, 2);
+  }
   tex.addCanvas(key, c);
   return key;
 }

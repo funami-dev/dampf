@@ -675,3 +675,41 @@
   top: 92px;
   bottom: auto;
 }
+
+/* --- Statusring um den Joystick, nur auf dem Handy (WL-AK-84) ------------------------ */
+.wl-rings {
+  display: none;
+}
+.wl-mobile .wl-rings {
+  display: block;
+  position: absolute;
+  inset: -28px;
+  width: calc(100% + 56px);
+  height: calc(100% + 56px);
+  pointer-events: none;
+  overflow: visible;
+}
+.wl-rings path {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.wl-rings .bg {
+  stroke: rgba(255, 255, 255, 0.2);
+}
+.wl-rings .low {
+  animation: wl-blink 0.8s steps(2, start) infinite;
+}
+.wl-rings text {
+  font-size: 13px;
+  text-anchor: middle;
+}
+@keyframes wl-blink {
+  to {
+    opacity: 0.25;
+  }
+}
+/* Handy: Leisten oben links entfallen, nur die Vorräte bleiben */
+.wl-mobile .wl-hud .wl-bar {
+  display: none;
+}
