@@ -860,7 +860,10 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       Math.hypot(ca.chest.x + 0.5 - p.x, ca.chest.y + 0.5 - p.y) <= LANDMARK_SEE
     ) {
       p.castleSeen = true;
-      events.push({ player: p.id, text: CASTLE_FOUND });
+      // tagsüber gleich mit dem Hinweis aufs Gespenst, damit keine Meldung die andere verdrängt
+      const hint = !isNight(s.total) && !ghostHappy(s);
+      if (hint) p.ghostHintDay = dayOfTotal(s.total);
+      events.push({ player: p.id, text: hint ? `${CASTLE_FOUND} ${GHOST_DAY}` : CASTLE_FOUND });
     }
     stepVisitors(w, s, p, events);
     if (!p.radio && nearPlane(w, p)) {

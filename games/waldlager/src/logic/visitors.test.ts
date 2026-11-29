@@ -24,6 +24,7 @@ import { load, save } from "./save.ts";
 import {
   BASKET_DONE,
   EXCUSES,
+  GHOST_DAY,
   GHOST_DONE,
   GHOST_ITEMS,
   GHOST_STORY,
@@ -258,7 +259,7 @@ describe("WL-AK-94: Schlossgespenst", () => {
     const s = createState(w);
     const p = player(w, s);
     const c = w.castle!.chest;
-    Object.assign(p, { x: c.x + 1.5, y: c.y + 0.5, castleSeen: true });
+    Object.assign(p, { x: c.x + 1.5, y: c.y + 0.5 });
     setTime(s, 100);
     expect(ghostAt(w, s)).toBeNull();
     expect(nearGhost(w, s, p)).toBe(false);
@@ -268,7 +269,12 @@ describe("WL-AK-94: Schlossgespenst", () => {
       setTime(s, 100 + k);
       hints.push(...stepWorld(w, s, 1).map((e) => e.text));
     }
-    expect(hints.filter((x) => x.startsWith("Psst"))).toHaveLength(1);
+    // beim ersten Besuch hängt der Hinweis an der Burg-Meldung, sonst eigene Meldung
+    expect(hints.filter((x) => x.includes("Psst"))).toHaveLength(1);
+    expect(hints.find((x) => x.includes("Psst"))).toMatch(/^🏰 Eine alte Burgruine!/);
+    p.ghostHintDay = -1;
+    fed(s);
+    expect(stepWorld(w, s, 1).map((e) => e.text)).toContain(GHOST_DAY);
     setTime(s, 500);
     expect(ghostAt(w, s)).not.toBeNull();
     expect(nearGhost(w, s, p)).toBe(true);

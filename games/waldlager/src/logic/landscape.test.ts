@@ -128,8 +128,8 @@ describe("WL-AK-80: abwechslungsreiche Landschaft", () => {
     expect([p.rockets, s.castleRockets]).toEqual([5, 0]);
     // Meldungen beim ersten Besuch
     const msgs = stepWorld(w, s, 0.1).map((e) => e.text);
-    expect(msgs).toContain(CASTLE_FOUND);
-    expect(stepWorld(w, s, 0.1).map((e) => e.text)).not.toContain(CASTLE_FOUND);
+    expect(msgs.some((m) => m.startsWith(CASTLE_FOUND))).toBe(true);
+    expect(stepWorld(w, s, 0.1).some((e) => e.text.startsWith(CASTLE_FOUND))).toBe(false);
     Object.assign(p, { x: w.stoneCircle!.x + 0.5, y: w.stoneCircle!.y + 0.5 });
     expect(stepWorld(w, s, 0.1).map((e) => e.text)).toContain(STONES_FOUND);
     // gespeichert

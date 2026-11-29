@@ -591,7 +591,8 @@ bleiben gleich.
 - **Nur nachts:** In der Burgruine schwebt nachts ein freundliches, etwas vergessliches
   **Gespenst** (weiß, halb durchsichtig, leuchtet leicht) langsam durch den Hof. Tagsüber ist es
   nicht da; wer tagsüber in die Ruine kommt, liest einmal am Tag: „Psst … tagsüber schläft hier
-  jemand im Turm.“
+  jemand im Turm.“ Beim ersten Besuch steht der Satz direkt hinter der Burg-Meldung (eine Meldung, damit keine
+  die andere verdrängt).
 - **Gespräch:** Nachts auf 3 Felder am Gespenst erscheint „👻 Gespenst“ (Taste **H**). Es klagt:
   „Huuu … ich habe meine Sachen verloren! Meine Krone, meinen Löffel …“ und zeigt, welche Dinge
   noch fehlen.
