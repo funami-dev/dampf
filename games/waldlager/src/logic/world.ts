@@ -83,6 +83,10 @@ export interface World {
     tower: [number, number][];
     chest: { x: number; y: number };
   } | null;
+  /** Leuchtturm an der Küste (WL-AK-93) */
+  lighthouse: { x: number; y: number } | null;
+  /** verlorene Sachen des Schlossgespensts, Reihenfolge wie GHOST_ITEMS (WL-AK-94) */
+  relics: { x: number; y: number }[];
 }
 
 /** Hütte und Apfelbäume (WL-AK-39/40) */
@@ -690,6 +694,80 @@ function placeFish(w: World, rand: Rand) {
   w.fish = spots;
 }
 
+// --- Leuchtturm und Gespenster-Sachen (WL-AK-93/94) ------------------------------------
+export const RELIC_SPACING = 15;
+export const RELIC_COUNT = 5;
+
+/** Felder der Landmarken (Steine, Burg), die schon belegt sind */
+function landmarkTaken(w: World): Set<number> {
+  const t = takenCells(w);
+  for (const [x, y] of w.stoneCircle?.stones ?? []) t.add(idx(w, x, y));
+  const c = w.castle;
+  if (c) {
+    for (const [x, y] of [...c.walls, ...c.tower]) t.add(idx(w, x, y));
+    t.add(idx(w, c.chest.x, c.chest.y));
+  }
+  return t;
+}
+
+/** Genau ein Leuchtturm auf Sand direkt am Meer, der keinen Weg abschneidet */
+function placeLighthouse(w: World, rand: Rand): World["lighthouse"] {
+  const taken = landmarkTaken(w);
+  const reach = reachable(w, true);
+  const extra = [...(w.stoneCircle ? [w.stoneCircle] : []), ...(w.castle ? [w.castle.chest] : [])];
+  // Nachbarn im Kreis: begehbare Nachbarn müssen ein zusammenhängendes Stück bilden
+  const RING = [
+    [1, 0],
+    [1, 1],
+    [0, 1],
+    [-1, 1],
+    [-1, 0],
+    [-1, -1],
+    [0, -1],
+    [1, -1],
+  ] as const;
+  const cand: { x: number; y: number }[] = [];
+  for (let y = 2; y < w.size - 2; y++)
+    for (let x = 2; x < w.size - 2; x++) {
+      const i = idx(w, x, y);
+      if (w.terrain[i] !== T.SAND || w.treeAt[i] || taken.has(i) || !reach[i]) continue;
+      if (!DIRS4.some(([dx, dy]) => w.terrain[idx(w, x + dx, y + dy)] === T.SEA)) continue;
+      if (!farFromAll(w, x, y, extra)) continue;
+      const walk = RING.map(([dx, dy]) => {
+        const j = idx(w, x + dx, y + dy);
+        return terrainWalkable(w.terrain[j]!) && !w.treeAt[j] && !taken.has(j);
+      });
+      let changes = 0;
+      for (let k = 0; k < 8; k++) if (walk[k] !== walk[(k + 1) % 8]) changes++;
+      if (walk.filter(Boolean).length < 3 || changes > 2) continue;
+      cand.push({ x, y });
+    }
+  if (!cand.length) return null;
+  return cand[Math.floor(rand() * cand.length)]!;
+}
+
+/** Fünf verlorene Sachen auf erreichbaren Wiesen-, Wald- und Sandfeldern */
+function placeRelics(w: World, rand: Rand): World["relics"] {
+  const taken = landmarkTaken(w);
+  if (w.lighthouse) taken.add(idx(w, w.lighthouse.x, w.lighthouse.y));
+  const reach = reachable(w, true);
+  const out: World["relics"] = [];
+  for (let spacing = RELIC_SPACING; spacing >= 5 && out.length < RELIC_COUNT; spacing -= 5)
+    for (let k = 0; k < 40_000 && out.length < RELIC_COUNT; k++) {
+      const x = Math.floor(rand() * w.size);
+      const y = Math.floor(rand() * w.size);
+      if (!inside(w, x, y)) continue;
+      const i = idx(w, x, y);
+      const t = w.terrain[i];
+      if (t !== T.GRASS && t !== T.FOREST && t !== T.SAND) continue;
+      if (w.treeAt[i] || taken.has(i) || !reach[i]) continue;
+      if (Math.hypot(x - w.start.x, y - w.start.y) < spacing) continue;
+      if (out.some((o) => Math.hypot(o.x - x, o.y - y) < spacing)) continue;
+      out.push({ x, y });
+    }
+  return out;
+}
+
 // --- Landschaft (WL-AK-80) -----------------------------------------------------------
 export const LANDSCAPE = {
   palmShare: 1 / 25,
@@ -1015,6 +1093,8 @@ export function generateWorld(seed: number, size = SIZE): World {
     waterfalls: [],
     stoneCircle: null,
     castle: null,
+    lighthouse: null,
+    relics: [],
   };
   const coast = valueNoise(rand, size, size / 6);
   const coastFine = valueNoise(rand, size, size / 20);
@@ -1150,5 +1230,8 @@ export function generateWorld(seed: number, size = SIZE): World {
   w.waterfalls = placeWaterfalls(w, rng(seed ^ 0x46616c6c));
   w.stoneCircle = placeStoneCircle(w, rng(seed ^ 0x53746f6e));
   w.castle = placeCastle(w, rng(seed ^ 0x43617374));
+  // Leuchtturm und Sachen des Schlossgespensts (WL-AK-93/94), wieder mit eigenem Zufall
+  w.lighthouse = placeLighthouse(w, rng(seed ^ 0x4c696768));
+  w.relics = w.castle ? placeRelics(w, rng(seed ^ 0x47656973)) : [];
   return w;
 }

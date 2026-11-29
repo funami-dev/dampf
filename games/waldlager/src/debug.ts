@@ -23,6 +23,8 @@ export interface DebugHooks {
   /** Feld neben der Schatztruhe bzw. Mitte des Steinkreises (WL-AK-80) */
   castleSpot(): [number, number] | null;
   stoneSpot(): [number, number] | null;
+  lighthouseSpot(): [number, number] | null;
+  relicSpot(): [number, number, number, number] | null;
   /** Feuerwerk mit festem Stil zünden (Test-Hilfe, WL-AK-67) */
   firework(style: FireworkStyle, dx?: number, dy?: number, delay?: number): void;
   appleSpot(): [number, number, number, number] | null;

@@ -1,5 +1,6 @@
 import type { World } from "./world.ts";
 import { FIREWORK, STYLES, type Firework } from "./fireworks.ts";
+import { BASKET_KINDS, GHOST_ITEMS, type BasketKind } from "./visitors.ts";
 import {
   ANIMALS,
   FOOD_KINDS,
@@ -51,7 +52,10 @@ export type GuestMsg =
   | { v: 1; k: "tea" }
   | { v: 1; k: "sweet" }
   | { v: 1; k: "throw" }
-  | { v: 1; k: "flash" };
+  | { v: 1; k: "flash" }
+  | { v: 1; k: "keeper" }
+  | { v: 1; k: "basket"; kind: BasketKind }
+  | { v: 1; k: "ghost" };
 
 export interface PlayerSnap {
   id: string;
@@ -101,6 +105,10 @@ export interface PlayerSnap {
   battery?: number;
   flashOn?: boolean;
   handLanternUntil?: number | null;
+  /** Leuchtturm-Korb und Gespenster-Sachen (WL-AK-93/94; fehlen bei älteren Gastgebern) */
+  basketDay?: number;
+  basketAt?: number | null;
+  relics?: number[];
   radio: boolean;
   landing: number;
 }
@@ -148,6 +156,8 @@ export interface Snap {
   /** Schneebälle in der Luft und Flocken-Wolken (WL-AK-85) */
   balls?: Ball[];
   splashes?: { x: number; y: number; at: number }[];
+  /** dem Schlossgespenst zurückgegebene Sachen (WL-AK-94) */
+  ghostBack?: number[];
 }
 
 export type HostMsg =
@@ -219,6 +229,14 @@ export function parseGuest(d: unknown): GuestMsg | null {
       return { v: 1, k: "throw" };
     case "flash":
       return { v: 1, k: "flash" };
+    case "keeper":
+      return { v: 1, k: "keeper" };
+    case "basket":
+      return (BASKET_KINDS as readonly unknown[]).includes(d.kind)
+        ? { v: 1, k: "basket", kind: d.kind as BasketKind }
+        : null;
+    case "ghost":
+      return { v: 1, k: "ghost" };
     case "give":
       return (FOOD_KINDS as unknown[]).includes(d.food)
         ? { v: 1, k: "give", food: d.food as FoodKind }
@@ -274,6 +292,9 @@ function playerSnap(p: unknown): p is PlayerSnap {
     ).every((k) => p[k] === undefined || num(p[k])) &&
     (p.flashOn === undefined || bool(p.flashOn)) &&
     (p.handLanternUntil === undefined || p.handLanternUntil === null || num(p.handLanternUntil)) &&
+    (p.basketDay === undefined || num(p.basketDay)) &&
+    (p.basketAt === undefined || p.basketAt === null || num(p.basketAt)) &&
+    (p.relics === undefined || isRelics(p.relics)) &&
     bool(p.radio) &&
     num(p.landing)
   );
@@ -366,6 +387,7 @@ export function parseHost(d: unknown): HostMsg | null {
             num(f.seed) &&
             (STYLES as readonly unknown[]).includes(f.style),
         ))) ||
+    (d.ghostBack !== undefined && !isRelics(d.ghostBack)) ||
     !Array.isArray(d.fires) ||
     !d.fires.every((f) => obj(f) && num(f.id) && num(f.x) && num(f.y) && num(f.until)) ||
     !Array.isArray(d.animals) ||
@@ -436,6 +458,7 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
     snowmen: s.snowmen.map((m) => ({ ...m })),
     balls: s.balls.map((b) => ({ ...b })),
     splashes: s.splashes.map((f) => ({ ...f })),
+    ghostBack: [...s.ghostBack],
     // Feuerwerk sieht man von weit her: alle schicken
     fireworks: s.fireworks.map((f) => ({ ...f })),
     animals: s.animals
@@ -479,6 +502,9 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       battery: Math.round(p.battery),
       flashOn: p.flashOn,
       handLanternUntil: p.handLanternUntil,
+      basketDay: p.basketDay,
+      basketAt: p.basketAt,
+      relics: [...p.relics],
       radio: p.radio,
       landing: +p.landing.toFixed(2),
     })),
@@ -510,6 +536,7 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
   if (snap.snowmen) s.snowmen = snap.snowmen;
   s.balls = snap.balls ?? [];
   s.splashes = snap.splashes ?? [];
+  if (snap.ghostBack) s.ghostBack = [...snap.ghostBack];
   // Gastgeber bestimmt die Weihnachtszeit; Bäume rechnet der Gast selbst aus (gleicher Seed)
   if (snap.xmas !== undefined && w) {
     setSeason(w, s, snap.xmas ? snap.xmas.year : null);
@@ -560,6 +587,11 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
         handLanternUntil: null,
         stonesSeen: true,
         castleSeen: true,
+        lighthouseSeen: true,
+        basketDay: -1,
+        basketAt: null,
+        basketKind: null,
+        relics: [],
         exhausted: false,
         running: false,
         chop: null,
@@ -597,6 +629,9 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       battery: q.battery ?? 100,
       flashOn: q.flashOn === true,
       handLanternUntil: q.handLanternUntil ?? null,
+      basketDay: q.basketDay ?? -1,
+      basketAt: q.basketAt ?? null,
+      relics: q.relics ? [...q.relics] : [],
       radio: q.radio,
       landing: q.landing,
       sleeping: local ? p.sleeping && q.sleeping : q.sleeping,
@@ -619,4 +654,14 @@ export function isChest(c: unknown): c is Chest {
 /** Wunsch des Wichtels: bekannte Sorte und Zahl */
 export function isWish(x: unknown): x is Wish {
   return obj(x) && WISHES.some((w) => w.kind === x.kind) && num(x.n) && x.n > 0 && x.n <= 20;
+}
+
+/** Nummern der Gespenster-Sachen: höchstens 5, ohne Doppelte (WL-AK-94) */
+export function isRelics(x: unknown): x is number[] {
+  return (
+    Array.isArray(x) &&
+    x.length <= GHOST_ITEMS.length &&
+    x.every((k) => Number.isInteger(k) && k >= 0 && k < GHOST_ITEMS.length) &&
+    new Set(x).size === x.length
+  );
 }
