@@ -22,6 +22,10 @@ export function loadManifests(gamesDir: string): GameManifest[] {
           `Ungültiges Manifest ${file}:\n  - slug: "${m.slug}" muss dem Ordnernamen "${d.name}" entsprechen`,
         );
       }
+      if (m.hero && !existsSync(join(gamesDir, d.name, "public", m.hero)))
+        throw new ManifestError(
+          `Ungültiges Manifest ${file}:\n  - hero: public/${m.hero} existiert nicht`,
+        );
       if (!existsSync(join(gamesDir, d.name, "public", m.thumbnail))) {
         throw new ManifestError(
           `Ungültiges Manifest ${file}:\n  - thumbnail: public/${m.thumbnail} existiert nicht`,

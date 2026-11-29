@@ -24,10 +24,18 @@ Die Startseite (`/`) zeigt alle veröffentlichten Spiele als Karten. Ein Klick a
   - Je Eintrag: Datum mit Uhrzeit (z. B. „10. November 2026, 12:52 Uhr“; ohne Uhrzeit nur das
     Datum), Spieltitel als Link zum Spiel, Version und die Punkte als Liste.
   - Ohne Einträge entfällt der Bereich.
-- Sortierung (Feedback `fb_oh8ca2xi`): **das neueste Spiel zuerst** – nach `addedAt` absteigend
-  (das zuletzt hinzugekommene Spiel steht oben links), bei gleichem Datum nach `order`
-  aufsteigend, danach `title` alphabetisch. Die 3 neuesten Spiele tragen zusätzlich ein kleines
-  Schild „✨ Neu“, solange sie höchstens 30 Tage alt sind (gerechnet vom Build-Tag).
+- Sortierung: **das zuletzt geänderte Spiel zuerst** – maßgeblich ist der neueste Zeitpunkt aus
+  `addedAt` und dem obersten `changelog`-Eintrag (Datum und Uhrzeit; ohne Uhrzeit 00:00). Ein
+  neues Spiel oder eine neue Version bringt das Spiel also nach oben links. Bei Gleichstand nach
+  `order` aufsteigend, danach `title` alphabetisch. Die 3 Spiele mit dem jüngsten `addedAt`
+  tragen zusätzlich ein kleines Schild „✨ Neu“, solange sie höchstens 30 Tage alt sind
+  (gerechnet vom Build-Tag) – unabhängig von der Reihenfolge der Liste.
+- **Hero-Banner** (über den Spielkarten): für das **zuletzt geänderte Spiel, das ein `hero`-Bild
+  hat** (siehe 002). Breites Bild (etwa 5:2) mit dem Spieltitel, „Neu in Version x.y.z“ und
+  Datum, bis zu 3 Punkten des obersten `changelog`-Eintrags und einem Knopf „Jetzt spielen →“
+  zum Spiel. Text über dem Bild gut lesbar (dunkler Verlauf). Geht ohne JavaScript, auf Mobile
+  ohne horizontales Scrollen (Bild füllt die Breite, Text darunter bzw. kleiner). Ohne Spiel mit
+  `hero` entfällt der Banner.
 - Leerer Zustand: Gibt es keine veröffentlichten Spiele, wird ein Hinweistext angezeigt.
 - Fußbereich: Link zum GitHub-Repo.
 - Kopfbereich: Knopf „💬 Feedback“ (nur mit JavaScript), siehe [004-feedback](004-feedback.md).
@@ -49,9 +57,15 @@ Die Startseite (`/`) zeigt alle veröffentlichten Spiele als Karten. Ein Klick a
   `game.json`.
 - **PORTAL-AK-03** Jede Karte verlinkt auf `/games/<slug>/`; der Link lädt das Spiel
   (Canvas sichtbar) ohne Konsolenfehler.
-- **PORTAL-AK-04** Sortierung: `addedAt` absteigend, dann `order`, dann `title` (Feedback
-  `fb_oh8ca2xi`); „✨ Neu“ nur bei den 3 neuesten Spielen, die höchstens 30 Tage alt sind
-  (Vitest mit festem Datum; E2E: das erste Spiel der Liste ist das mit dem jüngsten `addedAt`).
+- **PORTAL-AK-04** Sortierung nach letzter Änderung (neuester Zeitpunkt aus `addedAt` und oberstem
+  `changelog`-Eintrag mit Uhrzeit) absteigend, dann `order`, dann `title`; „✨ Neu“ nur bei den 3
+  Spielen mit dem jüngsten `addedAt`, die höchstens 30 Tage alt sind (Vitest mit festem Datum;
+  E2E: das erste Spiel der Liste ist das mit der jüngsten Änderung).
+- **PORTAL-AK-12** Hero-Banner: Er zeigt das zuletzt geänderte Spiel mit `hero`-Bild – Bild,
+  Titel, „Neu in Version“ mit der aktuellen Version, bis zu 3 Punkte des obersten
+  `changelog`-Eintrags und „Jetzt spielen →“ (führt zum Spiel). Ohne Spiel mit `hero` gibt es
+  keinen Banner (Vitest). (E2E) Der Banner steht über den Spielkarten, das Bild lädt, auf Mobile
+  (375×667) gibt es kein horizontales Scrollen.
 - **PORTAL-AK-05** Ohne veröffentlichte Spiele erscheint der Leer-Hinweis.
 - **PORTAL-AK-06** Bei 375×667 (Mobile) gibt es kein horizontales Scrollen und die Karten
   stehen einspaltig.

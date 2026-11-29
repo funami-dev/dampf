@@ -15,6 +15,7 @@ zur Build-Zeit; es gibt keine zentrale Liste, die man pflegen muss.
   "title": "Snake", // Pflicht, 1–40 Zeichen
   "description": "Friss, wachse, …", // Pflicht, 1–160 Zeichen
   "thumbnail": "thumbnail.png", // Pflicht, relativ zu public/, 16:9, ≥ 640×360
+  "hero": "hero.jpg", // optional, Bild für den Hero-Banner der Startseite, relativ zu public/, etwa 5:2, ≥ 1200×480
   "controls": {
     // Pflicht, mindestens eins true
     "keyboard": true,
@@ -88,7 +89,8 @@ gemeinsam genutzt.
 - **MANIFEST-AK-02** Fehlende Pflichtfelder, falsche Typen oder zu lange Texte werden abgelehnt;
   die Fehlermeldung nennt Feld und Datei.
 - **MANIFEST-AK-03** `slug` ≠ Ordnername wird abgelehnt.
-- **MANIFEST-AK-04** Ein nicht existierendes `thumbnail` wird abgelehnt.
+- **MANIFEST-AK-04** Ein nicht existierendes `thumbnail` (bzw. ein angegebenes, aber nicht
+  existierendes `hero`) wird abgelehnt.
 - **MANIFEST-AK-05** `controls` mit beiden Werten `false` wird abgelehnt.
 - **MANIFEST-AK-10** `version` und `changelog` sind Pflicht:
   - Eine Version, die kein SemVer ist (z. B. „1.0“ oder „v1.0.0“), wird abgelehnt.
