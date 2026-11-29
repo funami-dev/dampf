@@ -9,6 +9,7 @@ import {
   type Animal,
   type Lantern,
   type Snowman,
+  type Ball,
   setSeason,
   type Wish,
   type Chest,
@@ -44,7 +45,8 @@ export type GuestMsg =
   | { v: 1; k: "ring" }
   | { v: 1; k: "wish" }
   | { v: 1; k: "tea" }
-  | { v: 1; k: "sweet" };
+  | { v: 1; k: "sweet" }
+  | { v: 1; k: "throw" };
 
 export interface PlayerSnap {
   id: string;
@@ -85,6 +87,9 @@ export interface PlayerSnap {
   sweets?: number;
   xmasFound?: number;
   xmasYear?: number;
+  /** Schneebälle (WL-AK-85; fehlen bei älteren Gastgebern) */
+  snowballs?: number;
+  snowyUntil?: number;
   radio: boolean;
   landing: number;
 }
@@ -126,6 +131,9 @@ export interface Snap {
   /** Weihnachtszeit (WL-AK-75/76): Jahr und geöffnete Bäume [Nummer, wer]; null = keine */
   xmas?: { year: number; opened: [number, string][] } | null;
   snowmen?: Snowman[];
+  /** Schneebälle in der Luft und Flocken-Wolken (WL-AK-85) */
+  balls?: Ball[];
+  splashes?: { x: number; y: number; at: number }[];
 }
 
 export type HostMsg =
@@ -192,6 +200,8 @@ export function parseGuest(d: unknown): GuestMsg | null {
       return { v: 1, k: "tea" };
     case "sweet":
       return { v: 1, k: "sweet" };
+    case "throw":
+      return { v: 1, k: "throw" };
     case "give":
       return (FOOD_KINDS as unknown[]).includes(d.food)
         ? { v: 1, k: "give", food: d.food as FoodKind }
@@ -232,7 +242,17 @@ function playerSnap(p: unknown): p is PlayerSnap {
     (p.ringBlockedUntil === undefined || p.ringBlockedUntil === null || num(p.ringBlockedUntil)) &&
     (p.wish === undefined || p.wish === null || isWish(p.wish)) &&
     (
-      ["wishDay", "wishesDone", "tea", "fireflies", "sweets", "xmasFound", "xmasYear"] as const
+      [
+        "wishDay",
+        "wishesDone",
+        "tea",
+        "fireflies",
+        "sweets",
+        "xmasFound",
+        "xmasYear",
+        "snowballs",
+        "snowyUntil",
+      ] as const
     ).every((k) => p[k] === undefined || num(p[k])) &&
     bool(p.radio) &&
     num(p.landing)
@@ -282,8 +302,27 @@ export function parseHost(d: unknown): HostMsg | null {
       (!Array.isArray(d.snowmen) ||
         !d.snowmen.every(
           (m) =>
-            obj(m) && num(m.id) && num(m.x) && num(m.y) && str(m.owner, 20) && isColor(m.color),
+            obj(m) &&
+            num(m.id) &&
+            num(m.x) &&
+            num(m.y) &&
+            str(m.owner, 20) &&
+            isColor(m.color) &&
+            (m.hatUntil === undefined || num(m.hatUntil)),
         ))) ||
+    (d.balls !== undefined &&
+      (!Array.isArray(d.balls) ||
+        d.balls.length > 100 ||
+        !d.balls.every(
+          (b) =>
+            obj(b) &&
+            ["id", "x", "y", "dx", "dy", "dist"].every((k) => num(b[k])) &&
+            str(b.owner, 20),
+        ))) ||
+    (d.splashes !== undefined &&
+      (!Array.isArray(d.splashes) ||
+        d.splashes.length > 100 ||
+        !d.splashes.every((f) => obj(f) && num(f.x) && num(f.y) && num(f.at)))) ||
     (d.lanterns !== undefined &&
       (!Array.isArray(d.lanterns) ||
         !d.lanterns.every(
@@ -368,6 +407,8 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
         }
       : null,
     snowmen: s.snowmen.map((m) => ({ ...m })),
+    balls: s.balls.map((b) => ({ ...b })),
+    splashes: s.splashes.map((f) => ({ ...f })),
     // Feuerwerk sieht man von weit her: alle schicken
     fireworks: s.fireworks.map((f) => ({ ...f })),
     animals: s.animals
@@ -405,6 +446,8 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       sweets: p.sweets,
       xmasFound: p.xmasFound,
       xmasYear: p.xmasYear,
+      snowballs: p.snowballs,
+      ...(p.snowyUntil !== undefined ? { snowyUntil: p.snowyUntil } : {}),
       radio: p.radio,
       landing: +p.landing.toFixed(2),
     })),
@@ -431,6 +474,8 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
   s.swarmCaught = Object.fromEntries(snap.swarmCaught ?? []);
   if (snap.lanterns) s.lanterns = snap.lanterns;
   if (snap.snowmen) s.snowmen = snap.snowmen;
+  s.balls = snap.balls ?? [];
+  s.splashes = snap.splashes ?? [];
   // Gastgeber bestimmt die Weihnachtszeit; Bäume rechnet der Gast selbst aus (gleicher Seed)
   if (snap.xmas !== undefined && w) {
     setSeason(w, s, snap.xmas ? snap.xmas.year : null);
@@ -472,6 +517,7 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
         sweets: 0,
         xmasFound: 0,
         xmasYear: 0,
+        snowballs: 0,
         exhausted: false,
         running: false,
         chop: null,
@@ -503,6 +549,8 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       sweets: q.sweets ?? 0,
       xmasFound: q.xmasFound ?? 0,
       xmasYear: q.xmasYear ?? 0,
+      snowballs: q.snowballs ?? 0,
+      snowyUntil: q.snowyUntil,
       radio: q.radio,
       landing: q.landing,
       sleeping: local ? p.sleeping && q.sleeping : q.sleeping,

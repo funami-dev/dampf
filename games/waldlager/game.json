@@ -11,8 +11,17 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.21.1",
+  "version": "1.22.0",
   "changelog": [
+    {
+      "version": "1.22.0",
+      "date": "2026-11-29",
+      "time": "14:35",
+      "items": [
+        "Schneeballschlacht! Nimm Schnee vom Boden und wirf ihn auf deine Freunde ❄️",
+        "Auf dem Handy siehst du Hunger, Müdigkeit, Fitness und Wärme jetzt als Ring um den Joystick"
+      ]
+    },
     {
       "version": "1.21.1",
       "date": "2026-11-29",

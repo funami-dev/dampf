@@ -114,6 +114,11 @@ export interface Player {
   sweets: number;
   xmasFound: number;
   xmasYear: number;
+  /** Schneebälle in der Tasche (WL-AK-85) */
+  snowballs: number;
+  /** Spielzeit des letzten Wurfs und bis wann man gepudert ist (nicht gespeichert) */
+  lastThrow?: number;
+  snowyUntil?: number;
   /** Spielzeit der letzten eigenen Rakete (nicht gespeichert) */
   lastRocket?: number;
   tent: { x: number; y: number } | null;
@@ -197,6 +202,21 @@ export interface State {
   /** Schneemänner (WL-AK-76) */
   snowmen: Snowman[];
   nextSnowman: number;
+  /** fliegende Schneebälle und Flocken-Wolken, wo sie zerstoben sind (WL-AK-85, nicht gespeichert) */
+  balls: Ball[];
+  nextBall: number;
+  splashes: { x: number; y: number; at: number }[];
+}
+
+export interface Ball {
+  id: number;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  /** schon geflogene Felder */
+  dist: number;
+  owner: string;
 }
 
 export interface Xmas {
@@ -212,6 +232,8 @@ export interface Snowman {
   y: number;
   owner: string;
   color: string;
+  /** Mütze fliegt bis (Spielzeit) – nach einem Schneeball-Treffer */
+  hatUntil?: number;
 }
 
 export interface Lantern {
@@ -347,6 +369,9 @@ export function createState(w: World): State {
     xmas: null,
     snowmen: [],
     nextSnowman: 1,
+    balls: [],
+    nextBall: 1,
+    splashes: [],
   };
   const awayFromStart = (x: number, y: number) => Math.hypot(x - w.start.x, y - w.start.y) >= 6;
   const scale = Math.max(1, Math.min(4, Math.round(w.size / 128)));
@@ -521,6 +546,7 @@ export function addPlayer(
     sweets: 0,
     xmasFound: 0,
     xmasYear: 0,
+    snowballs: 0,
     tent: null,
     sleeping: false,
     exhausted: false,
@@ -665,6 +691,7 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       }
   }
   s.fireworks = s.fireworks.filter((f) => s.total - f.at < FIREWORK.rise + FIREWORK.burst);
+  stepBalls(w, s, dt, events);
   for (const [k, at] of Object.entries(s.stumps)) if (at <= s.total) delete s.stumps[Number(k)];
   for (const [k, at] of Object.entries(s.refill))
     if (at <= s.total) {
@@ -879,7 +906,8 @@ export type ActionKind =
   | "hutsleep"
   | "fish"
   | "catch"
-  | "presents";
+  | "presents"
+  | "snow";
 
 /** Fischstelle hat gerade Fische (sonst ruht sie nach einem Fang) */
 export const fishHere = (s: State, k: number) => !((s.fishRest[k] ?? 0) > s.total);
@@ -966,6 +994,9 @@ export function actionFor(
       if (d <= SWARM.reach && swarmLeft(s, k) > 0)
         opts.push({ kind: "catch", label: "Glühwürmchen fangen", target: k, d: d - 0.5 });
     });
+  // Schnee nehmen (WL-AK-85): nur in der Weihnachtszeit, auf Schnee und wenn sonst nichts geht
+  if (!opts.length && s.xmas && p.snowballs < SNOWBALL.pocket && snowAt(w, p.x, p.y))
+    opts.push({ kind: "snow", label: "❄️ Schnee nehmen", target: -1, d: 0 });
   opts.sort((a, b) => a.d - b.d);
   const best = opts[0];
   return best ? { kind: best.kind, label: best.label, target: best.target } : null;
@@ -1054,6 +1085,9 @@ export function act(w: World, s: State, p: Player): string | null {
       const n = t.gifts.length;
       return `🎁 ${n === 1 ? "1 Geschenk" : `${n} Geschenke`}: ${t.gifts.join(" ")}! Du hast schon ${p.xmasFound} von ${x.trees.length} Weihnachtsbäumen gefunden.`;
     }
+    case "snow":
+      p.snowballs++;
+      return `❄️ Schneeball geformt (${p.snowballs})`;
     case "catch": {
       s.swarmCaught[a.target] = (s.swarmCaught[a.target] ?? 0) + 1;
       p.fireflies++;
@@ -1307,6 +1341,9 @@ export function setSeason(w: World, s: State, year: number | null) {
   if (year === null) {
     s.xmas = null;
     s.snowmen = [];
+    s.balls = [];
+    // Schneebälle schmelzen
+    for (const q of Object.values(s.players)) q.snowballs = 0;
     return;
   }
   if (s.xmas?.year === year && s.xmas.trees.length) return;
@@ -1367,6 +1404,98 @@ function buildSnowman(w: World, s: State, p: Player): string {
   const mine = s.snowmen.filter((m) => m.owner === p.id);
   if (mine.length > XMAS.snowmen) s.snowmen = s.snowmen.filter((m) => m !== mine[0]);
   return "⛄ Dein Schneemann steht!";
+}
+
+// --- Schneebälle (WL-AK-85) ----------------------------------------------------------
+export const SNOWBALL = {
+  pocket: 10,
+  range: 6,
+  speed: 12,
+  cooldown: 0.5,
+  powder: 3,
+  hat: 1.5,
+  hit: 0.6,
+};
+export const snowAt = (w: World, x: number, y: number) => {
+  const fx = Math.floor(x);
+  const fy = Math.floor(y);
+  if (!inside(w, fx, fy)) return false;
+  const t = w.terrain[idx(w, fx, fy)];
+  return t === T.GRASS || t === T.FOREST;
+};
+
+/** Schneeball werfen: fliegt in Blickrichtung */
+export function throwSnowball(s: State, p: Player): string | null {
+  if (!s.xmas) return null;
+  if (p.snowballs <= 0) return "Du hast keine Schneebälle – nimm Schnee vom Boden.";
+  if (p.sleeping || p.landing > 0) return null;
+  if (p.lastThrow !== undefined && s.total - p.lastThrow < SNOWBALL.cooldown) return null;
+  const d = Math.hypot(p.fx, p.fy) || 1;
+  p.snowballs--;
+  p.lastThrow = s.total;
+  s.balls.push({
+    id: s.nextBall++,
+    x: p.x + (p.fx / d) * 0.4,
+    y: p.y + (p.fy / d) * 0.4,
+    dx: p.fx / d,
+    dy: p.fy / d,
+    dist: 0,
+    owner: p.id,
+  });
+  return null;
+}
+
+/** Hält der Ball an diesem Feld an? (Bäume, Fels, Hütte, Zelte, Feuer …; Wasser nicht) */
+function ballBlocked(w: World, s: State, x: number, y: number): boolean {
+  const fx = Math.floor(x);
+  const fy = Math.floor(y);
+  if (!inside(w, fx, fy)) return true;
+  const t = w.terrain[idx(w, fx, fy)]!;
+  if (t === T.WATER || t === T.LAKE || t === T.SEA || t === T.BRIDGE || t === T.FORD) return false;
+  return !free(w, s, fx, fy) && !s.snowmen.some((m) => m.x === fx && m.y === fy);
+}
+
+function stepBalls(w: World, s: State, dt: number, events: GameEvent[]) {
+  s.splashes = s.splashes.filter((f) => s.total - f.at < 0.8);
+  const done = new Set<number>();
+  for (const b of s.balls) {
+    let left = SNOWBALL.speed * dt;
+    while (left > 0 && !done.has(b.id)) {
+      const step = Math.min(0.25, left);
+      left -= step;
+      b.x += b.dx * step;
+      b.y += b.dy * step;
+      b.dist += step;
+      // Mitspieler getroffen (nie Tiere)
+      const hit = Object.values(s.players).find(
+        (q) =>
+          q.id !== b.owner && q.landing <= 0 && Math.hypot(q.x - b.x, q.y - b.y) < SNOWBALL.hit,
+      );
+      if (hit) {
+        hit.snowyUntil = s.total + SNOWBALL.powder;
+        const thrower = s.players[b.owner];
+        events.push({ player: b.owner, text: "❄️ Treffer!" });
+        events.push({
+          player: hit.id,
+          text: `❄️ ${thrower?.name ?? "Jemand"} hat dich mit einem Schneeball getroffen!`,
+        });
+        done.add(b.id);
+        break;
+      }
+      const sm = s.snowmen.find((m) => m.x === Math.floor(b.x) && m.y === Math.floor(b.y));
+      if (sm) {
+        sm.hatUntil = s.total + SNOWBALL.hat;
+        done.add(b.id);
+        break;
+      }
+      if (ballBlocked(w, s, b.x, b.y) || b.dist >= SNOWBALL.range) {
+        done.add(b.id);
+        break;
+      }
+    }
+    if (done.has(b.id)) s.splashes.push({ x: b.x, y: b.y, at: s.total });
+  }
+  s.balls = s.balls.filter((b) => !done.has(b.id));
 }
 
 export const BURROW_FOUND = "🍵 Du hast die versteckte Hügelhöhle gefunden!";
