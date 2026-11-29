@@ -650,6 +650,36 @@ Bedienung wie bisher.
   ist sie doch einmal vergrößert, springt sie beim nächsten Tippen auf 100 % zurück und bleibt
   dort.
 
+### Statusringe um den Joystick (Feedback `fb_z528p6cb`)
+
+- Auf dem Handy stehen Hunger, Müdigkeit, Fitness und (nachts bzw. wenn nicht voll) Wärme **als
+  Ring um den Joystick** statt als Leisten oben links. Der Ring hat **vier Viertel**: 🍗 Hunger
+  oben rechts (grün), 😴 Müdigkeit unten rechts (blau), 💪 Fitness unten links (gelb), 🔥 Wärme
+  oben links (orange; ohne Wärme bleibt das Viertel leer). Jedes Viertel ist so weit gefüllt, wie
+  der Wert hoch ist (im Uhrzeigersinn), dahinter blass das ganze Viertel.
+- Außen an der Mitte jedes Viertels steht klein sein Emoji. Unter 25 % wird das Viertel **rot und
+  blinkt**.
+- Oben links bleibt auf dem Handy nur die Vorratszeile (und 🎣, wenn man eine Angel hat).
+- Am Computer bleiben die Leisten oben links wie bisher.
+
+### Schneebälle (Feedback `fb_60gqt7vi`)
+
+- Nur in der Weihnachtszeit (wenn Schnee liegt). Steht man auf verschneitem Boden (Wiese oder
+  Waldboden) und gibt es sonst nichts zu tun, ist die Aktion **„❄️ Schnee nehmen“**: +1 Schneeball,
+  höchstens **10** (❄️ mit Zahl in der Anzeige).
+- **Werfen:** Knopf „❄️ Werfen“ (Taste **X**), sobald man Schneebälle hat. Der Ball fliegt in
+  Blickrichtung etwa **6 Felder** weit (in ½ Sekunde, mit kleinem Bogen und Schatten) und
+  zerstiebt am Ende oder an Bäumen, Felsen, Hütte und Ähnlichem in weiße Flocken.
+- **Treffer:**
+  - Trifft er einen **Mitspieler**, sieht man „❄️ Treffer!“; der Getroffene sieht
+    „❄️ <Name> hat dich mit einem Schneeball getroffen!“ und ist 3 Sekunden lang weiß gepudert.
+    Kein Schaden, keine Werte ändern sich.
+  - Trifft er einen **Schneemann**, fliegt dessen Mütze kurz hoch.
+  - **Tiere werden nie getroffen** – der Ball fliegt über sie hinweg.
+- Zwischen zwei Würfen liegt mindestens ½ Sekunde. Nach der Weihnachtszeit schmelzen die
+  Schneebälle in der Tasche (0). Schneebälle in der Tasche werden gespeichert; fliegende nicht.
+  Im Mehrspieler sehen alle die Bälle und Treffer.
+
 ### Bau-Vorschau mit Rahmen (Feedback `fb_g9pa1qzd`)
 
 - Solange die Bau-Leiste offen ist, zeigt das Feld vor der Figur eine **Vorschau mit kräftigem
@@ -710,6 +740,7 @@ wird auch als Gast gespeichert. Kaputte Daten ergeben ein leeres Tierbuch.
 | Wichtelring anstecken / abnehmen (mit Ring)                 | I                     | Button „💍 Ring“                      |
 | Mit dem Hügel-Wichtel reden (an der Höhle)                  | H                     | Button „🍵 Wichtel“                   |
 | Taschenlampe an / aus                                       | L                     | Button „🔦“                           |
+| Schneeball werfen (Weihnachtszeit, mit Schneebällen)        | X                     | Button „❄️ Werfen“                    |
 | Menü                                                        | Esc                   | Button „Menü“                         |
 
 Alle Bedienelemente liegen im sicheren Bereich (MANIFEST-AK-08). Bei Fokusverlust pausiert das
@@ -1050,6 +1081,18 @@ Figur steht.
 - **WL-AK-83** (E2E) Bau-Vorschau (`fb_g9pa1qzd`): Bau-Leiste offen vor einem freien Feld → Vorschau
   „geht“ (grün) sichtbar; vor Wasser → „geht nicht“ (rot); Bau-Leiste zu → keine Vorschau; auch
   mit Schnee (`datum` in der Weihnachtszeit).
+- **WL-AK-84** (E2E Mobile) Statusring (`fb_z528p6cb`): Um den Joystick gibt es einen Ring mit
+  3 gefüllten Vierteln (nachts 4) und ihren Emojis; die Füllung entspricht den Werten (Test-Hook
+  setzt Hunger auf 50 % → Hunger-Viertel halb voll); unter 25 % ist das Viertel rot; die Leisten oben links sind auf dem Handy nicht zu
+  sehen und die Anzeige dort ist höchstens 50 px hoch. (E2E Desktop) Keine Ringe, Leisten wie
+  bisher.
+- **WL-AK-85** (Vitest) Schneebälle (`fb_60gqt7vi`): „Schnee nehmen“ nur in der Weihnachtszeit auf
+  Wiese/Waldboden und nur, wenn es keine andere Aktion gibt; höchstens 10. Werfen kostet einen
+  Ball, frühestens alle ½ Sekunde; der Ball fliegt bis 6 Felder, stoppt an Hindernissen, trifft
+  Mitspieler (Meldungen an beide, gepudert 3 s) und Schneemänner (Mütze fliegt), nie Tiere.
+  Außerhalb der Zeit: Tasche 0, keine Aktion. Tasche übersteht Speichern/Laden; Bälle und Treffer
+  gehen im Schnappschuss an Gäste. (E2E) Mit `datum` in der Weihnachtszeit: „❄️ Schnee nehmen“ →
+  ❄️ 1 → „❄️ Werfen“ → ein Ball fliegt (Test-Hook) und ❄️ ist weg.
 
 ## Nicht-Ziele (MVP)
 
