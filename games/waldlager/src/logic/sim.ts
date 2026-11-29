@@ -790,6 +790,20 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       events.push({ player: p.id, text: parts.join(" ") });
     }
     stepRing(s, p, dt, events);
+    // Duft-Hinweis zur Hügelhöhle (WL-AK-92): nur bis zum Fund, nicht nachts, nicht zu nah
+    if (
+      !p.burrowSeen &&
+      !p.sleeping &&
+      w.burrow &&
+      w.burrow.x >= 0 &&
+      !night &&
+      Math.hypot(w.burrow.x + 0.5 - p.x, w.burrow.y + 0.5 - p.y) > SCENT.minDist &&
+      nextRand(s) < dt / SCENT.every
+    )
+      events.push({
+        player: p.id,
+        text: `🍵 Es riecht nach frischem Kräutertee … irgendwo im ${directionName(w.burrow.x + 0.5 - p.x, w.burrow.y + 0.5 - p.y)}.`,
+      });
     // Steinkreis und Burgruine: Meldung beim ersten Besuch (WL-AK-80)
     const sc = w.stoneCircle;
     if (sc && !p.stonesSeen && Math.hypot(sc.x + 0.5 - p.x, sc.y + 0.5 - p.y) <= LANDMARK_SEE) {
@@ -1682,6 +1696,9 @@ export function landmarkCells(w: World): Set<number> {
   }
   return set;
 }
+
+/** Duft-Hinweis zur Hügelhöhle: im Mittel alle 2 Minuten, ab 15 Feldern (WL-AK-92) */
+export const SCENT = { every: 120, minDist: 15 };
 
 export const BURROW_FOUND = "🍵 Du hast die versteckte Hügelhöhle gefunden!";
 export const RING_GIFT =
