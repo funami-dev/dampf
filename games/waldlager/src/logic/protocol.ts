@@ -151,7 +151,7 @@ export interface Snap {
 }
 
 export type HostMsg =
-  { v: 1; k: "welcome"; seed: number } | Snap | { v: 1; k: "toast"; text: string };
+  { v: 1; k: "welcome"; seed: number } | Snap | { v: 1; k: "toast"; text: string; quiet?: boolean };
 
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const str = (x: unknown, max = 200): x is string => typeof x === "string" && x.length <= max;
@@ -282,7 +282,10 @@ function playerSnap(p: unknown): p is PlayerSnap {
 export function parseHost(d: unknown): HostMsg | null {
   if (!obj(d) || d.v !== VERSION) return null;
   if (d.k === "welcome") return num(d.seed) ? { v: 1, k: "welcome", seed: d.seed } : null;
-  if (d.k === "toast") return str(d.text) ? { v: 1, k: "toast", text: d.text } : null;
+  if (d.k === "toast")
+    return str(d.text)
+      ? { v: 1, k: "toast", text: d.text, ...(d.quiet === true ? { quiet: true } : {}) }
+      : null;
   if (d.k !== "snap") return null;
   if (
     !num(d.total) ||

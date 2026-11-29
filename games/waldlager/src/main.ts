@@ -42,6 +42,7 @@ import {
   movePlayer,
   stepWorld,
   type ActionKind,
+  type GameEvent,
   type BuildKind,
   type Player,
   type State,
@@ -285,8 +286,10 @@ function newWorld(seed = testSeed || Date.now() & 0x7fffffff || 1) {
   checkSeason();
 }
 
-const toast = (t: string | null, s = 2.2) => {
+/** `quiet`: nur zeigen, wenn gerade keine andere Meldung sichtbar ist (Duft, WL-AK-92) */
+const toast = (t: string | null, s = 2.2, quiet = false) => {
   if (!t) return;
+  if (quiet && performance.now() < toastUntil && toastEl.textContent) return;
   toastEl.textContent = t;
   toastUntil = performance.now() + s * 1000;
 };
@@ -1526,7 +1529,7 @@ function guestSocket(code: string) {
           applySnap(state, h, meId, !gotSnap, world);
           if (!state.players[meId]) addPlayer(world, state, meId, profile.name, profile.color);
           gotSnap = true;
-        } else if (h.k === "toast") toast(h.text, 1.5);
+        } else if (h.k === "toast") toast(h.text, 1.5, h.quiet);
       }
     },
     (opened, closeCode) => {
@@ -2542,9 +2545,10 @@ function tick(dt: number) {
   updateHud();
 }
 const now = () => performance.now();
-function onEvent(ev: { player: string; text: string }) {
-  if (ev.player === meId) toast(ev.text, 3);
-  else if (mode === "host") hostSend(ev.player, { v: 1, k: "toast", text: ev.text });
+function onEvent(ev: GameEvent) {
+  if (ev.player === meId) toast(ev.text, 3, ev.quiet);
+  else if (mode === "host")
+    hostSend(ev.player, { v: 1, k: "toast", text: ev.text, ...(ev.quiet ? { quiet: true } : {}) });
 }
 
 function updateHud() {

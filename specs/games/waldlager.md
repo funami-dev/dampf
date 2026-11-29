@@ -407,7 +407,8 @@ Drei Leisten von 0 bis 100 % stehen immer oben im Bild:
 - **Kein Hinweis auf Karte und Kompass:** Man muss die Höhle selbst finden. Nur der **Duft** hilft
   (Feedback `fb_y877rdi6`): Solange man sie noch nicht gefunden hat und mehr als 15 Felder entfernt
   ist, kommt tagsüber im Mittel alle 2 Minuten „🍵 Es riecht nach frischem Kräutertee …
-  irgendwo im Westen.“ (mit der Richtung zur Höhle). Nachts schläft der Wichtel – kein Duft.
+  irgendwo im Westen.“ (mit der Richtung zur Höhle). Nachts schläft der Wichtel – kein Duft. Der Duft ist eine **leise Meldung**: Ist gerade eine andere Meldung zu sehen, wird
+  sie nicht überdeckt – der Duft fällt dann einfach aus.
 - **Gefunden:** Kommt man zum ersten Mal auf 3 Felder heran, erscheint „🍵 Du hast die versteckte
   Hügelhöhle gefunden!“. Immer wenn man auf 3 Felder heran ist, sagt der Wichtel in einer
   Sprechblase **„Guten Tag!“**.
@@ -1123,7 +1124,7 @@ Figur steht.
   und an Gäste. (E2E) Neben eine Palme → „Kokosnuss schütteln“ → 🥥 1.
 - **WL-AK-92** (Vitest) Duft-Hinweis (`fb_y877rdi6`): Weit weg und tagsüber kommt über längere Zeit
   die Meldung mit der richtigen Himmelsrichtung (etwa alle 2 Minuten); nachts, näher als 15 Felder
-  oder nach dem Fund nie.
+  oder nach dem Fund nie. Die Meldung ist leise und überdeckt keine andere sichtbare Meldung.
 - **WL-AK-88** (E2E Mobile) Rad beim Laufen (`fb_56qlky57`): Während der Joystick die Figur bewegt,
   sind die kleinen Knöpfe kleiner und näher am großen Knopf; nach dem Loslassen (1,5 s) wieder
   normal.
