@@ -11,8 +11,14 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.24.1",
+  "version": "1.25.0",
   "changelog": [
+    {
+      "version": "1.25.0",
+      "date": "2026-11-29",
+      "time": "19:29",
+      "items": ["Schüttel die Palmen: Kokosnüsse machen richtig satt 🥥"]
+    },
     {
       "version": "1.24.1",
       "date": "2026-11-29",

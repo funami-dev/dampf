@@ -106,6 +106,9 @@ describe("WL-AK-80: abwechslungsreiche Landschaft", () => {
       [0, -1],
     ].find(([dx, dy]) => free(w, s, t.x + dx!, t.y + dy!))!;
     Object.assign(p, { x: t.x + spot[0]! + 0.5, y: t.y + spot[1]! + 0.5 });
+    // erst die Kokosnuss schütteln (WL-AK-91), dann fällen
+    expect(actionFor(w, s, p)?.kind).toBe("coconut");
+    act(w, s, p);
     expect(actionFor(w, s, p)?.kind).toBe("chop");
     for (let i = 0; i < 4; i++) act(w, s, p);
     expect(s.stumps[k]).toBeDefined();

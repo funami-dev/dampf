@@ -70,6 +70,8 @@ export interface PlayerSnap {
   berries: number;
   /** Vorräte (fehlen bei älteren Gastgebern → 0) */
   apples?: number;
+  /** Kokosnüsse (WL-AK-91; fehlen bei älteren Gastgebern) */
+  coconuts?: number;
   mushrooms?: number;
   cans?: number;
   /** Angeln (WL-AK-54; fehlen bei älteren Gastgebern) */
@@ -246,7 +248,7 @@ function playerSnap(p: unknown): p is PlayerSnap {
     (p.needs.warmth === undefined || num(p.needs.warmth)) &&
     num(p.wood) &&
     num(p.berries) &&
-    (["apples", "mushrooms", "cans", "fish"] as const).every(
+    (["apples", "mushrooms", "cans", "fish", "coconuts"] as const).every(
       (k) => p[k] === undefined || num(p[k]),
     ) &&
     (p.rod === undefined || bool(p.rod)) &&
@@ -451,6 +453,7 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       wood: p.wood,
       berries: p.berries,
       apples: p.apples,
+      coconuts: p.coconuts,
       mushrooms: p.mushrooms,
       cans: p.cans,
       fish: p.fish,
@@ -524,6 +527,7 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
         ...q,
         needs: { ...q.needs, warmth: q.needs.warmth ?? 100 },
         apples: 0,
+        coconuts: 0,
         mushrooms: 0,
         cans: 0,
         fish: 0,
@@ -567,6 +571,7 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       wood: q.wood,
       berries: q.berries,
       apples: q.apples ?? 0,
+      coconuts: q.coconuts ?? 0,
       mushrooms: q.mushrooms ?? 0,
       cans: q.cans ?? 0,
       fish: q.fish ?? 0,

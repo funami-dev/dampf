@@ -56,6 +56,7 @@ export const FOODS = {
   apples: { hunger: 20, icon: "🍎", one: "Apfel" },
   cans: { hunger: 35, icon: "🥫", one: "Dose" },
   fish: { hunger: 30, icon: "🐟", one: "Fisch" },
+  coconuts: { hunger: 25, icon: "🥥", one: "Kokosnuss" },
 } as const;
 export type FoodKind = keyof typeof FOODS;
 export const FOOD_KINDS = Object.keys(FOODS) as FoodKind[];
@@ -93,6 +94,8 @@ export interface Player {
   mushrooms: number;
   cans: number;
   fish: number;
+  /** Kokosnüsse von Palmen (WL-AK-91) */
+  coconuts: number;
   /** Angel gebaut (WL-AK-54); die Axt hat man immer */
   rod: boolean;
   /** Hütte schon gesehen (Meldung nur einmal) */
@@ -551,6 +554,7 @@ export function addPlayer(
     mushrooms: 0,
     cans: 0,
     fish: 0,
+    coconuts: 0,
     rod: false,
     hutSeen: false,
     burrowSeen: false,
@@ -597,6 +601,12 @@ export const hasApples = (w: World, s: State, tree: number) =>
   !!w.trees[tree]?.apple &&
   !isStump(s, tree) &&
   (s.appleEmpty[tree] === undefined || s.appleEmpty[tree]! <= s.total);
+/** Hängen gerade Kokosnüsse an der Palme? (WL-AK-91) */
+export const hasCoconuts = (w: World, s: State, tree: number) =>
+  !!w.trees[tree]?.palm &&
+  !isStump(s, tree) &&
+  (s.appleEmpty[tree] === undefined || s.appleEmpty[tree]! <= s.total);
+export const COCONUTS = { give: 1, regrow: DAY / 2 };
 const isHut = (w: World, x: number, y: number) =>
   (w.hut.x === x && w.hut.y === y) || (w.burrow?.x === x && w.burrow?.y === y);
 
@@ -990,7 +1000,8 @@ export type ActionKind =
   | "fish"
   | "catch"
   | "presents"
-  | "snow";
+  | "snow"
+  | "coconut";
 
 /** Fischstelle hat gerade Fische (sonst ruht sie nach einem Fang) */
 export const fishHere = (s: State, k: number) => !((s.fishRest[k] ?? 0) > s.total);
@@ -1021,6 +1032,9 @@ export function actionFor(
       // Apfelbaum mit Äpfeln: erst schütteln, dann hacken (WL-AK-40)
       if (tree && hasApples(w, s, tree - 1))
         opts.push({ kind: "shake", label: "Äpfel schütteln", target: tree - 1, d });
+      // Palme mit Kokosnüssen: erst schütteln, dann hacken (WL-AK-91)
+      else if (tree && hasCoconuts(w, s, tree - 1))
+        opts.push({ kind: "coconut", label: "🥥 Kokosnuss schütteln", target: tree - 1, d });
       else if (tree && !isStump(s, tree - 1) && !w.trees[tree - 1]!.fallen)
         opts.push({ kind: "chop", label: "Holz hacken", target: tree - 1, d });
     }
@@ -1136,6 +1150,12 @@ export function act(w: World, s: State, p: Player): string | null {
       p.apples += n;
       s.appleEmpty[a.target] = s.total + APPLES.regrow;
       return `+${n} Äpfel`;
+    }
+    case "coconut": {
+      if (p.coconuts >= LIMITS.food) return "Deine Taschen sind voll.";
+      p.coconuts += COCONUTS.give;
+      s.appleEmpty[a.target] = s.total + COCONUTS.regrow;
+      return "🥥 +1 Kokosnuss";
     }
     case "gather": {
       if (p.mushrooms >= LIMITS.food) return "Deine Taschen sind voll.";
@@ -1273,7 +1293,15 @@ export function build(w: World, s: State, p: Player, kind: BuildKind): string {
 
 // --- Truhen und Teilen (WL-AK-56/57) -------------------------------------------------
 export const CHEST = { hut: 40, tent: 10, castle: 20 };
-export const ITEM_KINDS = ["wood", "berries", "apples", "mushrooms", "cans", "fish"] as const;
+export const ITEM_KINDS = [
+  "wood",
+  "berries",
+  "apples",
+  "mushrooms",
+  "cans",
+  "fish",
+  "coconuts",
+] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export type Chest = Partial<Record<ItemKind, number>>;
 export const ITEM_ICON: Record<ItemKind, string> = {
@@ -1283,6 +1311,7 @@ export const ITEM_ICON: Record<ItemKind, string> = {
   mushrooms: FOODS.mushrooms.icon,
   cans: FOODS.cans.icon,
   fish: FOODS.fish.icon,
+  coconuts: FOODS.coconuts.icon,
 };
 const ITEM_ONE: Record<ItemKind, string> = {
   wood: "Holz",
@@ -1291,6 +1320,7 @@ const ITEM_ONE: Record<ItemKind, string> = {
   mushrooms: "einen Pilz",
   cans: "eine Dose",
   fish: "einen Fisch",
+  coconuts: "eine Kokosnuss",
 };
 export const itemLimit = (k: ItemKind) =>
   k === "wood" ? LIMITS.wood : k === "berries" ? LIMITS.berries : LIMITS.food;

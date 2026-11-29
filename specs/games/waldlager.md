@@ -540,6 +540,11 @@ bleiben, wie sie sind.
 - **Palmen:** Auf Sandfeldern nahe am Meer wachsen vereinzelt **Palmen** (etwa jedes 25.
   Strandfeld, nicht direkt am Wasser). Sie sind Bäume wie alle anderen (Holz hacken, wachsen
   nach), sehen aber wie Palmen aus.
+- **Kokosnüsse:** An Palmen hängen Kokosnüsse (man sieht sie in der Krone). „🥥 Kokosnuss
+  schütteln“ gibt **1 Kokosnuss**; nach einem halben Spieltag hängt wieder eine dran. Solange eine
+  dran ist, kommt beim Schütteln zuerst die Kokosnuss, sonst „Holz hacken“. Kokosnüsse sind
+  Essen (**Hunger +25**), stehen in der Essen-Auswahl, kommen in Truhen und lassen sich Mitspielern
+  geben; höchstens 20 in der Tasche, gespeichert wie die anderen Vorräte.
 - **Steinkreis (genau einer):** Auf einer großen Wiese stehen **8 alte Steine im Kreis**
   (Halbmesser 3 Felder, Mitte frei und begehbar), mindestens 30 Felder von Inselmitte, Hütte und
   Höhle entfernt. Die Steine sind nicht begehbar. Nachts leuchten sie leise blau. Beim ersten
@@ -1110,6 +1115,10 @@ Figur steht.
 - **WL-AK-87** (Vitest) Holz (`fb_st7f83c3`): Ein Baum fällt nach 4 Schlägen immer; genau jeder
   dritte gefällte Baum gibt 1 Holz (Folge 0, 0, 1, 0, 0, 1 …), die Meldung nennt, wie viele
   Bäume noch fehlen; der Zähler übersteht Speichern/Laden.
+- **WL-AK-91** (Vitest) Kokosnüsse: Neben einer Palme mit Kokosnuss ist die Aktion „🥥 Kokosnuss
+  schütteln“ (+1, höchstens 20); danach „Holz hacken“, nach einem halben Spieltag wieder eine
+  Kokosnuss. Essen gibt Hunger +25. Kokosnüsse gehen in Truhen, an Mitspieler, in den Spielstand
+  und an Gäste. (E2E) Neben eine Palme → „Kokosnuss schütteln“ → 🥥 1.
 - **WL-AK-88** (E2E Mobile) Rad beim Laufen (`fb_56qlky57`): Während der Joystick die Figur bewegt,
   sind die kleinen Knöpfe kleiner und näher am großen Knopf; nach dem Loslassen (1,5 s) wieder
   normal.
