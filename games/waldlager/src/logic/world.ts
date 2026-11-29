@@ -69,6 +69,8 @@ export interface World {
   fish: { x: number; y: number }[];
   /** versteckte Hügelhöhle mit Wichtel (WL-AK-64) */
   burrow: { x: number; y: number };
+  /** Glühwürmchen-Schwärme im Wald (WL-AK-71) */
+  fireflies: { x: number; y: number }[];
 }
 
 /** Hütte und Apfelbäume (WL-AK-39/40) */
@@ -676,6 +678,27 @@ function placeFish(w: World, rand: Rand) {
   w.fish = spots;
 }
 
+export const FIREFLIES = { min: 30, max: 50, spacing: 6 };
+/** Glühwürmchen-Schwärme auf freien Waldfeldern, mit eigenem Zufall (WL-AK-71) */
+function placeFireflies(w: World, rand: Rand): { x: number; y: number }[] {
+  const area = (w.size / 256) ** 2;
+  const want = Math.max(
+    3,
+    Math.round((FIREFLIES.min + Math.floor(rand() * (FIREFLIES.max - FIREFLIES.min + 1))) * area),
+  );
+  const out: { x: number; y: number }[] = [];
+  for (let k = 0; k < 40_000 && out.length < want; k++) {
+    const x = Math.floor(rand() * w.size);
+    const y = Math.floor(rand() * w.size);
+    const i = idx(w, x, y);
+    if (w.terrain[i] !== T.FOREST || w.treeAt[i]) continue;
+    if ((x === w.hut.x && y === w.hut.y) || (x === w.burrow.x && y === w.burrow.y)) continue;
+    if (out.some((f) => Math.hypot(f.x - x, f.y - y) < FIREFLIES.spacing)) continue;
+    out.push({ x, y });
+  }
+  return out;
+}
+
 /** Genau eine versteckte Hügelhöhle: auf einem Hügel, weit weg von allem, erreichbar (WL-AK-64) */
 function placeBurrow(w: World, rand: Rand): { x: number; y: number } {
   const size = w.size;
@@ -765,6 +788,7 @@ export function generateWorld(seed: number, size = SIZE): World {
     lakes: [],
     fish: [],
     burrow: { x: -1, y: -1 },
+    fireflies: [],
   };
   const coast = valueNoise(rand, size, size / 6);
   const coastFine = valueNoise(rand, size, size / 20);
@@ -894,5 +918,6 @@ export function generateWorld(seed: number, size = SIZE): World {
   placeLakes(w, rng(seed ^ 0x5365656e));
   placeFish(w, rng(seed ^ 0x46697368));
   w.burrow = placeBurrow(w, rng(seed ^ 0x486f626c));
+  w.fireflies = placeFireflies(w, rng(seed ^ 0x476c7568));
   return w;
 }

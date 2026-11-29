@@ -1,6 +1,16 @@
-import { COLORS, addPlayer, free, isColor, createState, type Player, type State } from "./sim.ts";
+import {
+  COLORS,
+  TEA,
+  WISHES,
+  addPlayer,
+  free,
+  isColor,
+  createState,
+  type Player,
+  type State,
+} from "./sim.ts";
 import { SIZE, T, generateWorld, idx, inside, type World } from "./world.ts";
-import { isChest } from "./protocol.ts";
+import { isChest, isWish } from "./protocol.ts";
 import { FIREWORK } from "./fireworks.ts";
 
 /** Speicherstand (WL-AK-10), localStorage-Schlüssel dampf.waldlager.v1 */
@@ -138,6 +148,20 @@ export function load(store: Store): { world: World; state: State; me: string } |
           : num(s.hutRockets)
             ? Math.max(0, Math.min(FIREWORK.hutStart, Math.floor(s.hutRockets)))
             : 0,
+      // Laternen (WL-AK-71): nur gültige auf freien Feldern
+      lanterns: Array.isArray(s.lanterns)
+        ? s.lanterns.filter(
+            (l) =>
+              !!l &&
+              num(l.id) &&
+              Number.isInteger(l.x) &&
+              Number.isInteger(l.y) &&
+              typeof l.owner === "string" &&
+              inside(world, l.x, l.y) &&
+              world.terrain[idx(world, l.x, l.y)] !== T.LAKE,
+          )
+        : [],
+      nextLantern: num(s.nextLantern) ? s.nextLantern : 1,
       players: {},
     };
     const home = { x: Math.floor(me.x), y: Math.floor(me.y) };
@@ -174,6 +198,13 @@ export function load(store: Store): { world: World; state: State; me: string } |
       ringUsed: num(me.ringUsed) ? Math.max(0, Math.min(60, me.ringUsed)) : 0,
       ringOffAt: num(me.ringOffAt) ? me.ringOffAt : me.ringOn === true ? s.total : null,
       ringBlockedUntil: num(me.ringBlockedUntil) ? me.ringBlockedUntil : null,
+      // Wichtel-Aufträge und Tee (WL-AK-70)
+      wish: isWish(me.wish) ? me.wish : null,
+      wishDay: num(me.wishDay) ? me.wishDay : -1,
+      wishLast: WISHES.some((x) => x.kind === me.wishLast) ? me.wishLast : null,
+      wishesDone: num(me.wishesDone) ? Math.max(0, Math.floor(me.wishesDone)) : 0,
+      tea: num(me.tea) ? Math.max(0, Math.min(TEA.max, Math.floor(me.tea))) : 0,
+      fireflies: 0,
       rockets: num(me.rockets) ? Math.max(0, Math.min(FIREWORK.pocket, Math.floor(me.rockets))) : 0,
       landing: 0,
     });

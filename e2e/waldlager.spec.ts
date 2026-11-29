@@ -14,6 +14,9 @@ interface WlState {
     ring: boolean;
     ringOn: boolean;
     alpha: number;
+    tea: number;
+    fireflies: number;
+    wish: { kind: string; n: number } | null;
     name: string;
     color: string;
     x: number;
@@ -58,6 +61,8 @@ interface WlState {
   burrow: { x: number; y: number };
   burrowTalk: boolean;
   hutRockets: number;
+  fireflyDots: number;
+  lanterns: number;
   fireworks: string[];
   fireworkParticles: number;
   herds: { x: number; y: number; sheep: number }[];
@@ -75,13 +80,14 @@ interface Hooks {
   riverSpot(): [number, number, number, number] | null;
   lakeSpot(): [number, number, number, number] | null;
   fishSpot(): [number, number, number, number] | null;
-  give(items: Partial<Record<"wood" | "berries" | "fish" | "rockets", number>>): void;
+  give(items: Partial<Record<string, number>>): void;
   cell(x: number, y: number): { terrain: number; free: boolean; tree: number };
   finishLanding(): void;
   markTrail(x: number, y: number): void;
   fallenTree(): [number, number] | null;
   hutSpot(): [number, number, number, number] | null;
   burrowSpot(): [number, number, number, number] | null;
+  swarmSpot(): [number, number] | null;
   appleSpot(): [number, number, number, number] | null;
 }
 
@@ -571,19 +577,21 @@ test("WL-AK-27: Fallschirm, Flugzeug, Funkgerät", async ({ page }) => {
     58,
   );
   // Ohne Funkgerät kein Funk
-  await expect(page.getByRole("button", { name: /Funk/ })).toBeHidden();
+  await expect(page.getByRole("button", { name: /Karte/ })).toBeHidden();
   // Test-Hilfe: zum Flugzeug
   const [cx, cy] = s1.plane.cells[0]!;
   await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! - 1.5, y! + 0.5), [cx, cy]);
   await expect.poll(async () => (await state(page)).me.radio).toBe(true);
-  await expect(page.getByText("📻 Du hast im Flugzeug ein Funkgerät gefunden!")).toBeVisible();
-  const funk = page.getByRole("button", { name: /Funk/ });
+  await expect(
+    page.getByText("📻 Du hast ein Funkgerät gefunden – jetzt hast du eine Karte der Insel!"),
+  ).toBeVisible();
+  const funk = page.getByRole("button", { name: /Karte/ });
   await expect(funk).toBeVisible();
   const vp = page.viewportSize()!;
   const b = (await funk.boundingBox())!;
   expect(b.x + b.width).toBeLessThanOrEqual(vp.width + 0.5);
   expect(b.y + b.height).toBeLessThanOrEqual(vp.height + 0.5);
-  await press("📻 Funk");
+  await press("🗺️ Karte");
   const me = (await state(page)).me;
   await expect(page.getByRole("list", { name: "Spieler" })).toContainText(
     `Lea · X ${Math.floor(me.x)} · Y ${Math.floor(me.y)}`,
@@ -930,7 +938,7 @@ test("WL-AK-45: Kompass, Hütten-Nadel mit Funkgerät, Hütte auf der Karte", as
   expect(diff).toBeLessThan(3);
 
   // Funk-Karte
-  await press(/Funk/);
+  await press(/Karte/);
   await expect(page.getByLabel("Inselkarte")).toBeVisible();
   await press("Zurück");
   await expectNoErrors(errors);
@@ -1161,5 +1169,82 @@ test("WL-AK-69: Wichtelring vom Hügel-Wichtel", async ({ page }) => {
   await tap("💍 Ring");
   await expect.poll(async () => (await state(page)).me.ringOn).toBe(false);
   await expect.poll(async () => (await state(page)).me.alpha).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+async function startGame(page: Page) {
+  await page.addInitScript(
+    ([key, seen]) => localStorage.setItem(key as string, JSON.stringify({ v: 1, seen })),
+    [BOOK_KEY, SPECIES.map((s) => s.id)] as const,
+  );
+  const errors = trackErrors(page);
+  await open(page);
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  await tap("Los geht's");
+  await landed(page);
+  const resume = async () => {
+    if ((await state(page)).screen === "paused") await tap("Weiterspielen");
+  };
+  return { errors, tap, resume };
+}
+
+test("WL-AK-72: Wunsch des Hügel-Wichtels erfüllen und Tee trinken", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  const spot = (await hooks(page, (h) => h.burrowSpot()))!;
+  await page.evaluate(
+    ([tx, ty, sx, sy]) =>
+      (window.__dampf as Hooks).teleport(sx! + 0.5, sy! + 0.5, tx! - sx!, ty! - sy!),
+    spot,
+  );
+  await resume();
+  await tap("🍵 Wichtel");
+  await expect(page.getByText(/Ich hätte so gern/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Schenken" })).toBeDisabled();
+  await hooks(page, (h) =>
+    h.give({ mushrooms: 5, berries: 5, apples: 5, fish: 5, wood: 5, cans: 5 }),
+  );
+  await expect(page.getByRole("button", { name: "Schenken" })).toBeEnabled();
+  await page.getByRole("button", { name: "Schenken" }).click();
+  await expect(page.getByText(/Komm morgen wieder/)).toBeVisible();
+  await page.getByRole("button", { name: "Tschüss" }).click();
+  await expect(page.locator('[data-h="tea"]')).toHaveText("🍵 2");
+  await resume();
+  await tap("Essen");
+  await page.getByRole("button", { name: /^Tee trinken/ }).click();
+  await expect(page.locator('[data-h="tea"]')).toHaveText("🍵 1");
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-73: Glühwürmchen fangen und Laterne bauen", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  await hooks(page, (h) => h.setTime(600 * 2 + 450));
+  const [x, y] = (await hooks(page, (h) => h.swarmSpot()))!;
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5), [x, y]);
+  await resume();
+  await expect(page.getByRole("button", { name: "Aktion" })).toHaveText(/Glühwürmchen fangen/);
+  await tap("Aktion");
+  await expect(page.locator('[data-h="fireflies"]')).toHaveText("✨ 1");
+  expect((await state(page)).fireflyDots).toBeGreaterThan(0);
+  // Laterne bauen: 5 Glühwürmchen und Holz, freies Feld vor der Figur
+  const [sx, sy, fx, fy] = (await hooks(page, (h) => h.buildSpot()))!;
+  await page.evaluate(
+    ([sx, sy, fx, fy]) => {
+      const h = window.__dampf as Hooks;
+      h.teleport(sx! + 0.5, sy! + 0.5, fx, fy);
+      h.give({ fireflies: 5, wood: 2 });
+    },
+    [sx, sy, fx, fy],
+  );
+  await resume();
+  await tap("Bauen");
+  await tap(/Laterne/);
+  await expect.poll(async () => (await state(page)).lanterns).toBe(1);
+  await expect(page.locator('[data-h="fireflies"]')).toBeHidden();
   expect(errors).toEqual([]);
 });

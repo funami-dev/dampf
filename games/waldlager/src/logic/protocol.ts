@@ -4,8 +4,11 @@ import {
   ANIMALS,
   FOOD_KINDS,
   ITEM_KINDS,
+  WISHES,
   isColor,
   type Animal,
+  type Lantern,
+  type Wish,
   type Chest,
   type ItemKind,
   type Fire,
@@ -31,12 +34,14 @@ export type GuestMsg =
     }
   | { v: 1; k: "act" }
   | { v: 1; k: "eat"; food?: FoodKind }
-  | { v: 1; k: "build"; kind: "tent" | "fire" | "bridge" | "rod" }
+  | { v: 1; k: "build"; kind: "tent" | "fire" | "bridge" | "rod" | "lantern" }
   | { v: 1; k: "chest"; kind: ItemKind; dir: "put" | "take" }
   | { v: 1; k: "give"; food: FoodKind }
   | { v: 1; k: "rocket"; dir: "put" | "take"; n: 1 | 5 }
   | { v: 1; k: "launch" }
-  | { v: 1; k: "ring" };
+  | { v: 1; k: "ring" }
+  | { v: 1; k: "wish" }
+  | { v: 1; k: "tea" };
 
 export interface PlayerSnap {
   id: string;
@@ -67,6 +72,12 @@ export interface PlayerSnap {
   ringOn?: boolean;
   ringUsed?: number;
   ringBlockedUntil?: number | null;
+  /** Wichtel-Aufträge, Tee, Glühwürmchen (WL-AK-70/71; fehlen bei älteren Gastgebern) */
+  wish?: Wish | null;
+  wishDay?: number;
+  wishesDone?: number;
+  tea?: number;
+  fireflies?: number;
   radio: boolean;
   landing: number;
 }
@@ -102,6 +113,9 @@ export interface Snap {
   /** Feuerwerk (WL-AK-65/66; fehlen bei älteren Gastgebern) */
   hutRockets?: number;
   fireworks?: Firework[];
+  /** Glühwürmchen und Laternen (WL-AK-71) */
+  swarmCaught?: [number, number][];
+  lanterns?: Lantern[];
 }
 
 export type HostMsg =
@@ -141,7 +155,11 @@ export function parseGuest(d: unknown): GuestMsg | null {
         ? { v: 1, k: "eat", food: d.food as FoodKind }
         : null;
     case "build":
-      return d.kind === "tent" || d.kind === "fire" || d.kind === "bridge" || d.kind === "rod"
+      return d.kind === "tent" ||
+        d.kind === "fire" ||
+        d.kind === "bridge" ||
+        d.kind === "rod" ||
+        d.kind === "lantern"
         ? { v: 1, k: "build", kind: d.kind }
         : null;
     case "chest":
@@ -157,6 +175,10 @@ export function parseGuest(d: unknown): GuestMsg | null {
       return { v: 1, k: "launch" };
     case "ring":
       return { v: 1, k: "ring" };
+    case "wish":
+      return { v: 1, k: "wish" };
+    case "tea":
+      return { v: 1, k: "tea" };
     case "give":
       return (FOOD_KINDS as unknown[]).includes(d.food)
         ? { v: 1, k: "give", food: d.food as FoodKind }
@@ -195,6 +217,10 @@ function playerSnap(p: unknown): p is PlayerSnap {
     (p.ringOn === undefined || bool(p.ringOn)) &&
     (p.ringUsed === undefined || num(p.ringUsed)) &&
     (p.ringBlockedUntil === undefined || p.ringBlockedUntil === null || num(p.ringBlockedUntil)) &&
+    (p.wish === undefined || p.wish === null || isWish(p.wish)) &&
+    (["wishDay", "wishesDone", "tea", "fireflies"] as const).every(
+      (k) => p[k] === undefined || num(p[k]),
+    ) &&
     bool(p.radio) &&
     num(p.landing)
   );
@@ -228,6 +254,14 @@ export function parseHost(d: unknown): HostMsg | null {
       (!Array.isArray(d.fishRest) ||
         !d.fishRest.every((t) => Array.isArray(t) && t.length === 2 && t.every(num)))) ||
     (d.hutRockets !== undefined && !num(d.hutRockets)) ||
+    (d.swarmCaught !== undefined &&
+      (!Array.isArray(d.swarmCaught) ||
+        !d.swarmCaught.every((t) => Array.isArray(t) && t.length === 2 && t.every(num)))) ||
+    (d.lanterns !== undefined &&
+      (!Array.isArray(d.lanterns) ||
+        !d.lanterns.every(
+          (l) => obj(l) && num(l.id) && num(l.x) && num(l.y) && str(l.owner, 20),
+        ))) ||
     (d.fireworks !== undefined &&
       (!Array.isArray(d.fireworks) ||
         d.fireworks.length > FIREWORK.max ||
@@ -298,6 +332,8 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
         return until > s.total && !!f && near(f.x, f.y);
       }),
     hutRockets: s.hutRockets,
+    swarmCaught: Object.entries(s.swarmCaught).map(([k, n]): [number, number] => [Number(k), n]),
+    lanterns: s.lanterns.map((l) => ({ ...l })),
     // Feuerwerk sieht man von weit her: alle schicken
     fireworks: s.fireworks.map((f) => ({ ...f })),
     animals: s.animals
@@ -327,6 +363,11 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       ringOn: p.ringOn,
       ringUsed: +p.ringUsed.toFixed(1),
       ringBlockedUntil: p.ringBlockedUntil,
+      wish: p.wish,
+      wishDay: p.wishDay,
+      wishesDone: p.wishesDone,
+      tea: p.tea,
+      fireflies: p.fireflies,
       radio: p.radio,
       landing: +p.landing.toFixed(2),
     })),
@@ -349,6 +390,8 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean) {
   s.fishRest = Object.fromEntries(snap.fishRest ?? []);
   if (snap.hutRockets !== undefined) s.hutRockets = Math.max(0, Math.floor(snap.hutRockets));
   s.fireworks = snap.fireworks ?? [];
+  s.swarmCaught = Object.fromEntries(snap.swarmCaught ?? []);
+  if (snap.lanterns) s.lanterns = snap.lanterns;
   s.animals = snap.animals.map(([k, x, y], i): Animal => {
     const prev = s.animals[i];
     return prev && prev.kind === ANIMALS[k]
@@ -376,6 +419,12 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean) {
         ringUsed: 0,
         ringOffAt: null,
         ringBlockedUntil: null,
+        wish: null,
+        wishDay: -1,
+        wishLast: null,
+        wishesDone: 0,
+        tea: 0,
+        fireflies: 0,
         exhausted: false,
         running: false,
         chop: null,
@@ -399,6 +448,11 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean) {
       ringOn: q.ringOn === true,
       ringUsed: q.ringUsed ?? 0,
       ringBlockedUntil: q.ringBlockedUntil ?? null,
+      wish: q.wish ?? null,
+      wishDay: q.wishDay ?? -1,
+      wishesDone: q.wishesDone ?? 0,
+      tea: q.tea ?? 0,
+      fireflies: q.fireflies ?? 0,
       radio: q.radio,
       landing: q.landing,
       sleeping: local ? p.sleeping && q.sleeping : q.sleeping,
@@ -416,4 +470,9 @@ export function isChest(c: unknown): c is Chest {
       ([k, v]) => (ITEM_KINDS as readonly string[]).includes(k) && num(v) && v >= 0,
     )
   );
+}
+
+/** Wunsch des Wichtels: bekannte Sorte und Zahl */
+export function isWish(x: unknown): x is Wish {
+  return obj(x) && WISHES.some((w) => w.kind === x.kind) && num(x.n) && x.n > 0 && x.n <= 20;
 }

@@ -101,6 +101,14 @@ export interface Player {
   dizzyAt?: number;
   /** Feuerwerksraketen in der Tasche (WL-AK-65) */
   rockets: number;
+  /** Wichtel-Aufträge (WL-AK-70): aktueller Wunsch, Spieltag des letzten Geschenks, Zahl, Tee */
+  wish: Wish | null;
+  wishDay: number;
+  wishLast: WishKind | null;
+  wishesDone: number;
+  tea: number;
+  /** gefangene Glühwürmchen (WL-AK-71, nicht gespeichert) */
+  fireflies: number;
   /** Spielzeit der letzten eigenen Rakete (nicht gespeichert) */
   lastRocket?: number;
   tent: { x: number; y: number } | null;
@@ -174,6 +182,18 @@ export interface State {
   /** Feuerwerke am Himmel (nicht gespeichert) */
   fireworks: Firework[];
   nextFirework: number;
+  /** gefangene Glühwürmchen je Schwarm in dieser Nacht (WL-AK-71, nicht gespeichert) */
+  swarmCaught: Record<number, number>;
+  /** Laternen (WL-AK-71) */
+  lanterns: Lantern[];
+  nextLantern: number;
+}
+
+export interface Lantern {
+  id: number;
+  x: number;
+  y: number;
+  owner: string;
 }
 
 export interface Input {
@@ -296,6 +316,9 @@ export function createState(w: World): State {
     hutRockets: FIREWORK.hutStart,
     fireworks: [],
     nextFirework: 1,
+    swarmCaught: {},
+    lanterns: [],
+    nextLantern: 1,
   };
   const awayFromStart = (x: number, y: number) => Math.hypot(x - w.start.x, y - w.start.y) >= 6;
   const scale = Math.max(1, Math.min(4, Math.round(w.size / 128)));
@@ -461,6 +484,12 @@ export function addPlayer(
     ringOffAt: null,
     ringBlockedUntil: null,
     rockets: 0,
+    wish: null,
+    wishDay: -1,
+    wishLast: null,
+    wishesDone: 0,
+    tea: 0,
+    fireflies: 0,
     tent: null,
     sleeping: false,
     exhausted: false,
@@ -509,6 +538,7 @@ export function free(w: World, s: State, x: number, y: number): boolean {
   const i = idx(w, x, y);
   if (!terrainWalkable(w.terrain[i]!) && !(w.terrain[i] === T.WATER && s.bridges[i])) return false;
   if (isHut(w, x, y)) return false;
+  if (s.lanterns?.some((l) => l.x === x && l.y === y)) return false;
   const tree = w.treeAt[i]!;
   // umgeknickte Bäume der Absturz-Schneise sind begehbar (WL-AK-46)
   if (tree && !isStump(s, tree - 1) && !w.trees[tree - 1]!.fallen) return false;
@@ -591,7 +621,16 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
   const night = isNight(s.total);
   const allAsleep = players.length > 0 && players.every((p) => p.sleeping);
   s.total += dt * (allAsleep && night ? 4 : 1);
-  if (Math.floor(s.total / DAY) !== s.day) newDay(w, s);
+  if (Math.floor(s.total / DAY) !== s.day) {
+    newDay(w, s);
+    // Morgen: Schwärme wieder voll, gefangene Glühwürmchen fliegen davon (WL-AK-71)
+    s.swarmCaught = {};
+    for (const p of players)
+      if (p.fireflies > 0) {
+        p.fireflies = 0;
+        events.push({ player: p.id, text: FIREFLIES_GONE });
+      }
+  }
   s.fireworks = s.fireworks.filter((f) => s.total - f.at < FIREWORK.rise + FIREWORK.burst);
   for (const [k, at] of Object.entries(s.stumps)) if (at <= s.total) delete s.stumps[Number(k)];
   for (const [k, at] of Object.entries(s.refill))
@@ -652,7 +691,10 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
     stepRing(s, p, dt, events);
     if (!p.radio && nearPlane(w, p)) {
       p.radio = true;
-      events.push({ player: p.id, text: "📻 Du hast im Flugzeug ein Funkgerät gefunden!" });
+      events.push({
+        player: p.id,
+        text: "📻 Du hast ein Funkgerät gefunden – jetzt hast du eine Karte der Insel!",
+      });
     }
     const wasCold = p.needs.warmth < FREEZE;
     p.needs = stepNeeds(p.needs, dt, {
@@ -802,7 +844,8 @@ export type ActionKind =
   | "shake"
   | "gather"
   | "hutsleep"
-  | "fish";
+  | "fish"
+  | "catch";
 
 /** Fischstelle hat gerade Fische (sonst ruht sie nach einem Fang) */
 export const fishHere = (s: State, k: number) => !((s.fishRest[k] ?? 0) > s.total);
@@ -875,6 +918,13 @@ export function actionFor(
     const d = Math.hypot(p.tent.x + 0.5 - p.x, p.tent.y + 0.5 - p.y);
     if (d <= REACH + 0.3) opts.push({ kind: "sleep", label: "Schlafen", target: -1, d });
   }
+  // Glühwürmchen (WL-AK-71): nur in Dämmerung und Nacht, Schwarm mit Glühwürmchen
+  if (fireflyTime(s.total) && p.fireflies < SWARM.pocket)
+    (w.fireflies ?? []).forEach((f, k) => {
+      const d = Math.hypot(f.x + 0.5 - p.x, f.y + 0.5 - p.y);
+      if (d <= SWARM.reach && swarmLeft(s, k) > 0)
+        opts.push({ kind: "catch", label: "Glühwürmchen fangen", target: k, d: d - 0.5 });
+    });
   opts.sort((a, b) => a.d - b.d);
   const best = opts[0];
   return best ? { kind: best.kind, label: best.label, target: best.target } : null;
@@ -950,6 +1000,11 @@ export function act(w: World, s: State, p: Player): string | null {
       s.fishRest[a.target] = s.total + FISHING.rest;
       return "+1 Fisch 🐟";
     }
+    case "catch": {
+      s.swarmCaught[a.target] = (s.swarmCaught[a.target] ?? 0) + 1;
+      p.fireflies++;
+      return `✨ Glühwürmchen gefangen (${p.fireflies})`;
+    }
     case "stoke": {
       const f = s.fires.find((x) => x.id === a.target)!;
       p.wood--;
@@ -1008,9 +1063,10 @@ export function canBridgeAt(w: World, s: State, x: number, y: number): boolean {
   return w.terrain[i] === T.WATER && !s.bridges[i];
 }
 
-export type BuildKind = "tent" | "fire" | "bridge" | "rod";
+export type BuildKind = "tent" | "fire" | "bridge" | "rod" | "lantern";
 
 export function build(w: World, s: State, p: Player, kind: BuildKind): string {
+  if (kind === "lantern") return buildLantern(w, s, p);
   const cost = COSTS[kind];
   if (kind === "rod" && p.rod) return "Du hast schon eine Angel.";
   if (p.wood < cost) return `Dafür brauchst du ${cost} Holz.`;
@@ -1085,6 +1141,105 @@ export function chestNear(
     cap: CHEST.tent,
     label: owner.id === p.id ? "Truhe in deinem Zelt" : `Truhe in ${owner.name}s Zelt`,
   };
+}
+
+// --- Wichtel-Aufträge und Tee (WL-AK-70) ---------------------------------------------
+export type WishKind = "mushrooms" | "berries" | "apples" | "fish" | "wood" | "cans";
+export interface Wish {
+  kind: WishKind;
+  n: number;
+}
+export const WISHES: readonly Wish[] = [
+  { kind: "mushrooms", n: 3 },
+  { kind: "berries", n: 5 },
+  { kind: "apples", n: 2 },
+  { kind: "fish", n: 1 },
+  { kind: "wood", n: 4 },
+  { kind: "cans", n: 1 },
+];
+export const WISH_TEXT: Record<WishKind, (n: number) => string> = {
+  mushrooms: (n) => `${n} 🍄 Pilze für meine Suppe`,
+  berries: (n) => `${n} 🫐 Beeren für meinen Kuchen`,
+  apples: (n) => `${n} 🍎 Äpfel für mein Apfelmus`,
+  fish: () => "1 🐟 Fisch zum Abendessen",
+  wood: (n) => `${n} 🪵 Holz für meinen Ofen`,
+  cans: () => "1 🥫 Dose – ich bin so neugierig, was drin ist",
+};
+export const TEA = { max: 3, warmth: 40, rest: 15, hunger: 5 };
+export const WISH_THANKS = "Danke! Komm morgen wieder, dann habe ich einen neuen Wunsch.";
+
+export const atBurrow = (w: World, p: { x: number; y: number }) =>
+  !!w.burrow &&
+  w.burrow.x >= 0 &&
+  Math.hypot(w.burrow.x + 0.5 - p.x, w.burrow.y + 0.5 - p.y) <= BURROW.see;
+
+/** Aktueller Wunsch; null, wenn heute schon geschenkt wurde. Neuer Wunsch ≠ letzter */
+export function wishFor(s: State, p: Player): Wish | null {
+  if (p.wishDay === s.day) return null;
+  if (!p.wish) {
+    const pool = WISHES.filter((x) => x.kind !== p.wishLast);
+    p.wish = { ...pool[Math.floor(nextRand(s) * pool.length)]! };
+  }
+  return p.wish;
+}
+
+/** Wunsch erfüllen: Sachen abgeben, Tee bekommen */
+export function giveWish(w: World, s: State, p: Player): string {
+  if (!atBurrow(w, p)) return "Der Wichtel wohnt in der Hügelhöhle.";
+  const wish = wishFor(s, p);
+  if (!wish) return WISH_THANKS;
+  if (p[wish.kind] < wish.n)
+    return `Dafür brauchst du ${WISH_TEXT[wish.kind](wish.n).split(" für")[0]}.`;
+  p[wish.kind] -= wish.n;
+  const gift = p.wishesDone === 0 ? 2 : 1;
+  const got = Math.min(gift, TEA.max - p.tea);
+  p.tea += got;
+  p.wishesDone++;
+  p.wishDay = s.day;
+  p.wishLast = wish.kind;
+  p.wish = null;
+  return got > 0
+    ? `🍵 Der Wichtel freut sich und schenkt dir ${got === 1 ? "einen Tee" : `${got} Tee`}!`
+    : "🍵 Der Wichtel freut sich! (Mehr Tee passt nicht in deine Tasche.)";
+}
+
+/** Tee trinken: wärmt, macht munter, ein bisschen satt */
+export function drinkTea(p: Player): string {
+  if (p.tea <= 0) return "Du hast keinen Tee dabei.";
+  p.tea--;
+  p.needs = {
+    ...p.needs,
+    warmth: Math.min(100, p.needs.warmth + TEA.warmth),
+    rest: Math.min(100, p.needs.rest + TEA.rest),
+    hunger: Math.min(100, p.needs.hunger + TEA.hunger),
+  };
+  return "🍵 Mmh, warmer Tee!";
+}
+
+// --- Glühwürmchen und Laternen (WL-AK-71) ---------------------------------------------
+export const SWARM = { size: 6, pocket: 10, reach: 1.6 };
+export const LANTERN = { wood: 1, fireflies: 5, max: 5, light: 3 };
+export const FIREFLIES_GONE = "Die Glühwürmchen fliegen davon – heute Nacht kommen neue.";
+export const fireflyTime = (total: number) => {
+  const ph = phaseOf(total);
+  return ph === "daemmerung" || ph === "nacht";
+};
+export const swarmLeft = (s: State, k: number) => Math.max(0, SWARM.size - (s.swarmCaught[k] ?? 0));
+
+function buildLantern(w: World, s: State, p: Player): string {
+  if (p.wood < LANTERN.wood || p.fireflies < LANTERN.fireflies)
+    return `Für eine Laterne brauchst du ${LANTERN.wood} Holz und ${LANTERN.fireflies} Glühwürmchen.`;
+  const { x, y } = buildSpot(p);
+  if (!canBuildAt(w, s, x, y)) return "Hier ist kein Platz – such ein freies, ebenes Feld.";
+  p.wood -= LANTERN.wood;
+  p.fireflies -= LANTERN.fireflies;
+  s.lanterns.push({ id: s.nextLantern++, x, y, owner: p.id });
+  const mine = s.lanterns.filter((l) => l.owner === p.id);
+  if (mine.length > LANTERN.max) {
+    const old = mine[0]!;
+    s.lanterns = s.lanterns.filter((l) => l !== old);
+  }
+  return "🏮 Deine Laterne leuchtet!";
 }
 
 export const BURROW_FOUND = "🍵 Du hast die versteckte Hügelhöhle gefunden!";

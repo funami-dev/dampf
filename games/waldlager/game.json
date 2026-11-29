@@ -10,8 +10,18 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "changelog": [
+    {
+      "version": "1.19.0",
+      "date": "2026-11-29",
+      "time": "08:45",
+      "items": [
+        "Der Hügel-Wichtel hat jeden Tag einen Wunsch – erfüll ihn und du bekommst warmen Tee 🍵",
+        "Nachts tanzen Glühwürmchen im Wald: Fang sie und bau dir leuchtende Laternen 🏮",
+        "Der Knopf „Funk“ heißt jetzt „Karte“ 🗺️"
+      ]
+    },
     {
       "version": "1.18.0",
       "date": "2026-11-28",

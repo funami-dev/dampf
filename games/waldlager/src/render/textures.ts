@@ -629,6 +629,22 @@ function addHutAndMushroom(tex: Phaser.Textures.TextureManager) {
   bg.fillRect(33, 19, 1, 2);
   tex.addCanvas("burrow", bc);
 
+  // Laterne mit Glühwürmchen (WL-AK-71)
+  const [lc, lg] = canvas(10, 22);
+  lg.fillStyle = "#5b3a1e";
+  lg.fillRect(4, 8, 2, 14);
+  lg.fillRect(2, 21, 6, 1);
+  lg.fillStyle = "#3b2414";
+  lg.fillRect(1, 0, 8, 2);
+  lg.fillRect(1, 8, 8, 1);
+  lg.fillStyle = "rgba(200,230,255,0.55)";
+  lg.fillRect(2, 2, 6, 6);
+  lg.fillStyle = "#d8f25c";
+  lg.fillRect(3, 3, 1, 1);
+  lg.fillRect(6, 4, 1, 1);
+  lg.fillRect(4, 6, 1, 1);
+  tex.addCanvas("lantern", lc);
+
   const [m, mg] = canvas(10, 9);
   mg.fillStyle = "#f2e8d5";
   mg.fillRect(4, 4, 2, 4);
