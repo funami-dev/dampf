@@ -105,6 +105,8 @@ interface Hooks {
   swarmSpot(): [number, number] | null;
   xmasSpot(): [number, number, number, number] | null;
   snowSpot(): [number, number] | null;
+  castleSpot(): [number, number] | null;
+  stoneSpot(): [number, number] | null;
   appleSpot(): [number, number, number, number] | null;
 }
 
@@ -1101,23 +1103,37 @@ test("WL-AK-63/64: Schafherde entdecken und Hügelhöhle finden", async ({ page 
   expect(s0.herds).toHaveLength(2);
   for (const h of s0.herds) expect(h.sheep).toBeGreaterThanOrEqual(7);
   expect(s0.burrowTalk).toBe(false);
-  // neben eine Herde stellen → Schaf entdeckt
+  // der Herde schrittweise nähern, bis ein Schaf entdeckt ist (Schafe stehen bis 3 Felder
+  // von der Herdenmitte, tagsüber sieht man 5 Felder weit)
   const herd = s0.herds[0]!;
-  await page.evaluate(
-    ([hx, hy]) => {
-      const h = window.__dampf as Hooks;
-      for (let r = 2; r <= 5; r++)
-        for (let dx = -r; dx <= r; dx++)
-          for (let dy = -r; dy <= r; dy++) {
+  let found = false;
+  for (let r = 1; r <= 6 && !found; r++) {
+    const moved = await page.evaluate(
+      ([hx, hy, r]) => {
+        const h = window.__dampf as Hooks;
+        for (let dx = -r!; dx <= r!; dx++)
+          for (let dy = -r!; dy <= r!; dy++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
             const x = Math.floor(hx! + dx);
             const y = Math.floor(hy! + dy);
-            if (h.cell(x, y).free) return h.teleport(x + 0.5, y + 0.5);
+            if (h.cell(x, y).free) {
+              h.teleport(x + 0.5, y + 0.5);
+              return true;
+            }
           }
-    },
-    [herd.x, herd.y],
-  );
+        return false;
+      },
+      [herd.x, herd.y, r],
+    );
+    if (!moved) continue;
+    found = await expect
+      .poll(async () => (await state(page)).book.includes("schaf"), { timeout: 1500 })
+      .toBe(true)
+      .then(() => true)
+      .catch(() => false);
+  }
+  expect(found).toBe(true);
   await expect(page.getByText("Neu entdeckt: Hausschaf!")).toBeVisible();
-  await expect.poll(async () => (await state(page)).book).toContain("schaf");
   // Hügelhöhle: Meldung und Sprechblase
   const spot = (await hooks(page, (h) => h.burrowSpot()))!;
   expect(spot).not.toBeNull();
@@ -1614,5 +1630,23 @@ test("WL-AK-89: Handy – Vorräte im 🎒 Beutel", async ({ page }) => {
   await expect(bag).toHaveAttribute("aria-expanded", "true");
   await tap("🎒 Vorräte");
   await expect(wood).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-80: Burgruine mit Schatztruhe und Steinkreis", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  const c = (await hooks(page, (h) => h.castleSpot()))!;
+  expect(c).not.toBeNull();
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5), c);
+  await expect(page.getByText(/Eine alte Burgruine!/)).toBeVisible();
+  await resume();
+  await tap("📦 Truhe");
+  await expect(page.getByRole("heading", { name: /Schatztruhe in der Burgruine/ })).toBeVisible();
+  await expect(page.getByText("🚀 Feuerwerk (5)")).toBeVisible();
+  await tap("Fertig");
+  const sc = (await hooks(page, (h) => h.stoneSpot()))!;
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5), sc);
+  await expect(page.getByText(/uralter Steinkreis/)).toBeVisible();
   expect(errors).toEqual([]);
 });
