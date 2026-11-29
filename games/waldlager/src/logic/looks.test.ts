@@ -7,8 +7,10 @@ describe("WL-AK-51: vielfältigere Bäume und höhere Berge", () => {
     const w = generateWorld(12);
     const kinds = new Map<string, number>();
     w.trees.forEach((_, k) => kinds.set(treeKind(w, k), (kinds.get(treeKind(w, k)) ?? 0) + 1));
-    expect(kinds.size).toBe(4);
-    for (const n of kinds.values()) expect(n).toBeGreaterThan(w.trees.length * 0.03);
+    // vier Arten im Land, dazu Palmen am Strand (WL-AK-80)
+    expect(kinds.size).toBe(5);
+    for (const [k, n] of kinds) if (k !== "palme") expect(n).toBeGreaterThan(w.trees.length * 0.03);
+    expect(kinds.get("palme")).toBeGreaterThan(0);
     expect(w.trees.map((_, k) => treeKind(w, k))).toEqual(
       generateWorld(12).trees.map((_, k) => treeKind(w, k)),
     );

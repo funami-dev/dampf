@@ -114,6 +114,9 @@ export interface Player {
   kitSeen: boolean;
   /** Handlaterne leuchtet bis (Spielzeit) oder null (WL-AK-86) */
   handLanternUntil: number | null;
+  /** Steinkreis und Burgruine schon besucht (WL-AK-80) */
+  stonesSeen: boolean;
+  castleSeen: boolean;
   /** Wichtel-Aufträge (WL-AK-70): aktueller Wunsch, Spieltag des letzten Geschenks, Zahl, Tee */
   wish: Wish | null;
   wishDay: number;
@@ -201,6 +204,9 @@ export interface State {
   herds: { x: number; y: number }[];
   /** Raketen in der Feuerwerkskiste der Hütte (WL-AK-65) */
   hutRockets: number;
+  /** Schatztruhe in der Burgruine (WL-AK-80): Sachen und Raketen */
+  castleChest: Chest;
+  castleRockets: number;
   /** Feuerwerke am Himmel (nicht gespeichert) */
   fireworks: Firework[];
   nextFirework: number;
@@ -373,6 +379,8 @@ export function createState(w: World): State {
     fishRest: {},
     herds: [],
     hutRockets: FIREWORK.hutStart,
+    castleChest: { cans: CASTLE_START.cans },
+    castleRockets: CASTLE_START.rockets,
     fireworks: [],
     nextFirework: 1,
     swarmCaught: {},
@@ -553,6 +561,8 @@ export function addPlayer(
     flashOn: false,
     kitSeen: false,
     handLanternUntil: null,
+    stonesSeen: false,
+    castleSeen: false,
     wish: null,
     wishDay: -1,
     wishLast: null,
@@ -612,6 +622,7 @@ export function free(w: World, s: State, x: number, y: number): boolean {
   if (!terrainWalkable(w.terrain[i]!) && !(w.terrain[i] === T.WATER && s.bridges[i])) return false;
   if (isHut(w, x, y)) return false;
   if (s.lanterns?.some((l) => l.x === x && l.y === y)) return false;
+  if (landmarkCells(w).has(i)) return false;
   if (s.snowmen?.some((m) => m.x === x && m.y === y)) return false;
   if (s.xmas?.trees.some((t) => t.x === x && t.y === y)) return false;
   const tree = w.treeAt[i]!;
@@ -765,6 +776,21 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       events.push({ player: p.id, text: parts.join(" ") });
     }
     stepRing(s, p, dt, events);
+    // Steinkreis und Burgruine: Meldung beim ersten Besuch (WL-AK-80)
+    const sc = w.stoneCircle;
+    if (sc && !p.stonesSeen && Math.hypot(sc.x + 0.5 - p.x, sc.y + 0.5 - p.y) <= LANDMARK_SEE) {
+      p.stonesSeen = true;
+      events.push({ player: p.id, text: STONES_FOUND });
+    }
+    const ca = w.castle;
+    if (
+      ca &&
+      !p.castleSeen &&
+      Math.hypot(ca.chest.x + 0.5 - p.x, ca.chest.y + 0.5 - p.y) <= LANDMARK_SEE
+    ) {
+      p.castleSeen = true;
+      events.push({ player: p.id, text: CASTLE_FOUND });
+    }
     if (!p.radio && nearPlane(w, p)) {
       p.radio = true;
       events.push({
@@ -1238,7 +1264,7 @@ export function build(w: World, s: State, p: Player, kind: BuildKind): string {
 }
 
 // --- Truhen und Teilen (WL-AK-56/57) -------------------------------------------------
-export const CHEST = { hut: 40, tent: 10 };
+export const CHEST = { hut: 40, tent: 10, castle: 20 };
 export const ITEM_KINDS = ["wood", "berries", "apples", "mushrooms", "cans", "fish"] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export type Chest = Partial<Record<ItemKind, number>>;
@@ -1271,6 +1297,14 @@ export function chestNear(
   const reach = REACH + 0.6;
   if (Math.hypot(w.hut.x + 0.5 - p.x, w.hut.y + 0.5 - p.y) <= reach)
     return { where: "hut", chest: s.hutChest, cap: CHEST.hut, label: "Truhe in der Hütte" };
+  const ca = w.castle;
+  if (ca && Math.hypot(ca.chest.x + 0.5 - p.x, ca.chest.y + 0.5 - p.y) <= reach)
+    return {
+      where: "castle",
+      chest: s.castleChest,
+      cap: CHEST.castle,
+      label: "Schatztruhe in der Burgruine",
+    };
   let best: { where: string; d: number } | null = null;
   for (const q of Object.values(s.players)) {
     if (!q.tent) continue;
@@ -1589,6 +1623,28 @@ function buildHandLantern(s: State, p: Player): string {
   return "🏮 Deine Handlaterne leuchtet bis zum Morgen.";
 }
 
+// --- Landschaft (WL-AK-80) -----------------------------------------------------------
+export const CASTLE_START = { cans: 3, rockets: 5 };
+export const LANDMARK_SEE = 4;
+export const STONES_FOUND = "🪨 Ein uralter Steinkreis … niemand weiß, wer ihn gebaut hat.";
+export const CASTLE_FOUND = "🏰 Eine alte Burgruine! Im Hof steht eine Schatztruhe.";
+const landmarkCache = new WeakMap<World, Set<number>>();
+/** Felder von Steinen, Burgmauern, Turm und Schatztruhe (nicht begehbar) */
+export function landmarkCells(w: World): Set<number> {
+  let set = landmarkCache.get(w);
+  if (!set) {
+    set = new Set<number>();
+    for (const [x, y] of w.stoneCircle?.stones ?? []) set.add(idx(w, x, y));
+    const c = w.castle;
+    if (c) {
+      for (const [x, y] of [...c.walls, ...c.tower]) set.add(idx(w, x, y));
+      set.add(idx(w, c.chest.x, c.chest.y));
+    }
+    landmarkCache.set(w, set);
+  }
+  return set;
+}
+
 export const BURROW_FOUND = "🍵 Du hast die versteckte Hügelhöhle gefunden!";
 export const RING_GIFT =
   "💍 Der Hügel-Wichtel schenkt dir einen Wichtelring! Steck ihn an, dann sehen dich die Tiere nicht.";
@@ -1649,19 +1705,25 @@ export function rocketMove(
   dir: "put" | "take",
   n: 1 | 5 = 1,
 ): string {
-  if (chestNear(w, s, p)?.where !== "hut") return "Die Feuerwerkskiste steht in der Hütte.";
+  // Raketen gibt es in der Hütte und in der Schatztruhe der Burgruine (WL-AK-80)
+  const where = chestNear(w, s, p)?.where;
+  if (where !== "hut" && where !== "castle") return "Die Feuerwerkskiste steht in der Hütte.";
+  const key = where === "hut" ? "hutRockets" : "castleRockets";
   if (dir === "put") {
     if (p.rockets <= 0) return "Du hast keine Raketen dabei.";
     const k = Math.min(n, p.rockets);
     p.rockets -= k;
-    s.hutRockets += k;
+    s[key] += k;
     return `🚀 ${k === 1 ? "Rakete" : `${k} Raketen`} zurückgelegt`;
   }
-  if (s.hutRockets <= 0) return "Die Feuerwerkskiste ist leer.";
+  if (s[key] <= 0)
+    return where === "hut"
+      ? "Die Feuerwerkskiste ist leer."
+      : "In der Schatztruhe sind keine Raketen mehr.";
   if (p.rockets >= FIREWORK.pocket) return "Mehr Raketen passen nicht in deine Taschen.";
-  const k = Math.min(n, s.hutRockets, FIREWORK.pocket - p.rockets);
+  const k = Math.min(n, s[key], FIREWORK.pocket - p.rockets);
   p.rockets += k;
-  s.hutRockets -= k;
+  s[key] -= k;
   return `🚀 ${k === 1 ? "Rakete" : `${k} Raketen`} genommen`;
 }
 

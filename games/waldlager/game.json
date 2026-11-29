@@ -11,8 +11,19 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.23.1",
+  "version": "1.24.0",
   "changelog": [
+    {
+      "version": "1.24.0",
+      "date": "2026-11-29",
+      "time": "17:00",
+      "items": [
+        "Palmen wiegen sich jetzt an den Stränden 🌴",
+        "Kleine Wasserfälle stürzen von den Hügeln in Flüsse und Seen",
+        "Entdecke einen geheimnisvollen Steinkreis, der nachts leise leuchtet 🪨",
+        "Irgendwo steht eine alte Burgruine – mit einer Schatztruhe im Hof 🏰"
+      ]
+    },
     {
       "version": "1.23.1",
       "date": "2026-11-29",

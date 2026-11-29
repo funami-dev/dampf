@@ -133,6 +133,9 @@ export interface Snap {
   fishRest?: [number, number][];
   /** Feuerwerk (WL-AK-65/66; fehlen bei älteren Gastgebern) */
   hutRockets?: number;
+  /** Schatztruhe der Burgruine (WL-AK-80) */
+  castleChest?: Chest;
+  castleRockets?: number;
   fireworks?: Firework[];
   /** Glühwürmchen und Laternen (WL-AK-71) */
   swarmCaught?: [number, number][];
@@ -302,6 +305,8 @@ export function parseHost(d: unknown): HostMsg | null {
       (!Array.isArray(d.fishRest) ||
         !d.fishRest.every((t) => Array.isArray(t) && t.length === 2 && t.every(num)))) ||
     (d.hutRockets !== undefined && !num(d.hutRockets)) ||
+    (d.castleChest !== undefined && !isChest(d.castleChest)) ||
+    (d.castleRockets !== undefined && !num(d.castleRockets)) ||
     (d.swarmCaught !== undefined &&
       (!Array.isArray(d.swarmCaught) ||
         !d.swarmCaught.every((t) => Array.isArray(t) && t.length === 2 && t.every(num)))) ||
@@ -413,6 +418,8 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
         return until > s.total && !!f && near(f.x, f.y);
       }),
     hutRockets: s.hutRockets,
+    castleChest: { ...s.castleChest },
+    castleRockets: s.castleRockets,
     swarmCaught: Object.entries(s.swarmCaught).map(([k, n]): [number, number] => [Number(k), n]),
     lanterns: s.lanterns.map((l) => ({ ...l })),
     xmas: s.xmas
@@ -488,6 +495,9 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
   if (snap.tentChests) s.tentChests = snap.tentChests;
   s.fishRest = Object.fromEntries(snap.fishRest ?? []);
   if (snap.hutRockets !== undefined) s.hutRockets = Math.max(0, Math.floor(snap.hutRockets));
+  if (snap.castleChest) s.castleChest = snap.castleChest;
+  if (snap.castleRockets !== undefined)
+    s.castleRockets = Math.max(0, Math.floor(snap.castleRockets));
   s.fireworks = snap.fireworks ?? [];
   s.swarmCaught = Object.fromEntries(snap.swarmCaught ?? []);
   if (snap.lanterns) s.lanterns = snap.lanterns;
@@ -540,6 +550,8 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
         flashOn: false,
         kitSeen: true,
         handLanternUntil: null,
+        stonesSeen: true,
+        castleSeen: true,
         exhausted: false,
         running: false,
         chop: null,

@@ -530,13 +530,14 @@ function openChest() {
     set("[data-c=box]", ITEM_KINDS.map((k) => row(k, c.chest[k] ?? 0, "take")).join(""));
     // Feuerwerkskiste nur in der Hütte (WL-AK-65)
     const rk = el.querySelector<HTMLElement>("[data-c=rockets]")!;
-    rk.hidden = c.where !== "hut";
-    if (c.where === "hut") {
+    rk.hidden = c.where !== "hut" && c.where !== "castle";
+    if (c.where === "hut" || c.where === "castle") {
+      const left = c.where === "hut" ? state.hutRockets : state.castleRockets;
       const full = p.rockets >= FIREWORK.pocket;
-      const none = state.hutRockets <= 0;
+      const none = left <= 0;
       set(
         "[data-c=rockets]",
-        `<h3>🚀 Feuerwerk (${state.hutRockets})</h3>
+        `<h3>🚀 Feuerwerk (${left})</h3>
         <div class="wl-row">
           <button class="wl-btn" type="button" data-rocket="take" data-n="1" ${none || full ? "disabled" : ""} aria-label="Nehmen: 🚀">🚀 ⬅</button>
           <button class="wl-btn" type="button" data-rocket="take" data-n="5" ${none || full ? "disabled" : ""}>5 nehmen</button>
@@ -1055,6 +1056,11 @@ function openRadio() {
     g.fillText("✈", ...P(world.plane.x + 0.5, world.plane.y + 0.5));
     g.font = "15px system-ui";
     g.fillText("🏠", ...P(world.hut.x + 0.5, world.hut.y + 0.5));
+    // Steinkreis und Burgruine, sobald gefunden (WL-AK-80)
+    if (world.stoneCircle && me().stonesSeen)
+      g.fillText("🪨", ...P(world.stoneCircle.x + 0.5, world.stoneCircle.y + 0.5));
+    if (world.castle && me().castleSeen)
+      g.fillText("🏰", ...P(world.castle.chest.x + 0.5, world.castle.chest.y + 0.5));
     // übrige Weihnachtsbäume ab 5 gefundenen (WL-AK-75)
     g.font = "11px system-ui";
     for (const t of xmasOnMap(state, me())) g.fillText("🎄", ...P(t.x + 0.5, t.y + 0.5));
@@ -1754,6 +1760,14 @@ class WorldScene extends Phaser.Scene {
             .setOrigin(0.5, 0.8)
             .setPosition(cx, cy)
             .setDepth((x + y + 1) * 10);
+        // Steinkreis, Burgruine, Wasserfall (WL-AK-80)
+        const lm = landmarkAt().get(i);
+        if (lm)
+          this.pool(this.objects, oi++)
+            .setTexture(lm === "fall" ? `fall${Math.floor(time / 140) % 3}` : lm)
+            .setOrigin(0.5, lm === "fall" ? 0.15 : lm === "treasure" ? 0.8 : 0.88)
+            .setPosition(cx, cy)
+            .setDepth((x + y + 1) * 10 + (lm === "fall" ? -5 : 0));
         // Weihnachtsbaum mit Geschenken (WL-AK-75)
         const xt = xmasCells.get(i);
         if (xt !== undefined)
@@ -2083,6 +2097,7 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
   for (const l of state.lanterns) light(l.x + 0.5, l.y + 0.5, LANTERN.light);
   drawFireflies(v, scale, time, light);
   drawXmasLights(v, scale, time, light);
+  drawStoneGlow(v, scale, time);
   drawFireworks(v, scale, time, (x, y, r) => {
     nightCtx.globalCompositeOperation = "destination-out";
     light(x, y, r);
@@ -2219,6 +2234,43 @@ function drawRings(p: { needs: Needs }) {
   if (html !== ringKey) {
     ringKey = html;
     svg.innerHTML = html;
+  }
+}
+
+/** Feld → Bild für Steine, Mauern, Turm, Schatztruhe und Wasserfälle (WL-AK-80) */
+let landmarkMap: Map<number, string> | null = null;
+let landmarkWorld: World | null = null;
+function landmarkAt(): Map<number, string> {
+  if (landmarkMap && landmarkWorld === world) return landmarkMap;
+  const m = new Map<number, string>();
+  for (const [x, y] of world.stoneCircle?.stones ?? []) m.set(idx(world, x, y), "stone");
+  const c = world.castle;
+  if (c) {
+    for (const [x, y] of c.walls) m.set(idx(world, x, y), "castleWall");
+    for (const [x, y] of c.tower) m.set(idx(world, x, y), "castleTower");
+    m.set(idx(world, c.chest.x, c.chest.y), "treasure");
+  }
+  for (const f of world.waterfalls) m.set(idx(world, f.x, f.y), "fall");
+  landmarkMap = m;
+  landmarkWorld = world;
+  return m;
+}
+
+/** Steinkreis leuchtet nachts leise blau (WL-AK-80) */
+function drawStoneGlow(v: Phaser.Geom.Rectangle, scale: number, time: number) {
+  const sc = world.stoneCircle;
+  const p = state.players[meId];
+  if (!sc || !p || Math.abs(sc.x - p.x) > 26 || Math.abs(sc.y - p.y) > 26) return;
+  nightCtx.globalCompositeOperation = "source-over";
+  for (const [x, y] of sc.stones) {
+    const sx = (isoX(x + 0.5, y + 0.5) - v.x) * scale;
+    const sy = (isoY(x + 0.5, y + 0.5, hAt(x, y)) - 12 - v.y) * scale;
+    const rr = 6 * scale;
+    const g = nightCtx.createRadialGradient(sx, sy, 0, sx, sy, rr);
+    g.addColorStop(0, `rgba(120,180,255,${0.35 + 0.15 * Math.sin(time / 600 + x)})`);
+    g.addColorStop(1, "rgba(120,180,255,0)");
+    nightCtx.fillStyle = g;
+    nightCtx.fillRect(sx - rr, sy - rr, rr * 2, rr * 2);
   }
 }
 
@@ -2590,6 +2642,13 @@ if (debugEnabled) {
         fireworks: state.fireworks.map((f) => f.style),
         fireworkParticles,
         fireflyDots,
+        landscape: {
+          waterfalls: world.waterfalls.length,
+          stones: world.stoneCircle?.stones.length ?? 0,
+          castle: !!world.castle,
+          palms: world.trees.filter((t) => t.palm).length,
+        },
+        castleRockets: state.castleRockets,
         flashCones: Object.values(state.players).filter((q) => q.flashOn).length,
         xmas: state.xmas
           ? {
@@ -2854,6 +2913,21 @@ if (debugEnabled) {
         seed: Math.floor(Math.random() * 1e9),
       });
     },
+    castleSpot: () => {
+      // freies Feld neben der Schatztruhe der Burgruine: [x, y]
+      const c = world.castle;
+      if (!c) return null;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const)
+        if (free(world, state, c.chest.x + dx, c.chest.y + dy))
+          return [c.chest.x + dx, c.chest.y + dy];
+      return null;
+    },
+    stoneSpot: () => (world.stoneCircle ? [world.stoneCircle.x, world.stoneCircle.y] : null),
     snowSpot: () => {
       // Feld nahe der Figur, auf dem „Schnee nehmen“ die Aktion ist: [x, y]
       const p = me();

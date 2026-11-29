@@ -532,9 +532,10 @@ gibt es nichts davon. Für Tests lässt sich das Datum mit `?e2e&datum=JJJJ-MM-T
 Alles kommt mit eigenem Zufall dazu, damit bestehende Inseln, Hütte, Höhle und Spielstände
 bleiben, wie sie sind.
 
-- **Wasserfälle:** Wo ein Fluss eine Höhenstufe hinabfließt, rauscht ein kleiner Wasserfall
-  (weiße, fallende Streifen und Gischt-Glitzer). Höchstens 8 je Insel, mindestens 15 Felder
-  auseinander. Nur Aussehen.
+- **Wasserfälle:** Flüsse und Seen liegen alle auf gleicher Höhe; wo ein Fluss oder See an einem
+  **steilen Hang** (Höhe ≥ 2) vorbeifließt, stürzt ein kleiner Wasserfall vom Hang ins Wasser
+  (weiße, fallende Streifen und Gischt). Höchstens 8 je Insel, mindestens 15 Felder auseinander
+  (auf manchen Inseln keine). Nur Aussehen.
 - **Palmen:** Auf Sandfeldern nahe am Meer wachsen vereinzelt **Palmen** (etwa jedes 25.
   Strandfeld, nicht direkt am Wasser). Sie sind Bäume wie alle anderen (Holz hacken, wachsen
   nach), sehen aber wie Palmen aus.
@@ -542,9 +543,9 @@ bleiben, wie sie sind.
   (Halbmesser 3 Felder, Mitte frei und begehbar), mindestens 30 Felder von Inselmitte, Hütte und
   Höhle entfernt. Die Steine sind nicht begehbar. Nachts leuchten sie leise blau. Beim ersten
   Besuch: „🪨 Ein uralter Steinkreis … niemand weiß, wer ihn gebaut hat.“
-- **Burgruine (genau eine):** Auf einem Hügel (Höhe ≥ 2) steht eine kleine **Burgruine** – etwa
-  7 × 7 Felder große, teils eingestürzte Mauern mit Lücken (Mauern nicht begehbar) und ein
-  halber Turm. Drinnen steht eine **Schatztruhe** für alle (20 Plätze, wie die Hütten-Truhe),
+- **Burgruine (genau eine):** Auf einem Hügel (Höhe ≥ 2, notfalls 1) steht eine kleine
+  **Burgruine** – etwa 7 × 7 Felder große, teils eingestürzte Mauern mit Lücken und vier Toren
+  (Mauern nicht begehbar) und ein halber Turm; wo Bäume in der Ruine wachsen, fehlt die Mauer. Drinnen steht eine **Schatztruhe** für alle (20 Plätze, wie die Hütten-Truhe),
   anfangs mit 3 🥫 Dosen und 5 🚀 Raketen. Beim ersten Besuch: „🏰 Eine alte Burgruine! Im
   Hof steht eine Schatztruhe.“ Mindestens 30 Felder von Inselmitte, Hütte, Höhle und Steinkreis.
 - Alle vier sind auf der 🗺️ Karte zu sehen (Steinkreis 🪨, Burg 🏰), sobald man sie gefunden hat.
@@ -1106,7 +1107,7 @@ Figur steht.
   zugeklappt, 🔦 Akku ist sichtbar; Antippen → Vorräte (z. B. 🪵) sichtbar; nochmal → zu.
   (E2E Desktop) Vorratszeile wie bisher, kein Beutel.
 - **WL-AK-80** (Vitest) Landschaft (`fb_c8f9a72x`): Für mehrere Seeds höchstens 8 Wasserfälle an
-  Höhenstufen von Flüssen; Palmen nur auf Sand nahe am Meer und hackbar; genau ein Steinkreis
+  steilen Hängen neben Fluss oder See; Palmen nur auf Sand nahe am Meer und hackbar; genau ein Steinkreis
   (8 Steine, Mitte frei) und genau eine Burgruine (auf Hügel, mit erreichbarer Schatztruhe mit
   3 🥫 und 5 🚀), mit den Mindestabständen; alle bisherigen Bäume, Hütte, Höhle und Seen bleiben
   gleich. Erste Besuche geben je einmal die Meldung. (E2E) Teleport zur Burg → Meldung und

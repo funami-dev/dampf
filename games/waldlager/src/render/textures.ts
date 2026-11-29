@@ -145,6 +145,102 @@ function addTiles(tex: Phaser.Textures.TextureManager) {
   }
 }
 
+/** Landschaft (WL-AK-80): Palme, Stein, Burgmauer, Turm, Schatztruhe, Wasserfall */
+export function addLandscape(tex: Phaser.Textures.TextureManager) {
+  for (const v of [0, 1]) {
+    const [c, g] = canvas(26, 44);
+    // gebogener Stamm mit Ringen
+    for (let y = 12; y < 44; y++) {
+      const x = 12 + Math.round(Math.sin((y - 12) / 9 + v) * 2);
+      g.fillStyle = y % 3 ? "#a0703c" : "#7a5226";
+      g.fillRect(x, y, 3, 1);
+    }
+    // Wedel
+    const top = 12 + Math.round(Math.sin(v) * 2);
+    g.fillStyle = v ? "#2f8f3a" : "#3aa046";
+    for (const [dx, dy, len] of [
+      [-1, -1, 11],
+      [1, -1, 11],
+      [-1, 0.3, 10],
+      [1, 0.3, 10],
+      [0, -1, 7],
+    ] as const)
+      for (let k = 0; k < len; k++) {
+        const x = top + dx * k;
+        const y = 11 + dy * k * 0.6 + (k * k) / 14;
+        g.fillRect(Math.round(x), Math.round(y), 2, 2);
+      }
+    // Kokosnüsse
+    g.fillStyle = "#5b3a1e";
+    g.fillRect(top - 1, 13, 2, 2);
+    g.fillRect(top + 2, 13, 2, 2);
+    tex.addCanvas(`palme${v}`, c);
+  }
+  // Steinkreis: aufrechter grauer Stein
+  {
+    const [c, g] = canvas(12, 22);
+    g.fillStyle = "#6f7680";
+    g.fillRect(2, 3, 8, 19);
+    g.fillRect(3, 1, 6, 2);
+    g.fillStyle = "#8f98a3";
+    g.fillRect(3, 3, 3, 17);
+    g.fillStyle = "#4f6b3a";
+    g.fillRect(2, 18, 3, 2);
+    g.fillRect(8, 15, 2, 2);
+    tex.addCanvas("stone", c);
+  }
+  // Burgmauer (ein Feld) und halber Turm
+  const wall = (h: number, key: string, crenel: boolean) => {
+    const [c, g] = canvas(32, 16 + h);
+    const top = 0;
+    for (let r = 0; r < h; r++) {
+      g.fillStyle = r % 4 === 3 ? "#6b6560" : "#8a837b";
+      g.fillRect(4, top + 6 + r, 12, 1);
+      g.fillStyle = r % 4 === 3 ? "#57524d" : "#736c65";
+      g.fillRect(16, top + 6 + r, 12, 1);
+    }
+    g.fillStyle = "#a39b92";
+    g.fillRect(4, top + 4, 24, 3);
+    if (crenel) {
+      g.fillStyle = "#a39b92";
+      for (let x = 4; x < 28; x += 6) g.fillRect(x, top, 3, 4);
+    }
+    g.fillStyle = "#4f6b3a";
+    g.fillRect(7, top + 6 + h - 4, 3, 3);
+    g.fillRect(21, top + 10, 2, 3);
+    tex.addCanvas(key, c);
+  };
+  wall(14, "castleWall", false);
+  wall(30, "castleTower", true);
+  // Schatztruhe
+  {
+    const [c, g] = canvas(14, 11);
+    g.fillStyle = "#7a4a1f";
+    g.fillRect(1, 4, 12, 7);
+    g.fillStyle = "#5b3516";
+    g.fillRect(1, 1, 12, 4);
+    g.fillStyle = "#d8b04a";
+    g.fillRect(1, 4, 12, 1);
+    g.fillRect(6, 4, 2, 3);
+    g.fillRect(1, 1, 1, 10);
+    g.fillRect(12, 1, 1, 10);
+    tex.addCanvas("treasure", c);
+  }
+  // Wasserfall: drei Bilder, weiße Streifen fallen
+  for (let f = 0; f < 3; f++) {
+    const [c, g] = canvas(12, 20);
+    g.fillStyle = "rgba(120,180,230,0.85)";
+    g.fillRect(2, 0, 8, 18);
+    g.fillStyle = "#e8f6ff";
+    for (let y = -6 + f * 2; y < 20; y += 6)
+      for (const x of [3, 6, 8]) g.fillRect(x, y + (x % 3), 1, 3);
+    g.fillStyle = "rgba(255,255,255,0.8)";
+    g.fillRect(0, 17, 12, 3);
+    g.fillRect(1 + f, 16, 2, 1);
+    tex.addCanvas(`fall${f}`, c);
+  }
+}
+
 /** Kiefer, Laubbaum (auch Apfelbaum) und Birke (WL-AK-51) */
 function addMoreTrees(tex: Phaser.Textures.TextureManager, v: number) {
   // Kiefer: hoher, schlanker Stamm, flache Krone oben
@@ -701,6 +797,7 @@ export function addTextures(tex: Phaser.Textures.TextureManager) {
   addDebris(tex);
   addXmasTrees(tex);
   addSnowball(tex);
+  addLandscape(tex);
   addSnowVariants(tex);
   // Bau-Vorschau mit kräftigem Rahmen und dunkler Außenkante (WL-AK-83)
   tex.addCanvas("ghost", frameDiamond("rgba(90,220,90,0.22)", "#5cff5c"));
@@ -836,7 +933,9 @@ export function addSnowVariants(tex: Phaser.Textures.TextureManager) {
   const objectKeys = tex
     .getTextureKeys()
     .filter((k) =>
-      /^(kiefer|laub|apple|birke|tanne|tree)\d$|^(bush|bushEmpty|hut|burrow)$|^peak\d$/.test(k),
+      /^(kiefer|laub|apple|birke|tanne|tree|palme)\d$|^(bush|bushEmpty|hut|burrow)$|^peak\d$/.test(
+        k,
+      ),
     );
   for (const key of [...groundKeys, ...objectKeys]) {
     const src = tex.get(key).getSourceImage() as HTMLCanvasElement;

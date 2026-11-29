@@ -27,6 +27,8 @@ export interface Tree {
   apple?: boolean;
   /** in der Absturz-Schneise umgeknickt und angekohlt (WL-AK-46) */
   fallen?: boolean;
+  /** Palme am Strand (WL-AK-80) */
+  palm?: boolean;
 }
 export interface Bush {
   x: number;
@@ -71,6 +73,16 @@ export interface World {
   burrow: { x: number; y: number };
   /** Glühwürmchen-Schwärme im Wald (WL-AK-71) */
   fireflies: { x: number; y: number }[];
+  /** Landschaft (WL-AK-80): Wasserfälle (Hangfeld + Richtung zum Wasser), Steinkreis, Burgruine */
+  waterfalls: { x: number; y: number; dx: number; dy: number }[];
+  stoneCircle: { x: number; y: number; stones: [number, number][] } | null;
+  castle: {
+    x: number;
+    y: number;
+    walls: [number, number][];
+    tower: [number, number][];
+    chest: { x: number; y: number };
+  } | null;
 }
 
 /** Hütte und Apfelbäume (WL-AK-39/40) */
@@ -678,6 +690,217 @@ function placeFish(w: World, rand: Rand) {
   w.fish = spots;
 }
 
+// --- Landschaft (WL-AK-80) -----------------------------------------------------------
+export const LANDSCAPE = {
+  palmShare: 1 / 25,
+  waterfalls: 8,
+  fallSpacing: 15,
+  fallHeight: 2,
+  stoneR: 3,
+  away: 30,
+  castle: 7,
+};
+const DIRS8 = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+] as const;
+
+/** belegte Felder: Sträucher, Trümmer, Flugzeug, Hütte, Höhle, Glühwürmchen (Index) */
+function takenCells(w: World): Set<number> {
+  const t = new Set<number>();
+  for (const b of w.bushes) t.add(idx(w, b.x, b.y));
+  for (const d of w.debris) t.add(idx(w, d.x, d.y));
+  for (const [x, y] of w.plane.cells) t.add(idx(w, x, y));
+  for (const p of [w.hut, w.burrow, ...w.fireflies]) if (p.x >= 0) t.add(idx(w, p.x, p.y));
+  return t;
+}
+
+/** Palmen auf Sand nahe am Meer, nicht direkt am Wasser; an das Ende der Baumliste */
+function placePalms(w: World, rand: Rand) {
+  const taken = takenCells(w);
+  for (let y = 1; y < w.size - 1; y++)
+    for (let x = 1; x < w.size - 1; x++) {
+      const i = idx(w, x, y);
+      if (w.terrain[i] !== T.SAND || w.treeAt[i] || taken.has(i)) continue;
+      if (rand() >= LANDSCAPE.palmShare) continue;
+      // nie direkt am Wasser und rundum begehbar (kein Engpass)
+      if (DIRS8.some(([dx, dy]) => !terrainWalkable(w.terrain[idx(w, x + dx, y + dy)]!))) continue;
+      let sea = false;
+      for (let dy = -4; dy <= 4 && !sea; dy++)
+        for (let dx = -4; dx <= 4 && !sea; dx++)
+          if (inside(w, x + dx, y + dy) && w.terrain[idx(w, x + dx, y + dy)] === T.SEA) sea = true;
+      if (!sea) continue;
+      w.trees.push({ x, y, palm: true });
+      w.treeAt[i] = w.trees.length;
+    }
+  // Palmen, die ein Feld abschneiden, wieder weg (alles bleibt erreichbar, WL-AK-01)
+  for (let round = 0; round < 6; round++) {
+    const reach = reachable(w, true);
+    const drop = new Set<number>();
+    for (let y = 1; y < w.size - 1; y++)
+      for (let x = 1; x < w.size - 1; x++) {
+        const i = idx(w, x, y);
+        if (!terrainWalkable(w.terrain[i]!) || w.treeAt[i] || reach[i]) continue;
+        for (const [dx, dy] of DIRS8) {
+          const t = w.treeAt[idx(w, x + dx, y + dy)]!;
+          if (t && w.trees[t - 1]!.palm) drop.add(t - 1);
+        }
+      }
+    if (!drop.size) break;
+    const keep = w.trees.filter((_, k) => !drop.has(k));
+    w.trees.length = 0;
+    w.trees.push(...keep);
+    w.treeAt.fill(0);
+    w.trees.forEach((t, k) => (w.treeAt[idx(w, t.x, t.y)] = k + 1));
+  }
+}
+
+/** Wasserfälle: wo ein Fluss oder See an einem steilen Hang (Höhe ≥ 2) vorbeifließt */
+function placeWaterfalls(w: World, rand: Rand): World["waterfalls"] {
+  const cand: World["waterfalls"] = [];
+  for (let y = 1; y < w.size - 1; y++)
+    for (let x = 1; x < w.size - 1; x++) {
+      const t = w.terrain[idx(w, x, y)];
+      if (t !== T.WATER && t !== T.LAKE) continue;
+      for (const [dx, dy] of DIRS4) {
+        const j = idx(w, x + dx, y + dy);
+        const tj = w.terrain[j];
+        if (
+          (tj === T.GRASS || tj === T.FOREST || tj === T.ROCK) &&
+          w.height[j]! >= LANDSCAPE.fallHeight &&
+          !w.treeAt[j]
+        )
+          cand.push({ x: x + dx, y: y + dy, dx: -dx, dy: -dy });
+      }
+    }
+  const out: World["waterfalls"] = [];
+  while (cand.length && out.length < LANDSCAPE.waterfalls) {
+    const c = cand.splice(Math.floor(rand() * cand.length), 1)[0]!;
+    if (out.some((o) => Math.hypot(o.x - c.x, o.y - c.y) < LANDSCAPE.fallSpacing)) continue;
+    out.push(c);
+  }
+  return out;
+}
+
+function farFromAll(w: World, x: number, y: number, extra: { x: number; y: number }[] = []) {
+  return [w.start, w.hut, w.burrow, ...extra].every(
+    (p) => p.x < 0 || Math.hypot(p.x - x, p.y - y) >= LANDSCAPE.away,
+  );
+}
+
+/** Genau ein Steinkreis auf einer großen Wiese */
+function placeStoneCircle(w: World, rand: Rand): World["stoneCircle"] {
+  const taken = takenCells(w);
+  const reach = reachable(w, true);
+  const R = LANDSCAPE.stoneR;
+  const ok = (cx: number, cy: number) => {
+    if (!farFromAll(w, cx, cy) || !reach[idx(w, cx, cy)]) return false;
+    for (let dy = -R - 1; dy <= R + 1; dy++)
+      for (let dx = -R - 1; dx <= R + 1; dx++) {
+        const x = cx + dx;
+        const y = cy + dy;
+        if (!inside(w, x, y)) return false;
+        const i = idx(w, x, y);
+        if (w.terrain[i] !== T.GRASS || w.treeAt[i] || taken.has(i)) return false;
+      }
+    return true;
+  };
+  for (let k = 0; k < 30_000; k++) {
+    const cx = Math.floor(rand() * w.size);
+    const cy = Math.floor(rand() * w.size);
+    if (!ok(cx, cy)) continue;
+    const stones: [number, number][] = [];
+    for (let s = 0; s < 8; s++) {
+      const a = (s / 8) * Math.PI * 2;
+      stones.push([cx + Math.round(Math.cos(a) * R), cy + Math.round(Math.sin(a) * R)]);
+    }
+    return { x: cx, y: cy, stones };
+  }
+  return null;
+}
+
+/** Genau eine kleine Burgruine auf einem Hügel, mit Lücken in den Mauern und halbem Turm */
+function placeCastle(w: World, rand: Rand): World["castle"] {
+  const taken = takenCells(w);
+  for (const [x, y] of w.stoneCircle?.stones ?? []) taken.add(idx(w, x, y));
+  const reach = reachable(w, true);
+  const N = LANDSCAPE.castle;
+  const extra = w.stoneCircle ? [w.stoneCircle] : [];
+  const ok = (x0: number, y0: number, minH: number) => {
+    const cx = x0 + 3;
+    const cy = y0 + 3;
+    if (!farFromAll(w, cx, cy, extra) || w.height[idx(w, cx, cy)]! < minH) return false;
+    for (let dy = -1; dy <= N; dy++)
+      for (let dx = -1; dx <= N; dx++) {
+        const x = x0 + dx;
+        const y = y0 + dy;
+        if (!inside(w, x, y)) return false;
+        const i = idx(w, x, y);
+        const t = w.terrain[i];
+        if ((t !== T.GRASS && t !== T.FOREST) || taken.has(i)) return false;
+      }
+    // Truhe, ihr Umfeld und die vier Tore frei von Bäumen und erreichbar; im Rest der Ruine
+    // dürfen Bäume stehen (dort fehlen dann Mauerstücke)
+    const keepFree: [number, number][] = [
+      [cx, cy],
+      [cx + 1, cy],
+      [cx - 1, cy],
+      [cx, cy + 1],
+      [cx, cy - 1],
+      [x0 + 3, y0],
+      [x0 + 3, y0 + N - 1],
+      [x0, y0 + 3],
+      [x0 + N - 1, y0 + 3],
+      [x0 + 3, y0 - 1],
+      [x0 + 3, y0 + N],
+      [x0 - 1, y0 + 3],
+      [x0 + N, y0 + 3],
+    ];
+    return keepFree.every(([x, y]) => {
+      const i = idx(w, x, y);
+      return !w.treeAt[i] && reach[i] === 1;
+    });
+  };
+  for (let k = 0; k < 60_000; k++) {
+    const x0 = Math.floor(rand() * (w.size - N));
+    const y0 = Math.floor(rand() * (w.size - N));
+    // erst auf einem Hügel suchen, notfalls auf Höhe 1
+    if (!ok(x0, y0, k < 40_000 ? 2 : 1)) continue;
+    const walls: [number, number][] = [];
+    const tower = (
+      [
+        [x0, y0],
+        [x0 + 1, y0],
+        [x0, y0 + 1],
+        [x0 + 1, y0 + 1],
+      ] as [number, number][]
+    ).filter(([x, y]) => !w.treeAt[idx(w, x, y)]);
+    const isTower = (x: number, y: number) => tower.some(([a, b]) => a === x && b === y);
+    // Tor in der Mitte jeder Seite, dazu ein paar eingestürzte Stellen
+    for (let k2 = 0; k2 < N; k2++)
+      for (const [x, y] of [
+        [x0 + k2, y0],
+        [x0 + k2, y0 + N - 1],
+        [x0, y0 + k2],
+        [x0 + N - 1, y0 + k2],
+      ] as const) {
+        if (isTower(x, y) || walls.some(([a, b]) => a === x && b === y)) continue;
+        if (w.treeAt[idx(w, x, y)]) continue;
+        const mid = k2 === 3;
+        if (mid || rand() < 0.2) continue;
+        walls.push([x, y]);
+      }
+    return { x: x0, y: y0, walls, tower, chest: { x: x0 + 3, y: y0 + 3 } };
+  }
+  return null;
+}
+
 export const FIREFLIES = { min: 30, max: 50, spacing: 6 };
 /** Glühwürmchen-Schwärme auf freien Waldfeldern, mit eigenem Zufall (WL-AK-71) */
 function placeFireflies(w: World, rand: Rand): { x: number; y: number }[] {
@@ -789,6 +1012,9 @@ export function generateWorld(seed: number, size = SIZE): World {
     fish: [],
     burrow: { x: -1, y: -1 },
     fireflies: [],
+    waterfalls: [],
+    stoneCircle: null,
+    castle: null,
   };
   const coast = valueNoise(rand, size, size / 6);
   const coastFine = valueNoise(rand, size, size / 20);
@@ -919,5 +1145,10 @@ export function generateWorld(seed: number, size = SIZE): World {
   placeFish(w, rng(seed ^ 0x46697368));
   w.burrow = placeBurrow(w, rng(seed ^ 0x486f626c));
   w.fireflies = placeFireflies(w, rng(seed ^ 0x476c7568));
+  // Landschaft ganz zum Schluss, jeweils mit eigenem Zufall (WL-AK-80)
+  placePalms(w, rng(seed ^ 0x50616c6d));
+  w.waterfalls = placeWaterfalls(w, rng(seed ^ 0x46616c6c));
+  w.stoneCircle = placeStoneCircle(w, rng(seed ^ 0x53746f6e));
+  w.castle = placeCastle(w, rng(seed ^ 0x43617374));
   return w;
 }

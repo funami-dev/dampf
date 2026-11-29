@@ -4,7 +4,7 @@
  */
 import { T, type World } from "./world.ts";
 
-export type TreeKind = "tanne" | "kiefer" | "laub" | "birke";
+export type TreeKind = "tanne" | "kiefer" | "laub" | "birke" | "palme";
 
 /** kleiner, fester Hash je Feld */
 export const cellHash = (x: number, y: number) => {
@@ -16,6 +16,7 @@ export const cellHash = (x: number, y: number) => {
 /** Welche Baumart steht hier? Im Wald vor allem Nadelbäume, auf Wiesen Laubbäume und Birken. */
 export function treeKind(w: World, tree: number): TreeKind {
   const t = w.trees[tree]!;
+  if (t.palm) return "palme";
   if (t.apple) return "laub";
   const h = cellHash(t.x, t.y) % 10;
   const forest = w.terrain[t.y * w.size + t.x] === T.FOREST;
