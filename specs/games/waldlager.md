@@ -656,7 +656,7 @@ Bedienung wie bisher.
     Darüber steht klein und einzeilig, was passiert (z. B. „Holz hacken“).
   - Um ihn herum im **Viertelkreis** kleine runde Emoji-Knöpfe (etwa 52 px), nur die gerade
     möglichen, in fester Reihenfolge: 🍽️ Essen, 🔨 Bauen, 🗺️ Karte, 📦 Truhe, 🤝 Geben,
-    🚀 Zünden, 💍 Ring, 🍵 Wichtel, 🔦 Lampe. Bei mehr als 5 ein zweiter, äußerer Bogen.
+    🚀 Zünden, 💍 Ring, 🍵 Wichtel, 🔦 Lampe. Innen höchstens 4, bei mehr ein zweiter, äußerer Bogen (bis 6).
   - Jeder Knopf behält seinen Namen für Screenreader; **lange drücken** (½ Sekunde) zeigt den
     Namen kurz an.
 - **Joystick als Drücker:** Kurz auf den Joystick tippen (unter ¼ Sekunde, ohne zu ziehen) löst
@@ -676,7 +676,8 @@ Bedienung wie bisher.
   loslässt – auch wenn sich der Knopf dazwischen bewegt und unabhängig davon, ob der Browser
   selbst einen Klick meldet; er löst genau einmal aus. Nach dem Stehenbleiben bleibt das Rad noch **1,5 Sekunden** klein,
   damit man direkt nach dem Laufen trifft; solange ein Finger auf dem Rad liegt, verschiebt es
-  sich nicht.
+  sich nicht. **Kein Knopf verdeckt einen anderen** – weder im Stehen noch beim Laufen (dann rückt
+  das Rad nur auf etwa 80 % zusammen); die kleinen Knöpfe liegen über dem großen.
 - **🎒 Beutel statt Vorratszeile** (Feedback `fb_wxcplk9w`): Oben links steht auf dem Handy statt
   der Vorräte nur ein runder Knopf **🎒**. Antippen klappt die Vorräte auf (alle Sorten mit Zahl),
   nochmal antippen klappt sie wieder zu; das Spiel läuft dabei weiter. Immer sichtbar daneben
@@ -1110,10 +1111,13 @@ Figur steht.
   dritte gefällte Baum gibt 1 Holz (Folge 0, 0, 1, 0, 0, 1 …), die Meldung nennt, wie viele
   Bäume noch fehlen; der Zähler übersteht Speichern/Laden.
 - **WL-AK-88** (E2E Mobile) Rad beim Laufen (`fb_56qlky57`): Während der Joystick die Figur bewegt,
-  sind die kleinen Knöpfe kleiner und näher am großen Knopf; nach dem Loslassen wieder normal.
+  sind die kleinen Knöpfe kleiner und näher am großen Knopf; nach dem Loslassen (1,5 s) wieder
+  normal.
 - **WL-AK-90** (E2E Mobile) Zuverlässiges Tippen: Joystick ziehen, loslassen und sofort auf
   „Bauen“ tippen öffnet die Bau-Leiste – sechsmal hintereinander; ein Tipp, bei dem das Rad
   dazwischen aufgeht, zählt genau einmal (Essen-Leiste geht auf, nicht wieder zu).
+  Auf iPhone 13 und iPhone SE ist jeder sichtbare Knopf im Stehen und beim Laufen an seiner Mitte
+  und vier inneren Punkten selbst antippbar (nichts liegt darüber).
 - **WL-AK-89** (E2E Mobile) Beutel (`fb_wxcplk9w`): Oben links ist ein 🎒-Knopf, die Vorräte sind
   zugeklappt, 🔦 Akku ist sichtbar; Antippen → Vorräte (z. B. 🪵) sichtbar; nochmal → zu.
   (E2E Desktop) Vorratszeile wie bisher, kein Beutel.

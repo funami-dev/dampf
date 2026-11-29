@@ -372,11 +372,17 @@ function layoutWheel() {
   }
   const shown = btns.filter((b) => !b.hidden);
   const c = WHEEL_BOX - WHEEL_MAIN / 2;
-  const rings = [shown.slice(0, 5), shown.slice(5)];
+  // innen höchstens 4, außen höchstens 6 Knöpfe: so liegen sie nie übereinander (WL-AK-90)
+  const rings = [shown.slice(0, 4), shown.slice(4, 10)];
   rings.forEach((ring, r) => {
-    const rad = (r === 0 ? 104 : 158) * (small ? 0.66 : 1);
+    // Abstände so, dass sich keine Knöpfe überdecken (WL-AK-90): Bögen 62 px auseinander,
+    // beim Laufen nur auf 80 % zusammen
+    const rad = (r === 0 ? 106 : 168) * (small ? 0.8 : 1);
     ring.forEach((b, i) => {
-      const a = Math.PI * (1 + (ring.length === 1 ? 0.25 : (0.5 * i) / (ring.length - 1)));
+      // außen erst ab 195° (Abstand zum Joystick), nur bei mehr als 5 Knöpfen der volle Bogen
+      const from = r === 1 && ring.length <= 5 ? 195 / 180 - 1 : 0;
+      const span = 0.5 - from;
+      const a = Math.PI * (1 + (ring.length === 1 ? 0.25 : from + (span * i) / (ring.length - 1)));
       b.style.left = `${Math.round(c + Math.cos(a) * rad - WHEEL_SMALL / 2)}px`;
       b.style.top = `${Math.round(c + Math.sin(a) * rad - WHEEL_SMALL / 2)}px`;
     });
@@ -390,7 +396,8 @@ const wheelPresses = new Map<number, { b: HTMLButtonElement; t: number }>();
 /** Spiel-Knöpfe mit eigener Tipp-Erkennung bei Touch: Rad, Bau-/Essens-Leiste, oben ☰ und 🎒 */
 const TAP_BUTTONS = ".wl-actions .wl-btn, .wl-buildbar .wl-btn, .wl-top button";
 let ownClick = false;
-let blockClicksUntil = 0;
+/** den eingebauten Klick nur für den gerade selbst ausgelösten Knopf unterdrücken */
+let blockClick: { b: HTMLButtonElement; until: number } | null = null;
 layer.addEventListener("pointerdown", (e) => {
   if (e.pointerType !== "touch") return;
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>(TAP_BUTTONS);
@@ -411,7 +418,7 @@ layer.addEventListener("pointerup", (e) => {
   if (inWheel && layer.classList.contains("wl-mobile") && performance.now() - press.t >= 500)
     return;
   if (press.b.disabled || press.b.hidden || !press.b.isConnected) return;
-  blockClicksUntil = performance.now() + 600;
+  blockClick = { b: press.b, until: performance.now() + 600 };
   ownClick = true;
   press.b.click();
   ownClick = false;
@@ -420,8 +427,8 @@ layer.addEventListener("pointercancel", (e) => wheelPresses.delete(e.pointerId))
 layer.addEventListener(
   "click",
   (e) => {
-    if (ownClick || performance.now() > blockClicksUntil) return;
-    if (!(e.target as HTMLElement).closest(TAP_BUTTONS)) return;
+    if (ownClick || !blockClick || performance.now() > blockClick.until) return;
+    if ((e.target as HTMLElement).closest(TAP_BUTTONS) !== blockClick.b) return;
     e.stopImmediatePropagation();
     e.preventDefault();
   },

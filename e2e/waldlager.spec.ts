@@ -1229,13 +1229,13 @@ test("WL-AK-69: Wichtelring vom Hügel-Wichtel", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-async function startGame(page: Page, datum = "") {
+async function startGame(page: Page, datum = "", seed = 0) {
   await page.addInitScript(
     ([key, seen]) => localStorage.setItem(key as string, JSON.stringify({ v: 1, seen })),
     [BOOK_KEY, SPECIES.map((s) => s.id)] as const,
   );
   const errors = trackErrors(page);
-  await open(page, "", 0, datum);
+  await open(page, "", seed, datum);
   const mobile = isMobile(page);
   const tap = (name: string | RegExp) =>
     mobile
@@ -1449,7 +1449,8 @@ test("WL-AK-82: Handy – kein Vergrößern", async ({ page }) => {
 
 test("WL-AK-83: Bau-Vorschau mit Rahmen, auch im Schnee", async ({ page }) => {
   test.setTimeout(120_000);
-  const { errors, tap, resume } = await startGame(page, "2026-12-05");
+  // feste Insel: dort gibt es sicher einen Bauplatz in der Nähe
+  const { errors, tap, resume } = await startGame(page, "2026-12-05", 4242);
   const [sx, sy, fx, fy] = (await hooks(page, (h) => h.buildSpot()))!;
   await page.evaluate(
     ([sx, sy, fx, fy]) => (window.__dampf as Hooks).teleport(sx! + 0.5, sy! + 0.5, fx, fy),
@@ -1693,5 +1694,52 @@ test("WL-AK-90: Handy – Tippen trifft auch direkt nach dem Laufen, genau einma
   await expect(page.locator(".wl-eatbar")).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.locator(".wl-eatbar")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-90: Handy – kein Knopf verdeckt einen anderen, auch beim Laufen", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobile");
+  test.setTimeout(120_000);
+  const { errors } = await startGame(page, "2026-12-05", 4242);
+  const h = (await hooks(page, (h) => h.hutSpot()))!;
+  await page.evaluate(([tx, ty, sx, sy]) => {
+    const d = window.__dampf as Hooks;
+    d.teleport(sx! + 0.5, sy! + 0.5, tx! - sx!, ty! - sy!);
+    d.give({ rockets: 2, snowballs: 2, wood: 10, berries: 3 });
+  }, h);
+  const covered = () =>
+    page.evaluate(() => {
+      const bad: string[] = [];
+      const btns = [...document.querySelectorAll<HTMLButtonElement>(".wl-layer button")].filter(
+        (x) => x.offsetParent !== null && !x.closest(".wl-panel"),
+      );
+      for (const btn of btns) {
+        const r = btn.getBoundingClientRect();
+        for (const [fx, fy] of [
+          [0.5, 0.5],
+          [0.35, 0.35],
+          [0.65, 0.35],
+          [0.35, 0.65],
+          [0.65, 0.65],
+        ]) {
+          const el = document.elementFromPoint(r.left + r.width * fx!, r.top + r.height * fy!);
+          if (el?.closest("button") !== btn) bad.push(btn.getAttribute("aria-label") ?? "?");
+        }
+      }
+      return [...new Set(bad)];
+    });
+  await page.waitForTimeout(600);
+  expect(await covered()).toEqual([]);
+  const st = (await page.getByRole("slider", { name: "Laufen" }).boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const c = { x: st.x + st.width / 2, y: st.y + st.height / 2 };
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [c] });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: c.x + 40, y: c.y }],
+  });
+  await page.waitForTimeout(600);
+  expect(await covered()).toEqual([]);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   expect(errors).toEqual([]);
 });
