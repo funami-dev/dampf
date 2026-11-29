@@ -144,6 +144,11 @@ export function load(store: Store): { world: World; state: State; me: string } |
       hutRefill: num(s.hutRefill) ? s.hutRefill : null,
       fishRest: numRecord(s.fishRest) ?? {},
       // Feuerwerkskiste (WL-AK-65); ältere Spielstände: volle Kiste
+      // Schatztruhe der Burgruine (WL-AK-80); ältere Spielstände: frisch gefüllt
+      castleChest: isChest(s.castleChest) ? s.castleChest : fresh.castleChest,
+      castleRockets: num(s.castleRockets)
+        ? Math.max(0, Math.min(FIREWORK.pocket * 10, Math.floor(s.castleRockets)))
+        : fresh.castleRockets,
       hutRockets:
         s.hutRockets === undefined
           ? fresh.hutRockets
@@ -242,6 +247,8 @@ export function load(store: Store): { world: World; state: State; me: string } |
       battery: num(me.battery) ? Math.max(0, Math.min(100, me.battery)) : 100,
       flashOn: false,
       kitSeen: me.kitSeen === true,
+      stonesSeen: me.stonesSeen === true,
+      castleSeen: me.castleSeen === true,
       handLanternUntil: num(me.handLanternUntil) ? me.handLanternUntil : null,
       snowballs: num(me.snowballs)
         ? Math.max(0, Math.min(SNOWBALL.pocket, Math.floor(me.snowballs)))
