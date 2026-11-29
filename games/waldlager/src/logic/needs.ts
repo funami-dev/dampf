@@ -38,6 +38,8 @@ export interface NeedsCtx {
   atFire: boolean;
   /** Dämmerung oder Nacht: draußen wird es kalt (WL-AK-48) */
   cold?: boolean;
+  /** wie viel schneller es kalt wird (nachts 1,5, WL-AK-86) */
+  coldFactor?: number;
 }
 
 export const FREEZE = 30;
@@ -75,7 +77,7 @@ export function stepNeeds(n: Needs, dt: number, c: NeedsCtx): Needs {
   let warmth = n.warmth ?? 100;
   if (c.atFire) warmth += RATES.warmFire * dt;
   else if (c.sleeping) warmth += RATES.warmSleep * dt;
-  else if (c.cold) warmth -= RATES.coldPerSec * dt;
+  else if (c.cold) warmth -= RATES.coldPerSec * (c.coldFactor ?? 1) * dt;
   else warmth += RATES.warmDay * dt;
   if ((n.warmth ?? 100) < FREEZE) fitness -= RATES.freezeFit * dt;
   return {

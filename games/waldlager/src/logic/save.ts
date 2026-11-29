@@ -238,6 +238,11 @@ export function load(store: Store): { world: World; state: State; me: string } |
       sweets: num(me.sweets) ? Math.max(0, Math.min(XMAS.pocket, Math.floor(me.sweets))) : 0,
       xmasFound: num(me.xmasFound) ? Math.max(0, Math.min(24, Math.floor(me.xmasFound))) : 0,
       xmasYear: num(me.xmasYear) ? me.xmasYear : 0,
+      // Notfall-Ausrüstung (WL-AK-79/86): Lampe ist nach dem Laden aus
+      battery: num(me.battery) ? Math.max(0, Math.min(100, me.battery)) : 100,
+      flashOn: false,
+      kitSeen: me.kitSeen === true,
+      handLanternUntil: num(me.handLanternUntil) ? me.handLanternUntil : null,
       snowballs: num(me.snowballs)
         ? Math.max(0, Math.min(SNOWBALL.pocket, Math.floor(me.snowballs)))
         : 0,

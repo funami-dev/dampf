@@ -40,7 +40,13 @@ export const LANDING = { seconds: 3, minPlaneDist: 60, bushDist: 6, trees: 10, t
 export const RADIO_REACH = 2;
 /** Hai: taucht in jedem 90-s-Zyklus 30 s lang auf */
 export const SHARK = { cycle: 90, up: 30, max: 2 };
-export const SIGHT = { day: 5, night: 3, fire: 6 };
+export const SIGHT = { day: 5, night: 2.5, fire: 6, hand: 4, flash: 7, lantern: 3, swarm: 1.5 };
+/** Taschenlampe (WL-AK-79): leer in 90 s, Sonne lädt in 2 Min., Feuer in 5 Min.; Kegel 50° */
+export const FLASH = { drain: 90, solar: 120, fire: 300, half: 25 };
+export const HAND_LANTERN = { fireflies: 5 };
+export const NIGHT_COLD = 1.5;
+export const FLASH_EMPTY =
+  "🔦 Der Akku ist leer. Morgen lädt ihn die Sonne wieder auf – oder langsam am Feuer.";
 
 export const LIMITS = { wood: 30, berries: 20, food: 20 };
 /** Essen: Sorte → Hunger + Prozent, Anzeige (WL-AK-42) */
@@ -62,7 +68,7 @@ export const NEIGH = { every: 120, minDist: 12 };
 export const COSTS = { tent: 8, fire: 3, bridge: 3, rod: 5 };
 /** Angeln (WL-AK-54): Reichweite zur Fischstelle, Ruhezeit danach */
 export const FISHING = { reach: 2.5, rest: DAY / 2 };
-export const TREE = { hits: 4, wood: 3, regrow: DAY };
+export const TREE = { hits: 4, wood: 1, chance: 1 / 3, regrow: DAY };
 export const BUSH = { berries: 4, refill: DAY / 2 };
 export const FIRE = { burn: 180, stoke: 120, max: 600, warm: 2.5 };
 export const SPEED = { walk: 3, run: 5.5 };
@@ -102,6 +108,12 @@ export interface Player {
   dizzyAt?: number;
   /** Feuerwerksraketen in der Tasche (WL-AK-65) */
   rockets: number;
+  /** Notfall-Ausrüstung (WL-AK-79): Akku 0–100, Lampe an, Erklärkarte gesehen */
+  battery: number;
+  flashOn: boolean;
+  kitSeen: boolean;
+  /** Handlaterne leuchtet bis (Spielzeit) oder null (WL-AK-86) */
+  handLanternUntil: number | null;
   /** Wichtel-Aufträge (WL-AK-70): aktueller Wunsch, Spieltag des letzten Geschenks, Zahl, Tee */
   wish: Wish | null;
   wishDay: number;
@@ -537,6 +549,10 @@ export function addPlayer(
     ringOffAt: null,
     ringBlockedUntil: null,
     rockets: 0,
+    battery: 100,
+    flashOn: false,
+    kitSeen: false,
+    handLanternUntil: null,
     wish: null,
     wishDay: -1,
     wishLast: null,
@@ -764,7 +780,10 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       sleeping: p.sleeping,
       atFire: atFire(s, p),
       cold: night || phaseOf(s.total) === "daemmerung",
+      coldFactor: night ? NIGHT_COLD : 1,
     });
+    stepFlash(s, p, dt, events);
+    if (p.handLanternUntil !== null && p.handLanternUntil <= s.total) p.handLanternUntil = null;
     if (!wasCold && p.needs.warmth < FREEZE)
       events.push({ player: p.id, text: "🥶 Dir ist kalt – mach ein Feuer oder geh ins Zelt!" });
     if (p.needs.fitness <= 0) p.exhausted = true;
@@ -878,18 +897,52 @@ function stepAnimals(w: World, s: State, dt: number, night: boolean) {
   }
 }
 
-/** Tiere, die die Figur gerade sehen kann (WL-AK-21) */
-export function visibleAnimals(s: State, p: { x: number; y: number }): Animal[] {
+/** Liegt (x, y) im Lichtkegel der Taschenlampe? (WL-AK-79/86) */
+export function inFlashCone(
+  p: { x: number; y: number; fx: number; fy: number },
+  x: number,
+  y: number,
+): boolean {
+  const dx = x - p.x;
+  const dy = y - p.y;
+  const d = Math.hypot(dx, dy);
+  if (d > SIGHT.flash) return false;
+  if (d < 0.5) return true;
+  const f = Math.hypot(p.fx, p.fy) || 1;
+  const cos = (dx * p.fx + dy * p.fy) / (d * f);
+  return cos >= Math.cos((FLASH.half * Math.PI) / 180);
+}
+
+/** Tiere, die die Figur gerade sehen kann (WL-AK-21); nachts nur im Licht (WL-AK-86) */
+export function visibleAnimals(
+  s: State,
+  p: {
+    x: number;
+    y: number;
+    fx?: number;
+    fy?: number;
+    flashOn?: boolean;
+    handLanternUntil?: number | null;
+  },
+  w?: World,
+): Animal[] {
   const night = isNight(s.total) || phaseOf(s.total) === "daemmerung";
   const burning = s.fires.filter((f) => f.until > s.total);
+  const hand = p.handLanternUntil != null && p.handLanternUntil > s.total;
+  const flash = !!p.flashOn && p.fx !== undefined && p.fy !== undefined;
+  const swarms = w ? w.fireflies.filter((_, k) => swarmLeft(s, k) > 0) : [];
   return s.animals.filter((a) => {
     if (hiddenAt(a.kind, s.total)) return false;
     const d = Math.hypot(a.x - p.x, a.y - p.y);
-    if (d <= (night ? SIGHT.night : SIGHT.day)) return true;
+    if (!night) return d <= SIGHT.day;
+    if (d <= (hand ? SIGHT.hand : SIGHT.night)) return true;
+    if (flash && inFlashCone(p as { x: number; y: number; fx: number; fy: number }, a.x, a.y))
+      return true;
+    if (d > 30) return false;
     return (
-      night &&
-      d <= SIGHT.fire + 4 &&
-      burning.some((f) => Math.hypot(f.x + 0.5 - a.x, f.y + 0.5 - a.y) <= SIGHT.fire)
+      burning.some((f) => Math.hypot(f.x + 0.5 - a.x, f.y + 0.5 - a.y) <= SIGHT.fire) ||
+      s.lanterns.some((l) => Math.hypot(l.x + 0.5 - a.x, l.y + 0.5 - a.y) <= SIGHT.lantern) ||
+      swarms.some((f) => Math.hypot(f.x + 0.5 - a.x, f.y + 0.5 - a.y) <= SIGHT.swarm)
     );
   });
 }
@@ -1030,6 +1083,8 @@ export function act(w: World, s: State, p: Player): string | null {
       if (p.chop.hits < TREE.hits) return "Tock!";
       p.chop = null;
       s.stumps[a.target] = s.total + TREE.regrow;
+      // Holz ist knapp (WL-AK-87): nur mit 33 % Chance 1 Holz
+      if (nextRand(s) >= TREE.chance) return "Der Baum ist gefallen – aber das Holz ist morsch.";
       p.wood = Math.min(LIMITS.wood, p.wood + TREE.wood);
       return `+${TREE.wood} Holz`;
     }
@@ -1151,11 +1206,12 @@ export function canBridgeAt(w: World, s: State, x: number, y: number): boolean {
   return w.terrain[i] === T.WATER && !s.bridges[i];
 }
 
-export type BuildKind = "tent" | "fire" | "bridge" | "rod" | "lantern" | "snowman";
+export type BuildKind = "tent" | "fire" | "bridge" | "rod" | "lantern" | "snowman" | "handlantern";
 
 export function build(w: World, s: State, p: Player, kind: BuildKind): string {
   if (kind === "lantern") return buildLantern(w, s, p);
   if (kind === "snowman") return buildSnowman(w, s, p);
+  if (kind === "handlantern") return buildHandLantern(s, p);
   const cost = COSTS[kind];
   if (kind === "rod" && p.rod) return "Du hast schon eine Angel.";
   if (p.wood < cost) return `Dafür brauchst du ${cost} Holz.`;
@@ -1496,6 +1552,41 @@ function stepBalls(w: World, s: State, dt: number, events: GameEvent[]) {
     if (done.has(b.id)) s.splashes.push({ x: b.x, y: b.y, at: s.total });
   }
   s.balls = s.balls.filter((b) => !done.has(b.id));
+}
+
+// --- Notfall-Ausrüstung: Taschenlampe, Handlaterne (WL-AK-79/86) -------------------------
+
+/** Taschenlampe an/aus */
+export function toggleFlash(p: Player): string | null {
+  if (p.flashOn) {
+    p.flashOn = false;
+    return null;
+  }
+  if (p.battery <= 0) return FLASH_EMPTY;
+  p.flashOn = true;
+  return null;
+}
+
+/** Akku: leert sich mit Lampe an; Sonne lädt tagsüber, Feuer nachts langsam (Lampe aus) */
+function stepFlash(s: State, p: Player, dt: number, events: GameEvent[]) {
+  const ph = phaseOf(s.total);
+  if (ph === "morgen" || ph === "tag") p.battery += (dt * 100) / FLASH.solar;
+  else if (!p.flashOn && atFire(s, p)) p.battery += (dt * 100) / FLASH.fire;
+  if (p.flashOn) p.battery -= (dt * 100) / FLASH.drain;
+  p.battery = Math.max(0, Math.min(100, p.battery));
+  if (p.flashOn && p.battery <= 0) {
+    p.flashOn = false;
+    events.push({ player: p.id, text: FLASH_EMPTY });
+  }
+}
+
+function buildHandLantern(s: State, p: Player): string {
+  if (p.fireflies < HAND_LANTERN.fireflies)
+    return `Für eine Handlaterne brauchst du ${HAND_LANTERN.fireflies} Glühwürmchen.`;
+  p.fireflies -= HAND_LANTERN.fireflies;
+  // leuchtet bis zum nächsten Morgen
+  p.handLanternUntil = (Math.floor(s.total / DAY) + 1) * DAY;
+  return "🏮 Deine Handlaterne leuchtet bis zum Morgen.";
 }
 
 export const BURROW_FOUND = "🍵 Du hast die versteckte Hügelhöhle gefunden!";

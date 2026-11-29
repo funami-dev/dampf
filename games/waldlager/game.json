@@ -11,8 +11,19 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.22.0",
+  "version": "1.23.0",
   "changelog": [
+    {
+      "version": "1.23.0",
+      "date": "2026-11-29",
+      "time": "15:40",
+      "items": [
+        "Deine Notfall-Ausrüstung: Taschenlampe mit Akku, den die Sonne wieder auflädt 🔦",
+        "Die Nacht ist jetzt richtig dunkel und kalt – Feuer, Laternen und Glühwürmchen spenden Licht",
+        "Bau dir eine Handlaterne aus Glühwürmchen 🏮",
+        "Holz ist knapp: Nicht jeder Baum gibt brauchbares Holz 🪵"
+      ]
+    },
     {
       "version": "1.22.0",
       "date": "2026-11-29",
