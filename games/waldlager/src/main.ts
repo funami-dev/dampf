@@ -26,6 +26,7 @@ import {
   nearbyPlayer,
   type ItemKind,
   hasApples,
+  hasCoconuts,
   type FoodKind,
   build,
   buildSpot,
@@ -111,7 +112,7 @@ layer.innerHTML = `
       <div class="wl-bar" data-n="rest"><span><em aria-hidden="true">😴</em><u>Müdigkeit</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="fitness"><span><em aria-hidden="true">💪</em><u>Fitness</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="warmth" hidden><span><em aria-hidden="true">🔥</em><u>Wärme</u></span><i><b></b></i></div>
-      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span></div>
+      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="coconuts" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span></div>
       <div class="wl-inv wl-tools" aria-label="Werkzeuge"><button class="wl-bag" type="button" data-b="bag" aria-label="🎒 Vorräte" aria-expanded="false">🎒</button> <span data-h="axe" title="Axt">🪓</span> <span data-h="rod" title="Angel" hidden>🎣</span> <span data-h="hand" hidden title="Handlaterne">🏮</span> <span data-h="battery" title="Akku der Taschenlampe">🔦 100%</span></div>
     </div>
     <div class="wl-side">
@@ -264,6 +265,7 @@ const ACTION_EMOJI: Record<ActionKind, string> = {
   catch: "✨",
   presents: "🎁",
   snow: "❄️",
+  coconut: "🥥",
 };
 /** Texturen mit Schnee-Variante (`key~s`) */
 const snowKeys = new Set<string>();
@@ -1789,7 +1791,7 @@ class WorldScene extends Phaser.Scene {
               stump
                 ? "stump"
                 : sk(
-                    `${hasApples(world, state, tree - 1) ? "apple" : treeKind(world, tree - 1)}${hash(x, y) & 1}`,
+                    `${hasApples(world, state, tree - 1) ? "apple" : world.trees[tree - 1]!.palm && !hasCoconuts(world, state, tree - 1) ? "palmeleer" : treeKind(world, tree - 1)}${hash(x, y) & 1}`,
                   ),
             )
             .setOrigin(0.5, stump ? 0.7 : 0.94)
@@ -2587,7 +2589,7 @@ function updateHud() {
     if (rb.textContent !== label) rb.textContent = label;
     rb.classList.toggle("primary", p.ringOn);
   }
-  for (const k of ["apples", "mushrooms", "cans", "fish"] as const) {
+  for (const k of ["apples", "mushrooms", "cans", "fish", "coconuts"] as const) {
     const el = hud(k);
     el.hidden = p[k] <= 0;
     el.textContent = `${FOODS[k].icon} ${p[k]}`;
@@ -2984,6 +2986,19 @@ if (debugEnabled) {
       return null;
     },
     stoneSpot: () => (world.stoneCircle ? [world.stoneCircle.x, world.stoneCircle.y] : null),
+    palmSpot: () => {
+      // Stehfeld neben der nächsten Palme mit Kokosnüssen: [Palme x, y, Stehfeld x, y]
+      const p = me();
+      const list = world.trees
+        .map((t, k) => ({ t, k, d: Math.hypot(t.x - p.x, t.y - p.y) }))
+        .filter((o) => hasCoconuts(world, state, o.k))
+        .sort((a, b) => a.d - b.d);
+      for (const { t } of list) {
+        const r = standFor(t.x, t.y, ["coconut"]);
+        if (r) return r;
+      }
+      return null;
+    },
     snowSpot: () => {
       // Feld nahe der Figur, auf dem „Schnee nehmen“ die Aktion ist: [x, y]
       const p = me();

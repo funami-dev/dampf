@@ -18,6 +18,8 @@ export interface DebugHooks {
   xmasSpot(): [number, number, number, number] | null;
   /** Feld, auf dem „Schnee nehmen“ die Aktion ist (WL-AK-85) */
   snowSpot(): [number, number] | null;
+  /** Stehfeld neben einer Palme mit Kokosnüssen (WL-AK-91) */
+  palmSpot(): [number, number, number, number] | null;
   /** Feld neben der Schatztruhe bzw. Mitte des Steinkreises (WL-AK-80) */
   castleSpot(): [number, number] | null;
   stoneSpot(): [number, number] | null;

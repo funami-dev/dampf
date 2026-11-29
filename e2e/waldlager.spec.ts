@@ -106,6 +106,7 @@ interface Hooks {
   xmasSpot(): [number, number, number, number] | null;
   snowSpot(): [number, number] | null;
   castleSpot(): [number, number] | null;
+  palmSpot(): [number, number, number, number] | null;
   stoneSpot(): [number, number] | null;
   appleSpot(): [number, number, number, number] | null;
 }
@@ -1741,5 +1742,21 @@ test("WL-AK-90: Handy – kein Knopf verdeckt einen anderen, auch beim Laufen", 
   await page.waitForTimeout(600);
   expect(await covered()).toEqual([]);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-91: Kokosnuss von der Palme schütteln", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page, "", 4242);
+  const [tx, ty, sx, sy] = (await hooks(page, (h) => h.palmSpot()))!;
+  await page.evaluate(
+    ([tx, ty, sx, sy]) =>
+      (window.__dampf as Hooks).teleport(sx! + 0.5, sy! + 0.5, tx! - sx!, ty! - sy!),
+    [tx, ty, sx, sy],
+  );
+  await resume();
+  await expect(page.getByRole("button", { name: "Aktion" })).toContainText("Kokosnuss schütteln");
+  await tap("Aktion");
+  await expect(page.locator('[data-h="coconuts"]')).toHaveText("🥥 1");
   expect(errors).toEqual([]);
 });

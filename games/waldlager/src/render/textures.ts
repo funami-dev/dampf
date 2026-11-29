@@ -170,10 +170,15 @@ export function addLandscape(tex: Phaser.Textures.TextureManager) {
         const y = 11 + dy * k * 0.6 + (k * k) / 14;
         g.fillRect(Math.round(x), Math.round(y), 2, 2);
       }
+    // ohne Kokosnüsse (WL-AK-91)
+    const [e, eg] = canvas(26, 44);
+    eg.drawImage(c, 0, 0);
+    tex.addCanvas(`palmeleer${v}`, e);
     // Kokosnüsse
     g.fillStyle = "#5b3a1e";
     g.fillRect(top - 1, 13, 2, 2);
     g.fillRect(top + 2, 13, 2, 2);
+    g.fillRect(top + 1, 15, 2, 2);
     tex.addCanvas(`palme${v}`, c);
   }
   // Steinkreis: aufrechter grauer Stein
@@ -933,7 +938,7 @@ export function addSnowVariants(tex: Phaser.Textures.TextureManager) {
   const objectKeys = tex
     .getTextureKeys()
     .filter((k) =>
-      /^(kiefer|laub|apple|birke|tanne|tree|palme)\d$|^(bush|bushEmpty|hut|burrow)$|^peak\d$/.test(
+      /^(kiefer|laub|apple|birke|tanne|tree|palme|palmeleer)\d$|^(bush|bushEmpty|hut|burrow)$|^peak\d$/.test(
         k,
       ),
     );

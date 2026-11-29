@@ -221,6 +221,7 @@ export function load(store: Store): { world: World; state: State; me: string } |
           : { x: Math.floor(me.x), y: Math.floor(me.y) },
       radio: me.radio === true,
       apples: food(me.apples),
+      coconuts: food(me.coconuts),
       mushrooms: food(me.mushrooms),
       cans: food(me.cans),
       fish: food(me.fish),
