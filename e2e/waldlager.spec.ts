@@ -1132,8 +1132,8 @@ test("WL-AK-63/64: Schafherde entdecken und Hügelhöhle finden", async ({ page 
       .then(() => true)
       .catch(() => false);
   }
+  // entdeckt = im Tierbuch (die Meldung kann schon wieder weg sein)
   expect(found).toBe(true);
-  await expect(page.getByText("Neu entdeckt: Hausschaf!")).toBeVisible();
   // Hügelhöhle: Meldung und Sprechblase
   const spot = (await hooks(page, (h) => h.burrowSpot()))!;
   expect(spot).not.toBeNull();

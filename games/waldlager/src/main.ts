@@ -357,7 +357,7 @@ const WHEEL_SMALL = 52;
 let wheelMovingUntil = 0;
 function layoutWheel() {
   // solange ein Finger auf dem Rad liegt, bewegt sich nichts (WL-AK-90)
-  if (wheelPresses.size) return;
+  if ([...wheelPresses.values()].some((p) => p.b.closest(".wl-actions"))) return;
   const walking = me().moving || Math.hypot(stick.x, stick.y) > 0.15;
   // nach dem Stehenbleiben bleibt das Rad noch 1,5 s klein: wer gleich tippt, trifft
   if (walking) wheelMovingUntil = performance.now() + WHEEL_SETTLE;
@@ -387,11 +387,14 @@ function layoutWheel() {
 // wird dann unterdrückt, damit nichts doppelt passiert.
 const WHEEL_SETTLE = 1500;
 const wheelPresses = new Map<number, { b: HTMLButtonElement; t: number }>();
+/** Spiel-Knöpfe mit eigener Tipp-Erkennung bei Touch: Rad, Bau-/Essens-Leiste, oben ☰ und 🎒 */
+const TAP_BUTTONS = ".wl-actions .wl-btn, .wl-buildbar .wl-btn, .wl-top button";
 let ownClick = false;
 let blockClicksUntil = 0;
 layer.addEventListener("pointerdown", (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".wl-actions .wl-btn");
-  if (!b || !layer.classList.contains("wl-mobile")) return;
+  if (e.pointerType !== "touch") return;
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>(TAP_BUTTONS);
+  if (!b) return;
   wheelPresses.set(e.pointerId, { b, t: performance.now() });
   try {
     b.setPointerCapture(e.pointerId);
@@ -403,8 +406,11 @@ layer.addEventListener("pointerup", (e) => {
   const press = wheelPresses.get(e.pointerId);
   if (!press) return;
   wheelPresses.delete(e.pointerId);
-  // lange gedrückt: nur den Namen zeigen
-  if (performance.now() - press.t >= 500 || press.b.disabled || press.b.hidden) return;
+  // im Aktionsrad lange gedrückt: nur den Namen zeigen
+  const inWheel = !!press.b.closest(".wl-actions");
+  if (inWheel && layer.classList.contains("wl-mobile") && performance.now() - press.t >= 500)
+    return;
+  if (press.b.disabled || press.b.hidden || !press.b.isConnected) return;
   blockClicksUntil = performance.now() + 600;
   ownClick = true;
   press.b.click();
@@ -415,7 +421,7 @@ layer.addEventListener(
   "click",
   (e) => {
     if (ownClick || performance.now() > blockClicksUntil) return;
-    if (!(e.target as HTMLElement).closest(".wl-actions .wl-btn")) return;
+    if (!(e.target as HTMLElement).closest(TAP_BUTTONS)) return;
     e.stopImmediatePropagation();
     e.preventDefault();
   },

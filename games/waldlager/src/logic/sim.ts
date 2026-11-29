@@ -68,7 +68,8 @@ export const NEIGH = { every: 120, minDist: 12 };
 export const COSTS = { tent: 8, fire: 3, bridge: 3, rod: 5 };
 /** Angeln (WL-AK-54): Reichweite zur Fischstelle, Ruhezeit danach */
 export const FISHING = { reach: 2.5, rest: DAY / 2 };
-export const TREE = { hits: 4, wood: 1, chance: 1 / 3, regrow: DAY };
+/** Holz ist knapp (WL-AK-87): jeder dritte gefällte Baum gibt 1 Holz */
+export const TREE = { hits: 4, wood: 1, every: 3, regrow: DAY };
 export const BUSH = { berries: 4, refill: DAY / 2 };
 export const FIRE = { burn: 180, stoke: 120, max: 600, warm: 2.5 };
 export const SPEED = { walk: 3, run: 5.5 };
@@ -108,6 +109,8 @@ export interface Player {
   dizzyAt?: number;
   /** Feuerwerksraketen in der Tasche (WL-AK-65) */
   rockets: number;
+  /** gefällte Bäume seit dem letzten Holz (0–2, WL-AK-87) */
+  felled: number;
   /** Notfall-Ausrüstung (WL-AK-79): Akku 0–100, Lampe an, Erklärkarte gesehen */
   battery: number;
   flashOn: boolean;
@@ -557,6 +560,7 @@ export function addPlayer(
     ringOffAt: null,
     ringBlockedUntil: null,
     rockets: 0,
+    felled: 0,
     battery: 100,
     flashOn: false,
     kitSeen: false,
@@ -1109,8 +1113,12 @@ export function act(w: World, s: State, p: Player): string | null {
       if (p.chop.hits < TREE.hits) return "Tock!";
       p.chop = null;
       s.stumps[a.target] = s.total + TREE.regrow;
-      // Holz ist knapp (WL-AK-87): nur mit 33 % Chance 1 Holz
-      if (nextRand(s) >= TREE.chance) return "Der Baum ist gefallen – aber das Holz ist morsch.";
+      // Holz ist knapp (WL-AK-87): jeder dritte gefällte Baum gibt 1 Holz
+      p.felled = (p.felled + 1) % TREE.every;
+      if (p.felled !== 0) {
+        const left = TREE.every - p.felled;
+        return `Der Baum ist gefallen – das Holz ist morsch. Noch ${left === 1 ? "1 Baum" : `${left} Bäume`} bis zum nächsten Holz.`;
+      }
       p.wood = Math.min(LIMITS.wood, p.wood + TREE.wood);
       return `+${TREE.wood} Holz`;
     }

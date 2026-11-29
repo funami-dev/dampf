@@ -164,12 +164,12 @@ describe("WL-AK-86: Dunkle Nacht", () => {
 });
 
 describe("WL-AK-87: Holz ist knapp", () => {
-  it("etwa ein Drittel der Bäume gibt 1 Holz, nie mehr", () => {
+  it("genau jeder dritte gefällte Baum gibt 1 Holz; Zähler wird gespeichert", () => {
     const { s, p } = setup();
-    let wood = 0;
-    let fallen = 0;
+    const got: number[] = [];
+    const texts: string[] = [];
     for (const t of w.trees) {
-      if (fallen >= 300) break;
+      if (got.length >= 7) break;
       if (t.fallen || t.apple) continue;
       const k = w.trees.indexOf(t);
       const spot = [
@@ -183,15 +183,21 @@ describe("WL-AK-87: Holz ist knapp", () => {
       s.mushrooms = [];
       const a = actionFor(w, s, p);
       if (a?.kind !== "chop" || a.target !== k) continue;
-      for (let i = 0; i < TREE.hits; i++) act(w, s, p);
+      let msg = "";
+      for (let i = 0; i < TREE.hits; i++) msg = act(w, s, p) ?? "";
       keepAwake(p);
       p.exhausted = false;
-      expect(p.wood).toBeLessThanOrEqual(1);
-      wood += p.wood;
-      fallen++;
+      got.push(p.wood);
+      texts.push(msg);
     }
-    expect(fallen).toBe(300);
-    expect(wood / fallen).toBeGreaterThan(0.25);
-    expect(wood / fallen).toBeLessThan(0.42);
+    expect(got).toEqual([0, 0, 1, 0, 0, 1, 0]);
+    expect(texts[0]).toMatch(/Noch 2 Bäume/);
+    expect(texts[1]).toMatch(/Noch 1 Baum bis/);
+    expect(texts[2]).toBe("+1 Holz");
+    // Zähler steht jetzt bei 1 und übersteht Speichern/Laden
+    expect(p.felled).toBe(1);
+    const store = memory();
+    save(store, 21, s, "me");
+    expect(load(store)!.state.players.me!.felled).toBe(1);
   });
 });
