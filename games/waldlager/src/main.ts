@@ -161,6 +161,8 @@ let landedAt = -Infinity;
 let hutAngle: number | null = null;
 /** Sprechblase des Hügel-Wichtels sichtbar (WL-AK-64) */
 let burrowTalk = false;
+/** Bau-Vorschau: "ok" (grün), "bad" (rot) oder null (Test-Hook, WL-AK-83) */
+let ghostShown: "ok" | "bad" | null = null;
 /** Deckkraft der eigenen Figur (Test-Hook, WL-AK-69) */
 let meAlpha = 1;
 const nightCtx = night.getContext("2d")!;
@@ -1506,6 +1508,7 @@ class WorldScene extends Phaser.Scene {
   /** Spuren im Schnee (WL-AK-76) */
   prints!: Phaser.GameObjects.Graphics;
   ghost!: Phaser.GameObjects.Image;
+  ghostIcon: Phaser.GameObjects.Text | null = null;
   prevX = new WeakMap<object, number>();
 
   constructor() {
@@ -1871,12 +1874,30 @@ class WorldScene extends Phaser.Scene {
       const spot = buildSpot(p);
       const ok =
         canBuildAt(world, state, spot.x, spot.y) || canBridgeAt(world, state, spot.x, spot.y);
+      const gx = isoX(spot.x, spot.y);
+      const gy = isoY(spot.x, spot.y, hAt(spot.x, spot.y));
+      // kräftiger Rahmen, sanft pulsierend, mit 🔨 darüber (WL-AK-83)
       this.ghost
         .setTexture(ok ? "ghost" : "ghostBad")
-        .setPosition(isoX(spot.x, spot.y), isoY(spot.x, spot.y, hAt(spot.x, spot.y)))
+        .setPosition(gx, gy)
         .setDepth(-1e5)
+        .setAlpha(0.75 + 0.25 * Math.sin(time / 220))
         .setVisible(true);
-    } else this.ghost.setVisible(false);
+      if (!this.ghostIcon)
+        this.ghostIcon = this.add
+          .text(0, 0, "🔨", { fontFamily: "system-ui", fontSize: "10px" })
+          .setOrigin(0.5, 1)
+          .setResolution(4);
+      this.ghostIcon
+        .setPosition(gx, gy - 2 - Math.abs(Math.sin(time / 300)) * 2)
+        .setDepth(1e6)
+        .setVisible(true);
+      ghostShown = ok ? "ok" : "bad";
+    } else {
+      this.ghost.setVisible(false);
+      this.ghostIcon?.setVisible(false);
+      ghostShown = null;
+    }
 
     drawNight(cam, time);
   }
@@ -2364,6 +2385,7 @@ if (debugEnabled) {
         hut: world.hut,
         burrow: world.burrow,
         burrowTalk,
+        ghost: ghostShown,
         hutRockets: state.hutRockets,
         fireworks: state.fireworks.map((f) => f.style),
         fireworkParticles,

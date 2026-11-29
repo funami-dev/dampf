@@ -68,6 +68,7 @@ interface WlState {
   snow: boolean;
   flakes: number;
   snowmen: number;
+  ghost: "ok" | "bad" | null;
   lanterns: number;
   fireworks: string[];
   fireworkParticles: number;
@@ -1371,5 +1372,52 @@ test("WL-AK-78: am Computer bleibt die Bedienung wie bisher", async ({ page }) =
   await expect(page.locator('[data-b="build"] .e')).toBeHidden();
   const b = (await page.getByRole("button", { name: "Aktion" }).boundingBox())!;
   expect(b.width).toBeGreaterThan(b.height * 1.5);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-82: Handy – kein Vergrößern", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobile");
+  const { errors, tap } = await startGame(page);
+  const meta = await page.locator('meta[name="viewport"]').getAttribute("content");
+  expect(meta).toContain("maximum-scale=1");
+  for (const sel of ['[data-b="build"]', '[data-b="eat"]', '[data-b="act"]', ".wl-stick"])
+    expect(await page.locator(sel).evaluate((el) => getComputedStyle(el).touchAction)).toBe("none");
+  await tap("Bauen");
+  expect(
+    await page.locator('[data-b="tent"]').evaluate((el) => getComputedStyle(el).touchAction),
+  ).toBe("none");
+  await tap("✕");
+  // schnell mehrfach tippen: auf Rad-Knöpfe und auf die Spielfläche
+  const vp = page.viewportSize()!;
+  for (let i = 0; i < 4; i++) {
+    await page.touchscreen.tap(vp.width / 2, vp.height / 2);
+    await page.touchscreen.tap(vp.width - 50, vp.height - 50);
+  }
+  expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-83: Bau-Vorschau mit Rahmen, auch im Schnee", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page, "2026-12-05");
+  const [sx, sy, fx, fy] = (await hooks(page, (h) => h.buildSpot()))!;
+  await page.evaluate(
+    ([sx, sy, fx, fy]) => (window.__dampf as Hooks).teleport(sx! + 0.5, sy! + 0.5, fx, fy),
+    [sx, sy, fx, fy],
+  );
+  await resume();
+  expect((await state(page)).ghost).toBeNull();
+  await tap("Bauen");
+  await expect.poll(async () => (await state(page)).ghost).toBe("ok");
+  // vor Wasser: geht nicht
+  // lakeSpot: [Ufer x, y, See x, y] – Blick aufs Wasser
+  const [rx, ry, lx, ly] = (await hooks(page, (h) => h.lakeSpot()))!;
+  await page.evaluate(
+    ([x, y, lx, ly]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5, lx! - x!, ly! - y!),
+    [rx, ry, lx, ly],
+  );
+  await expect.poll(async () => (await state(page)).ghost).toBe("bad");
+  await tap("✕");
+  await expect.poll(async () => (await state(page)).ghost).toBeNull();
   expect(errors).toEqual([]);
 });
