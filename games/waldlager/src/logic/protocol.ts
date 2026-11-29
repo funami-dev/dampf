@@ -546,6 +546,7 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
         xmasFound: 0,
         xmasYear: 0,
         snowballs: 0,
+        felled: 0,
         battery: 100,
         flashOn: false,
         kitSeen: true,

@@ -774,3 +774,8 @@
   align-items: center;
   gap: 8px;
 }
+
+/* kleine Knöpfe immer über dem großen Aktionsknopf (WL-AK-90) */
+.wl-mobile .wl-actions .wl-btn:not(.wl-act) {
+  z-index: 2;
+}

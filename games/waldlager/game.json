@@ -11,8 +11,17 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.24.0",
+  "version": "1.24.1",
   "changelog": [
+    {
+      "version": "1.24.1",
+      "date": "2026-11-29",
+      "time": "18:21",
+      "items": [
+        "Fehler behoben: Auf dem Handy reagieren die Knöpfe jetzt bei jedem Tippen – auch beim Hacken und Brückenbauen",
+        "Holz: Jeder dritte gefällte Baum gibt sicher 1 Holz – du siehst, wie viele Bäume noch fehlen"
+      ]
+    },
     {
       "version": "1.24.0",
       "date": "2026-11-29",

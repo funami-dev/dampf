@@ -301,9 +301,10 @@ Drei Leisten von 0 bis 100 % stehen immer oben im Bild:
 ## Tätigkeiten
 
 - **Holz hacken:** An einem Baum die Aktionstaste mehrmals drücken bzw. halten. Nach 4 Schlägen
-  fällt der Baum und wird zum Baumstumpf. **Holz ist knapp** (Feedback `fb_st7f83c3`): Nur mit
-  **33 % Chance** gibt der Baum **1 Holz** („+1 Holz“); sonst „Der Baum ist gefallen – aber das
-  Holz ist morsch.“ Nach einem Spieltag wächst er nach. Nur Holz hacken, keine
+  fällt der Baum und wird zum Baumstumpf. **Holz ist knapp** (Feedback `fb_st7f83c3`): **Jeder
+  dritte gefällte Baum** gibt **1 Holz** („+1 Holz“, gezählt je Figur, auch über Speichern
+  hinweg); die anderen melden „Der Baum ist gefallen – das Holz ist morsch. Noch 2 Bäume bis zum
+  nächsten Holz.“ (bzw. „Noch 1 Baum …“). Nach einem Spieltag wächst er nach. Nur Holz hacken, keine
   anderen Werkzeuge.
 - **Beeren pflücken:** Ein Strauch hat 4 Beeren. Pflücken legt sie ins Inventar. Essen geht per
   Taste bzw. Button „Essen“. Leere Sträucher füllen sich nach einem halben Spieltag wieder.
@@ -655,7 +656,7 @@ Bedienung wie bisher.
     Darüber steht klein und einzeilig, was passiert (z. B. „Holz hacken“).
   - Um ihn herum im **Viertelkreis** kleine runde Emoji-Knöpfe (etwa 52 px), nur die gerade
     möglichen, in fester Reihenfolge: 🍽️ Essen, 🔨 Bauen, 🗺️ Karte, 📦 Truhe, 🤝 Geben,
-    🚀 Zünden, 💍 Ring, 🍵 Wichtel, 🔦 Lampe. Bei mehr als 5 ein zweiter, äußerer Bogen.
+    🚀 Zünden, 💍 Ring, 🍵 Wichtel, 🔦 Lampe. Innen höchstens 4, bei mehr ein zweiter, äußerer Bogen (bis 6).
   - Jeder Knopf behält seinen Namen für Screenreader; **lange drücken** (½ Sekunde) zeigt den
     Namen kurz an.
 - **Joystick als Drücker:** Kurz auf den Joystick tippen (unter ¼ Sekunde, ohne zu ziehen) löst
@@ -668,8 +669,15 @@ Bedienung wie bisher.
 - Ziel: deutlich mehr von der Welt zu sehen; Bedienelemente überdecken die Bildmitte nicht.
 - **Rad beim Laufen** (Feedback `fb_56qlky57`): Solange die Figur läuft, rutschen die kleinen
   Knöpfe des Aktionsrads mit einer weichen Animation (etwa ¼ Sekunde) näher an den großen Knopf
-  und werden kleiner (etwa 70 %). Steht die Figur ¼ Sekunde still, gehen sie wieder auf. Bedienbar
+  und werden kleiner (etwa 70 %). Steht die Figur 1,5 Sekunden still, gehen sie wieder auf. Bedienbar
   bleiben sie auch beim Laufen.
+- **Zuverlässiges Tippen** (Fehler): Ein Tipp auf einen Spiel-Knopf (Aktionsrad, Bau- und
+  Essens-Leiste, ☰, 🎒) zählt bei Touch, sobald der Finger auf dem Knopf aufsetzt und wieder
+  loslässt – auch wenn sich der Knopf dazwischen bewegt und unabhängig davon, ob der Browser
+  selbst einen Klick meldet; er löst genau einmal aus. Nach dem Stehenbleiben bleibt das Rad noch **1,5 Sekunden** klein,
+  damit man direkt nach dem Laufen trifft; solange ein Finger auf dem Rad liegt, verschiebt es
+  sich nicht. **Kein Knopf verdeckt einen anderen** – weder im Stehen noch beim Laufen (dann rückt
+  das Rad nur auf etwa 80 % zusammen); die kleinen Knöpfe liegen über dem großen.
 - **🎒 Beutel statt Vorratszeile** (Feedback `fb_wxcplk9w`): Oben links steht auf dem Handy statt
   der Vorräte nur ein runder Knopf **🎒**. Antippen klappt die Vorräte auf (alle Sorten mit Zahl),
   nochmal antippen klappt sie wieder zu; das Spiel läuft dabei weiter. Immer sichtbar daneben
@@ -1099,10 +1107,17 @@ Figur steht.
   Glühwürmchen, leuchtet bis zum Morgen und übersteht Speichern/Laden. Nachts sinkt die Wärme
   1,5-mal so schnell. (E2E) Nachts mit 5 Glühwürmchen „🏮 Handlaterne“ bauen → 🏮 in der Anzeige;
   Taschenlampe an → Kegel sichtbar (Test-Hook).
-- **WL-AK-87** (Vitest) Holz (`fb_st7f83c3`): Ein Baum fällt nach 4 Schlägen immer; über viele
-  Bäume gibt etwa ein Drittel 1 Holz (zwischen 25 % und 42 % bei 300 Bäumen), nie mehr als 1.
+- **WL-AK-87** (Vitest) Holz (`fb_st7f83c3`): Ein Baum fällt nach 4 Schlägen immer; genau jeder
+  dritte gefällte Baum gibt 1 Holz (Folge 0, 0, 1, 0, 0, 1 …), die Meldung nennt, wie viele
+  Bäume noch fehlen; der Zähler übersteht Speichern/Laden.
 - **WL-AK-88** (E2E Mobile) Rad beim Laufen (`fb_56qlky57`): Während der Joystick die Figur bewegt,
-  sind die kleinen Knöpfe kleiner und näher am großen Knopf; nach dem Loslassen wieder normal.
+  sind die kleinen Knöpfe kleiner und näher am großen Knopf; nach dem Loslassen (1,5 s) wieder
+  normal.
+- **WL-AK-90** (E2E Mobile) Zuverlässiges Tippen: Joystick ziehen, loslassen und sofort auf
+  „Bauen“ tippen öffnet die Bau-Leiste – sechsmal hintereinander; ein Tipp, bei dem das Rad
+  dazwischen aufgeht, zählt genau einmal (Essen-Leiste geht auf, nicht wieder zu).
+  Auf iPhone 13 und iPhone SE ist jeder sichtbare Knopf im Stehen und beim Laufen an seiner Mitte
+  und vier inneren Punkten selbst antippbar (nichts liegt darüber).
 - **WL-AK-89** (E2E Mobile) Beutel (`fb_wxcplk9w`): Oben links ist ein 🎒-Knopf, die Vorräte sind
   zugeklappt, 🔦 Akku ist sichtbar; Antippen → Vorräte (z. B. 🪵) sichtbar; nochmal → zu.
   (E2E Desktop) Vorratszeile wie bisher, kein Beutel.
