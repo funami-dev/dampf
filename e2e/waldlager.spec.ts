@@ -1033,6 +1033,16 @@ test("WL-AK-48: nachts erscheint die Wärme-Leiste", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Los geht's" }).click();
   await landed(page);
+  // auf dem Handy steht die Wärme als Viertel im Ring um den Joystick (WL-AK-84)
+  if (isMobile(page)) {
+    await hooks(page, (h) => h.setTime(100));
+    await expect.poll(async () => (await state(page)).rings.warmth).toBeNull();
+    await hooks(page, (h) => h.setTime(500));
+    await expect.poll(async () => (await state(page)).rings.warmth).not.toBeNull();
+    await expect(page.locator(".wl-rings")).toContainText("🔥");
+    await expectNoErrors(errors);
+    return;
+  }
   const bar = page.locator('.wl-bar[data-n="warmth"]');
   await hooks(page, (h) => h.setTime(100));
   await expect(bar).toBeHidden();
