@@ -39,6 +39,7 @@ import {
   visibleAnimals,
   movePlayer,
   stepWorld,
+  type ActionKind,
   type BuildKind,
   type Player,
   type State,
@@ -102,10 +103,10 @@ layer.innerHTML = `
   <canvas class="wl-night"></canvas>
   <div class="wl-top">
     <div class="wl-hud" role="status">
-      <div class="wl-bar" data-n="hunger"><span>Hunger</span><i><b></b></i></div>
-      <div class="wl-bar" data-n="rest"><span>Müdigkeit</span><i><b></b></i></div>
-      <div class="wl-bar" data-n="fitness"><span>Fitness</span><i><b></b></i></div>
-      <div class="wl-bar" data-n="warmth" hidden><span>Wärme</span><i><b></b></i></div>
+      <div class="wl-bar" data-n="hunger"><span><em aria-hidden="true">🍗</em><u>Hunger</u></span><i><b></b></i></div>
+      <div class="wl-bar" data-n="rest"><span><em aria-hidden="true">😴</em><u>Müdigkeit</u></span><i><b></b></i></div>
+      <div class="wl-bar" data-n="fitness"><span><em aria-hidden="true">💪</em><u>Fitness</u></span><i><b></b></i></div>
+      <div class="wl-bar" data-n="warmth" hidden><span><em aria-hidden="true">🔥</em><u>Wärme</u></span><i><b></b></i></div>
       <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span></div>
       <div class="wl-inv wl-tools" aria-label="Werkzeuge"><span data-h="axe" title="Axt">🪓</span> <span data-h="rod" title="Angel" hidden>🎣</span></div>
     </div>
@@ -118,31 +119,31 @@ layer.innerHTML = `
       </div>
       <div class="wl-room" data-h="room" hidden></div>
       <div class="wl-away" data-h="away" role="status" hidden></div>
-      <button class="wl-btn" type="button" data-b="menu">Menü</button>
+      <button class="wl-btn wl-menu" type="button" data-b="menu" aria-label="Menü"><span class="e" aria-hidden="true">☰</span><span class="t">Menü</span></button>
     </div>
   </div>
   <div class="wl-toast" role="status"></div>
   <div class="wl-buildbar" hidden>
-    <button class="wl-btn" type="button" data-b="tent">Zelt (${COSTS.tent} Holz)</button>
-    <button class="wl-btn" type="button" data-b="fire">Lagerfeuer (${COSTS.fire} Holz)</button>
-    <button class="wl-btn" type="button" data-b="bridge">Brücke (${COSTS.bridge} Holz)</button>
-    <button class="wl-btn" type="button" data-b="rod">Angel (${COSTS.rod} Holz)</button>
-    <button class="wl-btn" type="button" data-b="snowman" hidden>⛄ Schneemann (${XMAS.snowmanWood} Holz)</button>
-    <button class="wl-btn" type="button" data-b="lantern">🏮 Laterne (${LANTERN.wood} Holz + ${LANTERN.fireflies} ✨)</button>
+    <button class="wl-btn" type="button" data-b="tent" aria-label="Zelt (${COSTS.tent} Holz)"><span class="e" aria-hidden="true">⛺ ${COSTS.tent}🪵</span><span class="t">Zelt (${COSTS.tent} Holz)</span></button>
+    <button class="wl-btn" type="button" data-b="fire" aria-label="Lagerfeuer (${COSTS.fire} Holz)"><span class="e" aria-hidden="true">🔥 ${COSTS.fire}🪵</span><span class="t">Lagerfeuer (${COSTS.fire} Holz)</span></button>
+    <button class="wl-btn" type="button" data-b="bridge" aria-label="Brücke (${COSTS.bridge} Holz)"><span class="e" aria-hidden="true">🌉 ${COSTS.bridge}🪵</span><span class="t">Brücke (${COSTS.bridge} Holz)</span></button>
+    <button class="wl-btn" type="button" data-b="rod" aria-label="Angel (${COSTS.rod} Holz)"><span class="e" aria-hidden="true">🎣 ${COSTS.rod}🪵</span><span class="t">Angel (${COSTS.rod} Holz)</span></button>
+    <button class="wl-btn" type="button" data-b="snowman" aria-label="⛄ Schneemann (${XMAS.snowmanWood} Holz)" hidden><span class="e" aria-hidden="true">⛄ ${XMAS.snowmanWood}🪵</span><span class="t">⛄ Schneemann (${XMAS.snowmanWood} Holz)</span></button>
+    <button class="wl-btn" type="button" data-b="lantern" aria-label="🏮 Laterne (${LANTERN.wood} Holz + ${LANTERN.fireflies} ✨)"><span class="e" aria-hidden="true">🏮 ${LANTERN.wood}🪵${LANTERN.fireflies}✨</span><span class="t">🏮 Laterne (${LANTERN.wood} Holz + ${LANTERN.fireflies} ✨)</span></button>
     <button class="wl-btn" type="button" data-b="cancel">✕</button>
   </div>
   <div class="wl-buildbar wl-eatbar" role="group" aria-label="Was möchtest du essen?" hidden></div>
   <div class="wl-bottom">
     <div class="wl-stick" role="slider" aria-label="Laufen"><div class="wl-knob"></div></div>
     <div class="wl-actions">
-      <button class="wl-btn" type="button" data-b="radio" hidden>🗺️ Karte</button>
-      <button class="wl-btn" type="button" data-b="wish" hidden>🍵 Wichtel</button>
-      <button class="wl-btn" type="button" data-b="chest" hidden>📦 Truhe</button>
-      <button class="wl-btn" type="button" data-b="give" hidden>🤝 Geben</button>
-      <button class="wl-btn" type="button" data-b="rocket" hidden>🚀 Zünden</button>
+      <button class="wl-btn" type="button" data-b="radio" aria-label="🗺️ Karte" hidden><span class="e" aria-hidden="true">🗺️</span><span class="t">🗺️ Karte</span></button>
+      <button class="wl-btn" type="button" data-b="wish" aria-label="🍵 Wichtel" hidden><span class="e" aria-hidden="true">🍵</span><span class="t">🍵 Wichtel</span></button>
+      <button class="wl-btn" type="button" data-b="chest" aria-label="📦 Truhe" hidden><span class="e" aria-hidden="true">📦</span><span class="t">📦 Truhe</span></button>
+      <button class="wl-btn" type="button" data-b="give" aria-label="🤝 Geben" hidden><span class="e" aria-hidden="true">🤝</span><span class="t">🤝 Geben</span></button>
+      <button class="wl-btn" type="button" data-b="rocket" aria-label="🚀 Zünden" hidden><span class="e" aria-hidden="true">🚀</span><span class="t">🚀 Zünden</span></button>
       <button class="wl-btn" type="button" data-b="ring" aria-label="💍 Ring" hidden>💍 Ring</button>
-      <button class="wl-btn" type="button" data-b="build">Bauen</button>
-      <button class="wl-btn" type="button" data-b="eat">Essen</button>
+      <button class="wl-btn" type="button" data-b="build" aria-label="Bauen"><span class="e" aria-hidden="true">🔨</span><span class="t">Bauen</span></button>
+      <button class="wl-btn" type="button" data-b="eat" aria-label="Essen"><span class="e" aria-hidden="true">🍽️</span><span class="t">Essen</span></button>
       <button class="wl-btn primary wl-act" type="button" data-b="act" aria-label="Aktion">Aktion</button>
     </div>
   </div>`;
@@ -239,6 +240,21 @@ function checkSeason() {
   if (mode !== "guest") setSeason(world, state, seasonNow());
 }
 const tracks = new Tracks();
+/** Emoji je Aktion für den großen Knopf auf dem Handy (WL-AK-78) */
+const ACTION_EMOJI: Record<ActionKind, string> = {
+  chop: "🪓",
+  pick: "🫐",
+  shake: "🍎",
+  gather: "🍄",
+  sleep: "😴",
+  hutsleep: "😴",
+  wake: "☀️",
+  stoke: "🔥",
+  inspect: "🔍",
+  fish: "🎣",
+  catch: "✨",
+  presents: "🎁",
+};
 /** Texturen mit Schnee-Variante (`key~s`) */
 const snowKeys = new Set<string>();
 /** Schnee liegt in der Weihnachtszeit (WL-AK-76) */
@@ -296,6 +312,70 @@ const releaseStick = () => {
 };
 stickEl.addEventListener("pointerup", releaseStick);
 stickEl.addEventListener("pointercancel", releaseStick);
+
+// Joystick kurz antippen = empfohlene Aktion (WL-AK-78)
+let stickTap: { t: number; x: number; y: number; moved: number } | null = null;
+stickEl.addEventListener("pointerdown", (e) => {
+  stickTap = { t: performance.now(), x: e.clientX, y: e.clientY, moved: 0 };
+});
+stickEl.addEventListener("pointermove", (e) => {
+  if (stickTap)
+    stickTap.moved = Math.max(
+      stickTap.moved,
+      Math.hypot(e.clientX - stickTap.x, e.clientY - stickTap.y),
+    );
+});
+stickEl.addEventListener("pointerup", (e) => {
+  const tp = stickTap;
+  stickTap = null;
+  if (!tp) return;
+  const moved = Math.max(tp.moved, Math.hypot(e.clientX - tp.x, e.clientY - tp.y));
+  if (performance.now() - tp.t < 250 && moved < 10) doAct();
+});
+
+// --- Handy-Bedienung (WL-AK-78): Aktionsrad, Emoji-Knöpfe, kompakte Anzeige ---------
+const phoneQuery = matchMedia("(pointer: coarse), (max-width: 699px)");
+const setPhone = () => layer.classList.toggle("wl-mobile", phoneQuery.matches);
+setPhone();
+phoneQuery.addEventListener("change", setPhone);
+/** Reihenfolge der kleinen Knöpfe im Rad */
+const WHEEL = ["eat", "build", "radio", "chest", "give", "rocket", "ring", "wish", "lamp"];
+const WHEEL_BOX = 230;
+const WHEEL_MAIN = 84;
+const WHEEL_SMALL = 52;
+function layoutWheel() {
+  const btns = WHEEL.map((k) => layer.querySelector<HTMLButtonElement>(`[data-b="${k}"]`)).filter(
+    (b): b is HTMLButtonElement => !!b,
+  );
+  if (!layer.classList.contains("wl-mobile")) {
+    for (const b of btns) b.style.left = b.style.top = "";
+    return;
+  }
+  const shown = btns.filter((b) => !b.hidden);
+  const c = WHEEL_BOX - WHEEL_MAIN / 2;
+  const rings = [shown.slice(0, 5), shown.slice(5)];
+  rings.forEach((ring, r) => {
+    const rad = r === 0 ? 104 : 158;
+    ring.forEach((b, i) => {
+      const a = Math.PI * (1 + (ring.length === 1 ? 0.25 : (0.5 * i) / (ring.length - 1)));
+      b.style.left = `${Math.round(c + Math.cos(a) * rad - WHEEL_SMALL / 2)}px`;
+      b.style.top = `${Math.round(c + Math.sin(a) * rad - WHEEL_SMALL / 2)}px`;
+    });
+  });
+}
+// lange drücken zeigt den Namen eines Knopfes
+let pressTimer: ReturnType<typeof setTimeout> | null = null;
+layer.addEventListener("pointerdown", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".wl-actions .wl-btn");
+  if (!b || !layer.classList.contains("wl-mobile")) return;
+  if (pressTimer) clearTimeout(pressTimer);
+  pressTimer = setTimeout(() => toast(b.getAttribute("aria-label") ?? b.textContent, 1.2), 500);
+});
+for (const ev of ["pointerup", "pointercancel", "pointerleave"])
+  layer.addEventListener(ev, () => {
+    if (pressTimer) clearTimeout(pressTimer);
+    pressTimer = null;
+  });
 
 const canPlay = () => screen === "play" && !paused && !overlay;
 function doAct() {
@@ -2159,6 +2239,7 @@ function updateHud() {
   hud("wood").textContent = `🪵 ${p.wood}`;
   hud("berries").textContent = `🫐 ${p.berries}`;
   hud("rod").hidden = !p.rod;
+  layoutWheel();
   hud("sweets").hidden = p.sweets <= 0;
   hud("sweets").textContent = `🍬 ${p.sweets}`;
   $<HTMLButtonElement>('[data-b="snowman"]').hidden = !state.xmas;
@@ -2207,7 +2288,11 @@ function updateHud() {
   $<HTMLButtonElement>('[data-b="give"]').hidden =
     !nearbyPlayer(state, p) || foodsOf(p).length === 0;
   const a = screen === "play" ? actionFor(world, state, p) : null;
-  actBtn.textContent = a ? a.label : "Aktion";
+  const html = `<span class="e" aria-hidden="true">${a ? ACTION_EMOJI[a.kind] : "✋"}</span><span class="t">${a ? a.label : "Aktion"}</span>`;
+  if (actBtn.dataset.html !== html) {
+    actBtn.dataset.html = html;
+    actBtn.innerHTML = html;
+  }
   actBtn.disabled = !a;
 }
 

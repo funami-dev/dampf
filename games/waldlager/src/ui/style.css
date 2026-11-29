@@ -543,3 +543,116 @@
   justify-content: center;
   gap: 8px;
 }
+
+/* --- Knöpfe mit Emoji und Text: am Computer Text, auf dem Handy Emoji (WL-AK-78) --- */
+.wl-btn .e,
+.wl-bar em {
+  display: none;
+}
+.wl-bar em {
+  font-style: normal;
+}
+.wl-bar u {
+  text-decoration: none;
+}
+
+/* --- Handy-Bedienung (WL-AK-78) ------------------------------------------------ */
+.wl-mobile .wl-btn .t,
+.wl-mobile .wl-bar u,
+.wl-mobile .wl-tools {
+  display: none;
+}
+.wl-mobile .wl-btn .e,
+.wl-mobile .wl-bar em {
+  display: inline;
+}
+/* kompakte Anzeige oben links */
+.wl-mobile .wl-hud {
+  min-width: 0;
+  padding: 4px 6px;
+  gap: 2px;
+  font-size: 11px;
+}
+.wl-mobile .wl-bar {
+  grid-template-columns: 16px 64px;
+  gap: 3px;
+}
+.wl-mobile .wl-bar i {
+  height: 6px;
+}
+.wl-mobile .wl-inv {
+  font-size: 12px;
+  max-width: 120px;
+}
+/* oben rechts kleiner, Menü rund */
+.wl-mobile .wl-clock {
+  padding: 3px 7px;
+  font-size: 12px;
+}
+.wl-mobile .wl-compass {
+  width: 44px;
+  height: 44px;
+  font-size: 8px;
+}
+.wl-mobile .wl-menu {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 20px;
+}
+/* Aktionsrad rechts unten */
+.wl-mobile .wl-actions {
+  position: relative;
+  display: block;
+  width: 230px;
+  height: 230px;
+  pointer-events: none;
+}
+.wl-mobile .wl-actions .wl-btn {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+.wl-mobile .wl-actions .wl-btn[hidden] {
+  display: none;
+}
+.wl-mobile .wl-actions [data-b="ring"] {
+  font-size: 12px;
+  line-height: 1.1;
+  text-align: center;
+}
+.wl-mobile .wl-actions .wl-act {
+  right: 0;
+  bottom: 0;
+  left: auto;
+  top: auto;
+  width: 84px;
+  height: 84px;
+  min-width: 0;
+  font-size: 32px;
+  flex-direction: column;
+  gap: 2px;
+}
+.wl-mobile .wl-act .t {
+  display: block;
+  max-width: 74px;
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 700;
+  text-align: center;
+  white-space: normal;
+}
+.wl-mobile .wl-act:disabled .t {
+  display: none;
+}
+.wl-mobile .wl-buildbar .wl-btn {
+  padding: 9px 10px;
+}

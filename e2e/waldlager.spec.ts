@@ -305,7 +305,7 @@ test("WL-AK-14: Mobile – Joystick, Aktion, Essen, Bauen, Menü", async ({ page
       (window.__dampf as Hooks).teleport(t[2]! + 0.5, t[3]! + 0.5, t[0]! - t[2]!, t[1]! - t[3]!),
     t,
   );
-  await expect(page.getByRole("button", { name: "Aktion" })).toHaveText("Holz hacken");
+  await expect(page.getByRole("button", { name: "Aktion" })).toHaveText(/Holz hacken/);
   for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Aktion" }).tap();
   await expect.poll(async () => (await state(page)).me.wood).toBe(3);
   await page.getByRole("button", { name: "Essen" }).tap();
@@ -1298,5 +1298,78 @@ test("WL-AK-77: außerhalb der Weihnachtszeit nichts davon", async ({ page }) =>
   expect(s0.snow).toBe(false);
   await tap("Bauen");
   await expect(page.getByRole("button", { name: /Schneemann/ })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-78: Handy – Aktionsrad, Joystick-Tippen, kompakte Anzeige", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobile");
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  const vp = page.viewportSize()!;
+  const t = (await hooks(page, (h) => h.nearestTree()))!;
+  await page.evaluate(
+    (t) =>
+      (window.__dampf as Hooks).teleport(t[2]! + 0.5, t[3]! + 0.5, t[0]! - t[2]!, t[1]! - t[3]!),
+    t,
+  );
+  await resume();
+  const act = page.getByRole("button", { name: "Aktion" });
+  await expect(act).toContainText("🪓");
+  await expect(act).toContainText("Holz hacken");
+  // großer runder Knopf rechts unten, kleine runde Knöpfe im Rad um ihn
+  const main = (await act.boundingBox())!;
+  expect(Math.abs(main.width - main.height)).toBeLessThan(2);
+  expect(main.width).toBeGreaterThan(70);
+  for (const name of ["Essen", "Bauen"]) {
+    const b = (await page.getByRole("button", { name }).boundingBox())!;
+    expect(Math.abs(b.width - b.height)).toBeLessThan(2);
+    expect(b.width).toBeLessThan(60);
+    expect(b.x).toBeGreaterThanOrEqual(vp.width - 230 - 14);
+    expect(b.y).toBeGreaterThanOrEqual(vp.height - 230 - 14);
+  }
+  // kompakte Anzeige oben links
+  const hud = (await page.locator(".wl-hud").boundingBox())!;
+  expect(hud.height).toBeLessThanOrEqual(110);
+  // kurz auf den Joystick tippen = Aktion (hacken)
+  const stick = (await page.getByRole("slider", { name: "Laufen" }).boundingBox())!;
+  const cx = stick.x + stick.width / 2;
+  const cy = stick.y + stick.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  for (let i = 0; i < 4; i++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: cx, y: cy }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(120);
+  }
+  await expect.poll(async () => (await state(page)).me.wood).toBe(3);
+  // Ziehen hackt nicht
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: cx, y: cy }],
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: cx + 30, y: cy }],
+  });
+  await page.waitForTimeout(300);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  expect((await state(page)).me.wood).toBe(3);
+  // ☰ öffnet das Menü
+  await expect(page.getByRole("button", { name: "Menü" })).toContainText("☰");
+  await tap("Menü");
+  await expect(page.getByRole("button", { name: "Weiterspielen" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-78: am Computer bleibt die Bedienung wie bisher", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const { errors } = await startGame(page);
+  await expect(page.locator(".wl-layer.wl-mobile")).toHaveCount(0);
+  await expect(page.locator('[data-b="build"] .t')).toBeVisible();
+  await expect(page.locator('[data-b="build"] .e')).toBeHidden();
+  const b = (await page.getByRole("button", { name: "Aktion" }).boundingBox())!;
+  expect(b.width).toBeGreaterThan(b.height * 1.5);
   expect(errors).toEqual([]);
 });
