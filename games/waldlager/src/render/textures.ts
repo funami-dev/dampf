@@ -30,6 +30,38 @@ function diamond(g: Ctx, top: number, color: string) {
   }
 }
 
+/** Raute mit leichter Füllung, 2 px farbigem Rahmen und 1 px dunkler Außenkante */
+function frameDiamond(fill: string, edge: string): HTMLCanvasElement {
+  const [c, g] = canvas(TW, TH);
+  diamond(g, 0, fill);
+  const img = g.getImageData(0, 0, TW, TH);
+  const inside = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < TW && y < TH && img.data[(y * TW + x) * 4 + 3]! > 0;
+  const dist = (x: number, y: number) => {
+    // Abstand zum Rand in Pixeln (0 = Randpixel)
+    for (let d = 0; d < 4; d++)
+      for (const [dx, dy] of [
+        [d + 1, 0],
+        [-d - 1, 0],
+        [0, d + 1],
+        [0, -d - 1],
+      ] as const)
+        if (!inside(x + dx, y + dy)) return d;
+    return 4;
+  };
+  for (let y = 0; y < TH; y++)
+    for (let x = 0; x < TW; x++) {
+      if (!inside(x, y)) continue;
+      const d = dist(x, y);
+      if (d === 0) g.fillStyle = "rgba(20,20,20,0.85)";
+      else if (d <= 2) g.fillStyle = edge;
+      else continue;
+      g.clearRect(x, y, 1, 1);
+      g.fillRect(x, y, 1, 1);
+    }
+  return c;
+}
+
 function speckle(g: Ctx, top: number, color: string, n: number, seed: number) {
   g.fillStyle = color;
   let s = seed;
@@ -669,12 +701,9 @@ export function addTextures(tex: Phaser.Textures.TextureManager) {
   addDebris(tex);
   addXmasTrees(tex);
   addSnowVariants(tex);
-  const [c, g] = canvas(TW, TH);
-  diamond(g, 0, "rgba(255,255,255,0.45)");
-  tex.addCanvas("ghost", c);
-  const [c2, g2] = canvas(TW, TH);
-  diamond(g2, 0, "rgba(231,76,60,0.5)");
-  tex.addCanvas("ghostBad", c2);
+  // Bau-Vorschau mit kräftigem Rahmen und dunkler Außenkante (WL-AK-83)
+  tex.addCanvas("ghost", frameDiamond("rgba(90,220,90,0.22)", "#5cff5c"));
+  tex.addCanvas("ghostBad", frameDiamond("rgba(231,76,60,0.25)", "#ff4b3e"));
 }
 
 // --- Weihnachtszeit (WL-AK-75/76) ----------------------------------------------------

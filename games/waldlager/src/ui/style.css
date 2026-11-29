@@ -657,3 +657,21 @@
 .wl-mobile .wl-buildbar .wl-btn {
   padding: 9px 10px;
 }
+
+/* Kein Vergrößern durch Browser-Gesten auf den Bedienelementen (WL-AK-82) */
+.wl-top,
+.wl-top button,
+.wl-bottom,
+.wl-bottom button,
+.wl-stick,
+.wl-buildbar,
+.wl-buildbar button {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* Handy: Bau- und Essens-Leiste oben, damit das Feld vor der Figur frei bleibt (WL-AK-83) */
+.wl-mobile .wl-buildbar {
+  top: 92px;
+  bottom: auto;
+}

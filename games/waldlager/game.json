@@ -10,8 +10,17 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.21.0",
+  "version": "1.21.1",
   "changelog": [
+    {
+      "version": "1.21.1",
+      "date": "2026-11-29",
+      "time": "13:01",
+      "items": [
+        "Auf dem Handy zoomt das Bild beim Tippen nicht mehr",
+        "Beim Bauen zeigt ein grüner oder roter Rahmen, wo es hinkommt – auch im Schnee gut zu sehen"
+      ]
+    },
     {
       "version": "1.21.0",
       "date": "2026-11-29",

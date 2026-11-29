@@ -644,6 +644,18 @@ Bedienung wie bisher.
 - **Oben rechts:** Uhr und Kompass kleiner, „Menü“ als runder Knopf „☰“.
 - **Bau- und Essens-Leiste:** auf dem Handy nur Emoji und Kosten (z. B. „⛺ 8🪵“, „🔥 3🪵“).
 - Ziel: deutlich mehr von der Welt zu sehen; Bedienelemente überdecken die Bildmitte nicht.
+- **Kein Vergrößern** (Feedback `fb_yor0d0pd`): Schnelles Tippen auf Knöpfe, Rad, Joystick oder
+  Spielfläche vergrößert die Seite nie. Alle Bedienelemente des Spiels (außer scrollbaren
+  Fenstern) lassen keine Browser-Gesten zu, und die Spielseite erlaubt keinen Zoom über 100 %;
+  ist sie doch einmal vergrößert, springt sie beim nächsten Tippen auf 100 % zurück und bleibt
+  dort.
+
+### Bau-Vorschau mit Rahmen (Feedback `fb_g9pa1qzd`)
+
+- Solange die Bau-Leiste offen ist, zeigt das Feld vor der Figur eine **Vorschau mit kräftigem
+  Rahmen**: **grün**, wenn man dort bauen kann, **rot**, wenn nicht – mit dunkler Außenkante,
+  damit sie auf Gras, Sand und Schnee gut zu sehen ist. Innen ist sie nur leicht gefärbt, der
+  Rahmen pulsiert sanft. Darüber schwebt ein kleines 🔨.
 
 ## Online-Server (WebSocket)
 
@@ -1032,6 +1044,12 @@ Figur steht.
   15 Minuten, liefert bei Fehlern `sonne` und braucht kein Token. (E2E, Antwort gestellt) Mit
   „regen“ zeigt das Spiel 🌧️ und Tropfen (Test-Hook), mit „schnee“ ❄️ und Schnee; im Menü
   ausgeschaltet → ☀️.
+- **WL-AK-82** (E2E Mobile) Kein Vergrößern (`fb_yor0d0pd`): Die Knöpfe im Aktionsrad, der Joystick
+  und die Bau-Leiste haben `touch-action: none`; die Viewport-Angabe der Spielseite enthält
+  `maximum-scale=1`; nach schnellem Mehrfach-Tippen auf Rad und Spielfläche ist der Zoom 1.
+- **WL-AK-83** (E2E) Bau-Vorschau (`fb_g9pa1qzd`): Bau-Leiste offen vor einem freien Feld → Vorschau
+  „geht“ (grün) sichtbar; vor Wasser → „geht nicht“ (rot); Bau-Leiste zu → keine Vorschau; auch
+  mit Schnee (`datum` in der Weihnachtszeit).
 
 ## Nicht-Ziele (MVP)
 
