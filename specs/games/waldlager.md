@@ -75,6 +75,24 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
 - Der Landeplatz ist das „Zuhause“, solange man kein Zelt hat: Dort wacht man auf, wenn man vor
   Müdigkeit eingeschlafen ist.
 
+### Notfall-Ausrüstung und Taschenlampe (Feedback `fb_iuvke1tn`)
+
+- **Erklärung nach der Landung:** Beim ersten Landen in einer Welt erscheint eine kurze Karte
+  „🎒 Am Fallschirm hing deine Notfall-Ausrüstung“ mit drei Zeilen: „🪓 Axt – zum Holzhacken“,
+  „🔦 Taschenlampe – für die Nacht“, „☀️ Solarpanel – lädt die Lampe auf“ und dem Knopf „Los
+  geht's“. Im Menü lässt sie sich unter „🎒 Ausrüstung“ wieder öffnen.
+- **Taschenlampe:** Knopf „🔦“ bzw. Taste **L** schaltet sie an und aus. An: ein **Lichtkegel**
+  in Blickrichtung (etwa 6 Felder lang, 50° breit), der die Dunkelheit aufhellt. Im Lichtkegel
+  entdeckt man Tiere nachts bis 6 Felder weit (sonst 3).
+- **Akku:** 0–100 %, oben in der Anzeige als 🔦 mit kleiner Leiste. Eingeschaltet leert er sich
+  in **90 Sekunden** Spielzeit (etwa eine halbe Nacht). Leer: Die Lampe geht aus – „🔦 Der Akku
+  ist leer. Morgen lädt ihn die Sonne wieder auf – oder langsam am Feuer.“
+- **Aufladen:** Morgens und tagsüber lädt das **Solarpanel** von selbst (leer → voll in
+  2 Minuten, auch wenn die Lampe an ist). Nachts lädt es **langsam am brennenden Feuer** (in
+  Wärme-Reichweite, leer → voll in 5 Minuten), aber nur, wenn die Lampe aus ist.
+- **Mehrspieler und Speichern:** Alle sehen die Lichtkegel der anderen; Akku und An/Aus werden
+  gespeichert (beim Laden ist die Lampe aus).
+
 ## Das abgestürzte Flugzeug und das Funkgerät
 
 - Irgendwo auf der Insel liegt **ein abgestürztes Flugzeug**:
@@ -506,6 +524,46 @@ gibt es nichts davon. Für Tests lässt sich das Datum mit `?e2e&datum=JJJJ-MM-T
 - So kann man einer Spur zu einem Tier folgen. Spuren werden nicht gespeichert und nur auf dem
   eigenen Gerät gezeichnet.
 
+### Abwechslungsreiche Landschaft (Feedback `fb_c8f9a72x`)
+
+Alles kommt mit eigenem Zufall dazu, damit bestehende Inseln, Hütte, Höhle und Spielstände
+bleiben, wie sie sind.
+
+- **Wasserfälle:** Wo ein Fluss eine Höhenstufe hinabfließt, rauscht ein kleiner Wasserfall
+  (weiße, fallende Streifen und Gischt-Glitzer). Höchstens 8 je Insel, mindestens 15 Felder
+  auseinander. Nur Aussehen.
+- **Palmen:** Auf Sandfeldern nahe am Meer wachsen vereinzelt **Palmen** (etwa jedes 25.
+  Strandfeld, nicht direkt am Wasser). Sie sind Bäume wie alle anderen (Holz hacken, wachsen
+  nach), sehen aber wie Palmen aus.
+- **Steinkreis (genau einer):** Auf einer großen Wiese stehen **8 alte Steine im Kreis**
+  (Halbmesser 3 Felder, Mitte frei und begehbar), mindestens 30 Felder von Inselmitte, Hütte und
+  Höhle entfernt. Die Steine sind nicht begehbar. Nachts leuchten sie leise blau. Beim ersten
+  Besuch: „🪨 Ein uralter Steinkreis … niemand weiß, wer ihn gebaut hat.“
+- **Burgruine (genau eine):** Auf einem Hügel (Höhe ≥ 2) steht eine kleine **Burgruine** – etwa
+  7 × 7 Felder große, teils eingestürzte Mauern mit Lücken (Mauern nicht begehbar) und ein
+  halber Turm. Drinnen steht eine **Schatztruhe** für alle (20 Plätze, wie die Hütten-Truhe),
+  anfangs mit 3 🥫 Dosen und 5 🚀 Raketen. Beim ersten Besuch: „🏰 Eine alte Burgruine! Im
+  Hof steht eine Schatztruhe.“ Mindestens 30 Felder von Inselmitte, Hütte, Höhle und Steinkreis.
+- Alle vier sind auf der 🗺️ Karte zu sehen (Steinkreis 🪨, Burg 🏰), sobald man sie gefunden hat.
+
+### Echtes Wetter (Feedback `fb_adja9ttr`)
+
+- Das Spiel zeigt das **aktuelle Wetter eines festen Ortes in Deutschland** (der Ort steht nur in
+  der Worker-Konfiguration, nicht im Spiel). Der Standort der Spieler wird **nicht** benutzt.
+- **Server:** Der Worker bekommt `GET /weather` → `{ kind, tempC, at }` mit `kind` ∈
+  `sonne | wolken | regen | schnee`. Er fragt einen kostenlosen Wetterdienst ohne Schlüssel
+  (Open-Meteo) und merkt sich das Ergebnis **15 Minuten**. Gewitter und Niesel zählen als
+  `regen`, Nebel als `wolken`. Fehler → `sonne`.
+- **Spiel:** holt das Wetter beim Start und alle 15 Minuten. Neben der Uhr steht ☀️ / ☁️ / 🌧️ /
+  ❄️.
+  - **Regen:** schräge Tropfen über dem Bild, etwas dunkler, Ringe auf Flüssen und Seen.
+  - **Schnee:** Flocken und (auch außerhalb der Weihnachtszeit) die dünne Schneeschicht.
+  - **Wolken:** langsam ziehende Wolkenschatten, etwas grauer.
+  - **Sonne:** wie bisher.
+- Nur Aussehen, keine Regeln. Ohne Verbindung: Sonne. Im Menü „Echtes Wetter“ an/aus (an ist
+  Standard, wird im Gerät gemerkt). Im Mehrspieler holt jedes Gerät selbst (gleiches Ergebnis).
+- Umsetzung im Worker braucht danach ein ausdrückliches „Worker deployen“.
+
 ## Tag und Nacht
 
 - **Ein Spieltag dauert ca. 10 Minuten:** Morgen 0,5 Min., Tag 5,5 Min., Dämmerung 1 Min.,
@@ -563,6 +621,30 @@ gibt es nichts davon. Für Tests lässt sich das Datum mit `?e2e&datum=JJJJ-MM-T
   der Server nicht erreichbar, steht in der Liste „Online gerade nicht möglich – spiel einfach
   allein weiter.“ Das Spiel versucht es im Hintergrund alle 30 Sekunden erneut.
 
+## Bedienung auf dem Handy (Feedback `fb_wjm936a5`)
+
+Gilt auf Touch-Geräten bzw. schmalen Bildschirmen (unter 700 Pixel breit). Am Computer bleibt die
+Bedienung wie bisher.
+
+- **Aktionsrad rechts unten:**
+  - In der Ecke ein **großer runder Knopf** (etwa 84 px) mit dem **Emoji der empfohlenen
+    Aktion**: 🪓 hacken, 🫐 pflücken, 🍎 schütteln, 🍄 sammeln, 😴 schlafen, ☀️ aufstehen,
+    🔥 nachlegen, 🔍 ansehen, 🎣 angeln, ✨ fangen, 🎁 öffnen; ohne Aktion ✋ (gedimmt).
+    Darüber steht klein und einzeilig, was passiert (z. B. „Holz hacken“).
+  - Um ihn herum im **Viertelkreis** kleine runde Emoji-Knöpfe (etwa 52 px), nur die gerade
+    möglichen, in fester Reihenfolge: 🍽️ Essen, 🔨 Bauen, 🗺️ Karte, 📦 Truhe, 🤝 Geben,
+    🚀 Zünden, 💍 Ring, 🍵 Wichtel, 🔦 Lampe. Bei mehr als 5 ein zweiter, äußerer Bogen.
+  - Jeder Knopf behält seinen Namen für Screenreader; **lange drücken** (½ Sekunde) zeigt den
+    Namen kurz an.
+- **Joystick als Drücker:** Kurz auf den Joystick tippen (unter ¼ Sekunde, ohne zu ziehen) löst
+  die empfohlene Aktion aus.
+- **Kompakte Anzeige oben links:** schmale Leisten mit Emoji statt Wort (🍗 Hunger, 😴 Müdigkeit,
+  💪 Fitness, 🔥 Wärme, 🔦 Akku), Vorräte in einer Zeile, ohne Axt-Symbol; etwa halb so hoch wie
+  vorher.
+- **Oben rechts:** Uhr und Kompass kleiner, „Menü“ als runder Knopf „☰“.
+- **Bau- und Essens-Leiste:** auf dem Handy nur Emoji und Kosten (z. B. „⛺ 8🪵“, „🔥 3🪵“).
+- Ziel: deutlich mehr von der Welt zu sehen; Bedienelemente überdecken die Bildmitte nicht.
+
 ## Online-Server (WebSocket)
 
 - Ein kleiner **Raum-Server** liegt im Repo unter `services/relay` und wird auf **Cloudflare
@@ -615,6 +697,7 @@ wird auch als Gast gespeichert. Kaputte Daten ergeben ein leeres Tierbuch.
 | Rakete zünden (nur dunkel, mit Raketen)                     | R                     | Button „🚀 Zünden“                    |
 | Wichtelring anstecken / abnehmen (mit Ring)                 | I                     | Button „💍 Ring“                      |
 | Mit dem Hügel-Wichtel reden (an der Höhle)                  | H                     | Button „🍵 Wichtel“                   |
+| Taschenlampe an / aus                                       | L                     | Button „🔦“                           |
 | Menü                                                        | Esc                   | Button „Menü“                         |
 
 Alle Bedienelemente liegen im sicheren Bereich (MANIFEST-AK-08). Bei Fokusverlust pausiert das
@@ -927,6 +1010,28 @@ Figur steht.
   Aktion „🎁 Geschenke öffnen“ → Meldung mit „1 von 24“ und 🍬 in der Anzeige; „Bauen“ →
   „⛄ Schneemann“ → ein Schneemann steht (Test-Hook); Schnee ist an (Test-Hook). Mit
   `datum=2026-11-01`: keine Bäume, kein Schnee, kein „⛄ Schneemann“ in der Bau-Leiste.
+- **WL-AK-78** (E2E Mobile) Handy-Bedienung (`fb_wjm936a5`): Rechts unten ein runder Aktionsknopf
+  mit Emoji (z. B. 🪓 neben einem Baum) und darüber der Aktionstext; die kleinen Knöpfe sind rund
+  und liegen im Viertelkreis um ihn (alle innerhalb von 230 × 230 px in der Ecke); kurzes Tippen
+  auf den Joystick hackt (Holz steigt), Ziehen tut es nicht; die Anzeige oben links ist höchstens
+  110 px hoch; „☰“ öffnet das Menü. (E2E Desktop) Die Bedienung am Computer ist unverändert.
+- **WL-AK-79** (Vitest + E2E) Notfall-Ausrüstung (`fb_iuvke1tn`): Nach der ersten Landung erscheint
+  die Ausrüstungs-Karte, beim zweiten Mal nicht; im Menü wieder abrufbar. Lampe an: Akku sinkt in
+  90 s von 100 auf 0, dann aus mit Meldung; tagsüber lädt er von 0 auf 100 in 2 Minuten; nachts am
+  brennenden Feuer mit Lampe aus in 5 Minuten, ohne Feuer gar nicht. Im Lichtkegel werden Tiere
+  nachts bis 6 Felder entdeckt, außerhalb nur bis 3. Akku übersteht Speichern/Laden, Lampe ist
+  danach aus; Gäste sehen die Lampe an.
+- **WL-AK-80** (Vitest) Landschaft (`fb_c8f9a72x`): Für mehrere Seeds höchstens 8 Wasserfälle an
+  Höhenstufen von Flüssen; Palmen nur auf Sand nahe am Meer und hackbar; genau ein Steinkreis
+  (8 Steine, Mitte frei) und genau eine Burgruine (auf Hügel, mit erreichbarer Schatztruhe mit
+  3 🥫 und 5 🚀), mit den Mindestabständen; alle bisherigen Bäume, Hütte, Höhle und Seen bleiben
+  gleich. Erste Besuche geben je einmal die Meldung. (E2E) Teleport zur Burg → Meldung und
+  „📦 Truhe“ zeigt die Schatztruhe.
+- **WL-AK-81** (Vitest) Echtes Wetter (`fb_adja9ttr`): `/weather` übersetzt Wettercodes richtig
+  (Sonne, Wolken inkl. Nebel, Regen inkl. Niesel/Gewitter, Schnee), merkt sich das Ergebnis
+  15 Minuten, liefert bei Fehlern `sonne` und braucht kein Token. (E2E, Antwort gestellt) Mit
+  „regen“ zeigt das Spiel 🌧️ und Tropfen (Test-Hook), mit „schnee“ ❄️ und Schnee; im Menü
+  ausgeschaltet → ☀️.
 
 ## Nicht-Ziele (MVP)
 
