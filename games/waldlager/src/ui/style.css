@@ -559,7 +559,8 @@
 /* --- Handy-Bedienung (WL-AK-78) ------------------------------------------------ */
 .wl-mobile .wl-btn .t,
 .wl-mobile .wl-bar u,
-.wl-mobile .wl-tools {
+.wl-mobile [data-h="axe"],
+.wl-mobile .wl-tools:not(:has([data-h="rod"]:not([hidden]))) {
   display: none;
 }
 .wl-mobile .wl-btn .e,
