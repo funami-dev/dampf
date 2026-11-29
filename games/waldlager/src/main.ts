@@ -47,6 +47,9 @@ import {
   WISH_TEXT,
   WISH_THANKS,
   atBurrow,
+  eatSweet,
+  setSeason,
+  xmasOnMap,
   fireflyTime,
   swarmLeft,
   drinkTea,
@@ -57,6 +60,7 @@ import {
   toggleRing,
 } from "./logic/sim.ts";
 import { FIREWORK, particleAt, particlesFor, type Particle } from "./logic/fireworks.ts";
+import { NO_TRACKS, TRACKS, Tracks, XMAS, dayOf, seasonYear } from "./logic/season.ts";
 import { browserStore, load, save } from "./logic/save.ts";
 import { applySnap, parseGuest, parseHost, toSnap, type GuestMsg } from "./logic/protocol.ts";
 import { HABITAT_TEXT, SPECIES, TIME_TEXT, UNICORN, speciesById } from "./logic/species.ts";
@@ -67,6 +71,7 @@ import { rockPeak, treeKind } from "./logic/looks.ts";
 import { HS, isoX, isoY, tileX, tileY } from "./render/iso.ts";
 import {
   addChute,
+  addSnowman,
   addPlayerTex,
   addTent,
   addTextures,
@@ -101,7 +106,7 @@ layer.innerHTML = `
       <div class="wl-bar" data-n="rest"><span>Müdigkeit</span><i><b></b></i></div>
       <div class="wl-bar" data-n="fitness"><span>Fitness</span><i><b></b></i></div>
       <div class="wl-bar" data-n="warmth" hidden><span>Wärme</span><i><b></b></i></div>
-      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span></div>
+      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span></div>
       <div class="wl-inv wl-tools" aria-label="Werkzeuge"><span data-h="axe" title="Axt">🪓</span> <span data-h="rod" title="Angel" hidden>🎣</span></div>
     </div>
     <div class="wl-side">
@@ -122,6 +127,7 @@ layer.innerHTML = `
     <button class="wl-btn" type="button" data-b="fire">Lagerfeuer (${COSTS.fire} Holz)</button>
     <button class="wl-btn" type="button" data-b="bridge">Brücke (${COSTS.bridge} Holz)</button>
     <button class="wl-btn" type="button" data-b="rod">Angel (${COSTS.rod} Holz)</button>
+    <button class="wl-btn" type="button" data-b="snowman" hidden>⛄ Schneemann (${XMAS.snowmanWood} Holz)</button>
     <button class="wl-btn" type="button" data-b="lantern">🏮 Laterne (${LANTERN.wood} Holz + ${LANTERN.fireflies} ✨)</button>
     <button class="wl-btn" type="button" data-b="cancel">✕</button>
   </div>
@@ -220,6 +226,25 @@ function withLoading(fn: () => void) {
   setTimeout(fn, 40);
 }
 
+/** Weihnachtszeit nach Gerätedatum; für Tests ?e2e&datum=JJJJ-MM-TT (WL-AK-74) */
+const testDate = debugEnabled ? params.get("datum") : null;
+/** im Testmodus ohne `datum` keine Weihnachtszeit, damit ältere Tests gleich bleiben */
+const seasonNow = () =>
+  debugEnabled && !testDate
+    ? null
+    : seasonYear(dayOf(testDate ?? new Date()) ?? dayOf(new Date())!);
+let seasonTimer = 0;
+/** Gastgeber und allein: Weihnachtszeit prüfen (Gäste übernehmen sie vom Gastgeber) */
+function checkSeason() {
+  if (mode !== "guest") setSeason(world, state, seasonNow());
+}
+const tracks = new Tracks();
+/** Texturen mit Schnee-Variante (`key~s`) */
+const snowKeys = new Set<string>();
+/** Schnee liegt in der Weihnachtszeit (WL-AK-76) */
+const snowy = () => !!state.xmas;
+const sk = (key: string) => (snowy() && snowKeys.has(key) ? `${key}~s` : key);
+
 /** feste Insel für Tests (?e2e&seed=…) */
 const testSeed = debugEnabled ? Number(params.get("seed")) || 0 : 0;
 function newWorld(seed = testSeed || Date.now() & 0x7fffffff || 1) {
@@ -229,6 +254,7 @@ function newWorld(seed = testSeed || Date.now() & 0x7fffffff || 1) {
   addPlayer(world, state, meId, profile.name, profile.color);
   bushAt = null;
   minimap = null;
+  checkSeason();
 }
 
 const toast = (t: string | null, s = 2.2) => {
@@ -278,13 +304,18 @@ function doAct() {
   toast(act(world, state, me()), 1.2);
 }
 /** Essen (WL-AK-42): eine Sorte → direkt; mehrere → Auswahl-Leiste */
-function doEat(kind?: FoodKind | "tea") {
+function doEat(kind?: FoodKind | "tea" | "sweets") {
   if (!canPlay()) return;
   const p = me();
-  const have = foodsOf(p).length + (p.tea > 0 ? 1 : 0);
+  const have = foodsOf(p).length + (p.tea > 0 ? 1 : 0) + (p.sweets > 0 ? 1 : 0);
   if (!kind && have > 1) return toggleEat(!!eatBar.hidden);
-  if (!kind && p.tea > 0 && !foodsOf(p).length) kind = "tea";
+  if (!kind && !foodsOf(p).length) kind = p.tea > 0 ? "tea" : p.sweets > 0 ? "sweets" : undefined;
   toggleEat(false);
+  // Süßigkeiten aus der Weihnachtszeit (WL-AK-75)
+  if (kind === "sweets") {
+    if (mode === "guest") return guestSend({ v: 1, k: "sweet" });
+    return toast(eatSweet(p), 1.5);
+  }
   // Tee vom Wichtel (WL-AK-70)
   if (kind === "tea") {
     if (mode === "guest") return guestSend({ v: 1, k: "tea" });
@@ -311,12 +342,17 @@ function toggleEat(on: boolean) {
       (p.tea > 0
         ? `<button class="wl-btn" type="button" data-food="tea" aria-label="Tee trinken (${p.tea})">🍵 Tee (${p.tea})</button>`
         : "") +
+      (p.sweets > 0
+        ? `<button class="wl-btn" type="button" data-food="sweets" aria-label="Süßigkeit essen (${p.sweets})">🍬 Süßigkeit (${p.sweets})</button>`
+        : "") +
       `<button class="wl-btn" type="button" data-food="x" aria-label="Schließen">✕</button>`;
     eatBar
       .querySelectorAll<HTMLButtonElement>("[data-food]")
       .forEach((b) =>
         b.addEventListener("click", () =>
-          b.dataset.food === "x" ? toggleEat(false) : doEat(b.dataset.food as FoodKind | "tea"),
+          b.dataset.food === "x"
+            ? toggleEat(false)
+            : doEat(b.dataset.food as FoodKind | "tea" | "sweets"),
         ),
       );
   }
@@ -530,6 +566,7 @@ $('[data-b="fire"]').addEventListener("click", () => doBuild("fire"));
 $('[data-b="bridge"]').addEventListener("click", () => doBuild("bridge"));
 $('[data-b="rod"]').addEventListener("click", () => doBuild("rod"));
 $('[data-b="lantern"]').addEventListener("click", () => doBuild("lantern"));
+$('[data-b="snowman"]').addEventListener("click", () => doBuild("snowman"));
 $('[data-b="wish"]').addEventListener("click", () => openWish());
 $('[data-b="cancel"]').addEventListener("click", () => toggleBuild(false));
 $('[data-b="menu"]').addEventListener("click", () => openMenu());
@@ -882,6 +919,10 @@ function openRadio() {
     g.fillText("✈", ...P(world.plane.x + 0.5, world.plane.y + 0.5));
     g.font = "15px system-ui";
     g.fillText("🏠", ...P(world.hut.x + 0.5, world.hut.y + 0.5));
+    // übrige Weihnachtsbäume ab 5 gefundenen (WL-AK-75)
+    g.font = "11px system-ui";
+    for (const t of xmasOnMap(state, me())) g.fillText("🎄", ...P(t.x + 0.5, t.y + 0.5));
+    g.font = "15px system-ui";
     for (const q of Object.values(state.players)) {
       const [px, py] = P(q.x, q.y);
       g.fillStyle = q.color;
@@ -1202,6 +1243,9 @@ function onGuestMsg(id: string, d: unknown) {
     case "tea":
       say(drinkTea(p));
       break;
+    case "sweet":
+      say(eatSweet(p));
+      break;
     case "give": {
       const r = giveFood(state, p, g.food);
       say(r.text);
@@ -1271,7 +1315,7 @@ function guestSocket(code: string) {
             resume();
           });
         } else if (h.k === "snap" && meId === joinedId && worldReady) {
-          applySnap(state, h, meId, !gotSnap);
+          applySnap(state, h, meId, !gotSnap, world);
           if (!state.players[meId]) addPlayer(world, state, meId, profile.name, profile.color);
           gotSnap = true;
         } else if (h.k === "toast") toast(h.text, 1.5);
@@ -1304,6 +1348,7 @@ function leaveGuest(reason: string | null) {
     state = own.state;
     meId = own.me;
     bushAt = null;
+    checkSeason();
   } else newWorld();
   minimap = null;
   if (!reason) return openStart();
@@ -1378,6 +1423,8 @@ class WorldScene extends Phaser.Scene {
   dyn = new Map<string, Phaser.GameObjects.Image>();
   labels = new Map<string, Phaser.GameObjects.Text>();
   burrowBubble: Phaser.GameObjects.Text | null = null;
+  /** Spuren im Schnee (WL-AK-76) */
+  prints!: Phaser.GameObjects.Graphics;
   ghost!: Phaser.GameObjects.Image;
   prevX = new WeakMap<object, number>();
 
@@ -1385,8 +1432,51 @@ class WorldScene extends Phaser.Scene {
     super("world");
   }
 
+  /** Spuren im Schnee merken und zeichnen (WL-AK-76) */
+  drawPrints(time: number) {
+    const g = this.prints;
+    g.clear();
+    if (!snowy()) {
+      if (tracks.prints.length) tracks.clear();
+      return;
+    }
+    const t = time / 1000;
+    const onSnow = (x: number, y: number) => {
+      const fx = Math.floor(x);
+      const fy = Math.floor(y);
+      if (!inside(world, fx, fy)) return false;
+      const ter = world.terrain[idx(world, fx, fy)];
+      return ter === T.GRASS || ter === T.FOREST;
+    };
+    for (const q of Object.values(state.players))
+      if (!q.sleeping && q.landing <= 0) tracks.step(`p:${q.id}`, q.x, q.y, t, onSnow(q.x, q.y));
+    state.animals.forEach((a, k) => {
+      if (NO_TRACKS.has(a.kind) || hiddenAt(a.kind, state.total)) return;
+      tracks.step(`a:${k}`, a.x, a.y, t, onSnow(a.x, a.y));
+    });
+    tracks.prune(t);
+    const p = me();
+    for (const pr of tracks.prints) {
+      if (Math.abs(pr.x - p.x) > 26 || Math.abs(pr.y - p.y) > 26) continue;
+      const alpha = 0.55 * (1 - (t - pr.at) / TRACKS.life);
+      if (alpha <= 0) continue;
+      // zwei kleine Abdrücke links und rechts der Laufrichtung
+      const nx = -pr.dy * 0.12;
+      const ny = pr.dx * 0.12;
+      g.fillStyle(0x7d8fa6, alpha);
+      for (const sgn of [1, -1]) {
+        const x = pr.x + nx * sgn;
+        const y = pr.y + ny * sgn;
+        g.fillRect(Math.round(isoX(x, y)) - 1, Math.round(isoY(x, y, hAt(x, y))), 2, 1);
+      }
+    }
+  }
+
   create() {
     addTextures(this.textures);
+    for (const k of this.textures.getTextureKeys())
+      if (k.endsWith("~s")) snowKeys.add(k.slice(0, -2));
+    this.prints = this.add.graphics().setDepth(-5e5);
     this.ghost = this.add.image(0, 0, "ghost").setOrigin(0.5, 0).setVisible(false);
     this.cameras.main.setRoundPixels(true);
     this.scale.on("resize", () => this.fitZoom());
@@ -1446,6 +1536,8 @@ class WorldScene extends Phaser.Scene {
     let oi = 0;
     const bushes = bushIndex();
     const shrooms = new Set(state.mushrooms);
+    const xmasCells = new Map<number, number>();
+    state.xmas?.trees.forEach((t, k) => xmasCells.set(idx(world, t.x, t.y), k));
     const scorched = scorchSet();
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
@@ -1456,7 +1548,7 @@ class WorldScene extends Phaser.Scene {
         if (sx < v.x - 20 || sx > v.right + 20 || sy < v.y - 50 || sy > v.bottom + 10) continue;
         const t = world.terrain[i]!;
         this.pool(this.ground, gi++)
-          .setTexture(tileKey(state.bridges[i] ? T.BRIDGE : t, hash(x, y) % 3))
+          .setTexture(sk(tileKey(state.bridges[i] ? T.BRIDGE : t, hash(x, y) % 3)))
           .setOrigin(0.5, 0)
           .setPosition(sx, sy)
           .setDepth(-1e6 + (x + y) * 4 + h);
@@ -1471,7 +1563,7 @@ class WorldScene extends Phaser.Scene {
         // Felsgipfel: Berge sehen höher aus (WL-AK-51)
         if (t === T.ROCK)
           this.pool(this.objects, oi++)
-            .setTexture(`peak${rockPeak(x, y)}`)
+            .setTexture(sk(`peak${rockPeak(x, y)}`))
             .setOrigin(0.5, 0.86)
             .setPosition(cx, cy)
             .setDepth((x + y + 1) * 10);
@@ -1489,7 +1581,9 @@ class WorldScene extends Phaser.Scene {
             .setTexture(
               stump
                 ? "stump"
-                : `${hasApples(world, state, tree - 1) ? "apple" : treeKind(world, tree - 1)}${hash(x, y) & 1}`,
+                : sk(
+                    `${hasApples(world, state, tree - 1) ? "apple" : treeKind(world, tree - 1)}${hash(x, y) & 1}`,
+                  ),
             )
             .setOrigin(0.5, stump ? 0.7 : 0.94)
             .setPosition(cx, cy)
@@ -1504,15 +1598,25 @@ class WorldScene extends Phaser.Scene {
             .setDepth((x + y + 1) * 10);
         if (x === world.hut.x && y === world.hut.y)
           this.pool(this.objects, oi++)
-            .setTexture("hut")
+            .setTexture(sk("hut"))
             .setOrigin(0.5, 0.82)
             .setPosition(cx, cy)
             .setDepth((x + y + 1) * 10);
         // versteckte Hügelhöhle mit Wichtel (WL-AK-64)
         if (x === world.burrow.x && y === world.burrow.y)
           this.pool(this.objects, oi++)
-            .setTexture("burrow")
+            .setTexture(sk("burrow"))
             .setOrigin(0.5, 0.8)
+            .setPosition(cx, cy)
+            .setDepth((x + y + 1) * 10);
+        // Weihnachtsbaum mit Geschenken (WL-AK-75)
+        const xt = xmasCells.get(i);
+        if (xt !== undefined)
+          this.pool(this.objects, oi++)
+            .setTexture(
+              `xmas${state.xmas!.opened[xt] !== undefined ? 0 : state.xmas!.trees[xt]!.gifts.length}`,
+            )
+            .setOrigin(0.5, 0.94)
             .setPosition(cx, cy)
             .setDepth((x + y + 1) * 10);
         if (shrooms.has(i))
@@ -1524,7 +1628,7 @@ class WorldScene extends Phaser.Scene {
         const b = bushes.get(i);
         if (b !== undefined)
           this.pool(this.objects, oi++)
-            .setTexture(state.berries[b]! > 0 ? "bush" : "bushEmpty")
+            .setTexture(sk(state.berries[b]! > 0 ? "bush" : "bushEmpty"))
             .setOrigin(0.5, 0.85)
             .setPosition(cx, cy)
             .setDepth((x + y + 1) * 10);
@@ -1546,6 +1650,9 @@ class WorldScene extends Phaser.Scene {
         place(`tent:${q.id}`, addTent(this.textures, q.color), q.tent.x + 0.5, q.tent.y + 0.5, 0.8);
     }
     for (const l of state.lanterns) place(`lantern:${l.id}`, "lantern", l.x + 0.5, l.y + 0.5, 0.95);
+    for (const m of state.snowmen)
+      place(`snowman:${m.id}`, addSnowman(this.textures, m.color), m.x + 0.5, m.y + 0.5, 0.92);
+    this.drawPrints(time);
     const flick = Math.floor(time / 160) % 2;
     for (const f of state.fires)
       place(
@@ -1711,6 +1818,7 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
   const scale = cam.zoom / 3;
   if (dark <= 0.01 && dusk <= 0.01) {
     drawFireworks(v, scale, time, () => {});
+    drawFlakes(w, h, time);
     return;
   }
   nightCtx.fillStyle = `rgba(255,110,40,${dusk * 0.22})`;
@@ -1765,11 +1873,65 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
   nightCtx.globalCompositeOperation = "destination-out";
   for (const l of state.lanterns) light(l.x + 0.5, l.y + 0.5, LANTERN.light);
   drawFireflies(v, scale, time, light);
+  drawXmasLights(v, scale, time, light);
   drawFireworks(v, scale, time, (x, y, r) => {
     nightCtx.globalCompositeOperation = "destination-out";
     light(x, y, r);
   });
+  drawFlakes(w, h, time);
 }
+
+/** Lichterketten an den Weihnachtsbäumen (WL-AK-75) */
+function drawXmasLights(
+  v: Phaser.Geom.Rectangle,
+  scale: number,
+  time: number,
+  light: (x: number, y: number, r: number) => void,
+) {
+  const p = state.players[meId];
+  if (!state.xmas || !p) return;
+  const cols = ["#ff5d5d", "#ffd84a", "#5dc8ff", "#7dff8a", "#ff8af0"];
+  for (const t of state.xmas.trees) {
+    if (Math.abs(t.x - p.x) > 24 || Math.abs(t.y - p.y) > 24) continue;
+    nightCtx.globalCompositeOperation = "destination-out";
+    light(t.x + 0.5, t.y + 0.5, 1.6);
+    nightCtx.globalCompositeOperation = "source-over";
+    const bx = (isoX(t.x + 0.5, t.y + 0.5) - v.x) * scale;
+    const by = (isoY(t.x + 0.5, t.y + 0.5, hAt(t.x, t.y)) - v.y) * scale;
+    for (let k = 0; k < 9; k++) {
+      const fy = 8 + k * 3.3;
+      const fx = Math.sin(k * 2.4) * (2 + k * 1.2);
+      const on = Math.sin(time / 300 + k * 1.9 + t.x) > -0.2;
+      if (!on) continue;
+      nightCtx.fillStyle = cols[k % cols.length]!;
+      nightCtx.fillRect(Math.round(bx + fx * scale), Math.round(by - (44 - fy) * scale), 1, 1);
+    }
+    nightCtx.fillStyle = "#fff6c8";
+    nightCtx.fillRect(Math.round(bx), Math.round(by - 42 * scale), 1, 1);
+  }
+}
+
+/** Schneeflocken über dem Bild, ruhig und wenige (WL-AK-76) */
+function drawFlakes(w: number, h: number, time: number) {
+  if (!snowy()) {
+    flakes = 0;
+    return;
+  }
+  nightCtx.globalCompositeOperation = "source-over";
+  const t = time / 1000;
+  const n = Math.round((w * h) / 900);
+  for (let k = 0; k < n; k++) {
+    const speed = 6 + (k % 5) * 2;
+    const x = (((k * 97.3 + Math.sin(t * 0.6 + k) * 6) % w) + w) % w;
+    const y = ((k * 53.7 + t * speed) % (h + 4)) - 2;
+    nightCtx.globalAlpha = 0.55 + (k % 3) * 0.15;
+    nightCtx.fillStyle = "#ffffff";
+    nightCtx.fillRect(Math.round(x), Math.round(y), 1, 1);
+  }
+  nightCtx.globalAlpha = 1;
+  flakes = n;
+}
+let flakes = 0;
 const TRAIL_VIEW = 24;
 let lastDark = 0;
 /** Glühwürmchen-Schwärme und Laternen-Schimmer (WL-AK-71) */
@@ -1926,6 +2088,11 @@ function tick(dt: number) {
       }
     }
     if (mode !== "guest") for (const ev of stepWorld(world, state, dt)) onEvent(ev);
+    seasonTimer += dt;
+    if (seasonTimer > 30) {
+      seasonTimer = 0;
+      checkSeason();
+    }
     saveTimer += dt;
     if (saveTimer > 5) {
       saveTimer = 0;
@@ -1992,6 +2159,9 @@ function updateHud() {
   hud("wood").textContent = `🪵 ${p.wood}`;
   hud("berries").textContent = `🫐 ${p.berries}`;
   hud("rod").hidden = !p.rod;
+  hud("sweets").hidden = p.sweets <= 0;
+  hud("sweets").textContent = `🍬 ${p.sweets}`;
+  $<HTMLButtonElement>('[data-b="snowman"]').hidden = !state.xmas;
   hud("tea").hidden = p.tea <= 0;
   hud("tea").textContent = `🍵 ${p.tea}`;
   hud("fireflies").hidden = p.fireflies <= 0;
@@ -2050,6 +2220,7 @@ if (saved) {
   state = saved.state;
   meId = saved.me;
   profile = { name: me().name, color: me().color };
+  checkSeason();
 } else newWorld();
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -2112,6 +2283,17 @@ if (debugEnabled) {
         fireworks: state.fireworks.map((f) => f.style),
         fireworkParticles,
         fireflyDots,
+        xmas: state.xmas
+          ? {
+              year: state.xmas.year,
+              trees: state.xmas.trees.length,
+              opened: Object.keys(state.xmas.opened).length,
+            }
+          : null,
+        snow: snowy(),
+        flakes,
+        prints: tracks.prints.length,
+        snowmen: state.snowmen.length,
         lanterns: state.lanterns.length,
         herds: state.herds.map((h, k) => ({
           x: h.x,
@@ -2148,6 +2330,8 @@ if (debugEnabled) {
           ringUsed: p.ringUsed,
           alpha: meAlpha,
           tea: p.tea,
+          sweets: p.sweets,
+          xmasFound: p.xmasFound,
           fireflies: p.fireflies,
           wish: p.wish,
         },
@@ -2354,6 +2538,21 @@ if (debugEnabled) {
         at: state.total + delay,
         seed: Math.floor(Math.random() * 1e9),
       });
+    },
+    xmasSpot: () => {
+      // Stehfeld neben dem nächsten Weihnachtsbaum mit Geschenken: [Baum x, y, Stehfeld x, y]
+      const p = me();
+      const x = state.xmas;
+      if (!x) return null;
+      const list = x.trees
+        .map((t, k) => ({ t, k, d: Math.hypot(t.x - p.x, t.y - p.y) }))
+        .filter((o) => x.opened[o.k] === undefined)
+        .sort((a, b) => a.d - b.d);
+      for (const { t } of list) {
+        const r = standFor(t.x, t.y, ["presents"]);
+        if (r) return r;
+      }
+      return null;
     },
     swarmSpot: () => {
       // freies Feld neben dem nächsten Glühwürmchen-Schwarm: [x, y]

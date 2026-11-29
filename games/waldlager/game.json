@@ -10,8 +10,18 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "changelog": [
+    {
+      "version": "1.20.0",
+      "date": "2026-11-29",
+      "time": "09:31",
+      "items": [
+        "Weihnachtszeit auf der Insel: Schnee liegt, Flocken rieseln und 24 Weihnachtsbäume stehen versteckt 🎄",
+        "Unter jedem Baum warten Geschenke mit Süßigkeiten – wer zuerst kommt, bekommt sie 🎁",
+        "Bau dir einen Schneemann ⛄ und folge den Spuren der Tiere im Schnee"
+      ]
+    },
     {
       "version": "1.19.0",
       "date": "2026-11-29",

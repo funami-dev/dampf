@@ -454,6 +454,58 @@ Filmen.
 - Laternen werden gespeichert und alle Spieler sehen sie; gefangene Glühwürmchen in der Tasche und
   leere Schwärme werden nicht gespeichert.
 
+### Weihnachtszeit: Bäume, Schnee, Schneemann und Spuren
+
+**Zeitraum:** vom **1. Advent bis einschließlich 30.12.** (Datum des Geräts). Der 1. Advent ist
+der vierte Sonntag vor dem 25.12. (2025: 30.11., 2026: 29.11., 2027: 28.11.). Außerhalb davon
+gibt es nichts davon. Für Tests lässt sich das Datum mit `?e2e&datum=JJJJ-MM-TT` setzen; im Testmodus ohne `datum` ist keine Weihnachtszeit.
+
+**Weihnachtsbäume**
+
+- Auf jeder Insel stehen **24 geschmückte Weihnachtsbäume** (Tanne mit bunten Kugeln und Stern,
+  nachts leuchten Lichterketten). Die Stellen sind **zufällig je Welt und Jahr** (aus Seed und
+  Jahr), auf freien Wiesen- oder Waldbodenfeldern, mindestens **15 Felder** auseinander,
+  mindestens 8 Felder von der Inselmitte und zu Fuß (ggf. mit Brücken) erreichbar. Man kann nicht
+  hindurchlaufen.
+- **Nicht fällbar:** Statt „Holz hacken“ heißt die Aktion **„🎁 Geschenke öffnen“**, solange
+  darunter noch Geschenke liegen. Danach hat der Baum keine Aktion mehr.
+- **Geschenke:** Unter jedem Baum liegen **1–2 Geschenke** (je Baum fest), in jedem eine
+  Süßigkeit: 🍪 Plätzchen, 🍫 Schokolade, 🍬 Bonbon oder 🍭 Lolli. **Wer zuerst kommt,
+  bekommt sie** – danach ist der Baum für alle leer (die Geschenke unter dem Baum verschwinden).
+- **Zähler:** Nach dem Öffnen: „🎁 2 Geschenke: 🍪 🍫! Du hast schon **7 von 24**
+  Weihnachtsbäumen gefunden.“ Gezählt werden die Bäume, die man selbst geöffnet hat.
+- **Karte:** Ab **5 selbst gefundenen** Bäumen zeigt die 🗺️ Karte (mit Funkgerät) alle noch nicht
+  geöffneten Bäume als 🎄.
+- **Süßigkeiten:** In der Anzeige zusammen als 🍬 mit Zahl (höchstens 20). Essen über „Essen“
+  (eigene Zeile „🍬 Süßigkeit“): **Hunger +10, Fitness +10**. Sie **bleiben** auch nach der
+  Weihnachtszeit in der Tasche.
+- **Speichern und Mehrspieler:** Welche Bäume geöffnet sind, der eigene Zähler und die
+  Süßigkeiten werden gespeichert; geöffnete Bäume gelten für alle in der Welt (Gäste über den
+  Gastgeber). In einem neuen Jahr stehen neue Bäume, und die Zähler beginnen bei 0.
+
+**Schnee**
+
+- In der Weihnachtszeit liegt eine **dünne Schneeschicht** auf Wiese, Waldboden, Hügeln und den
+  Baumkronen; Sand bleibt hell, Wasser bleibt Wasser. Ab und zu **rieseln Flocken** über das Bild
+  (wenige, ruhig). Nur das Aussehen ändert sich, nicht die Regeln (Ausnahme vom Nicht-Ziel
+  „kein Wetter“, nur in dieser Zeit).
+
+**Schneemann**
+
+- In der Bau-Leiste gibt es in der Weihnachtszeit **„⛄ Schneemann (1 Holz)“** – der Schnee wird
+  gerollt, das Holz sind die Arme. Er wird wie ein Feuer auf ein freies Feld vor der Figur
+  gestellt (nicht begehbar), hat eine Karotten-Nase und eine Mütze in der **eigenen Farbe**.
+- Höchstens **3 Schneemänner je Figur** (beim vierten verschwindet der älteste). Sie werden
+  gespeichert, alle sehen sie; nach der Weihnachtszeit schmelzen sie (verschwinden).
+
+**Spuren im Schnee**
+
+- In der Weihnachtszeit hinterlassen **Tiere** (außer Vögeln, Fledermäusen, Schmetterlingen und
+  dem Hai) und **Figuren** auf Schnee **Abdrücke**: etwa alle 0,7 Felder ein Paar kleiner
+  Punkte. Sie verblassen und sind nach **60 Sekunden** weg; höchstens 400 gleichzeitig.
+- So kann man einer Spur zu einem Tier folgen. Spuren werden nicht gespeichert und nur auf dem
+  eigenen Gerät gezeichnet.
+
 ## Tag und Nacht
 
 - **Ein Spieltag dauert ca. 10 Minuten:** Morgen 0,5 Min., Tag 5,5 Min., Dämmerung 1 Min.,
@@ -857,12 +909,31 @@ Figur steht.
 - **WL-AK-73** (E2E Desktop + Mobile) Nachts neben einem Schwarm: Aktion „Glühwürmchen fangen“ →
   ✨ 1; mit 5 Glühwürmchen und Holz „Bauen“ → „🏮 Laterne“ → eine Laterne steht (Test-Hook) und
   ✨ ist weg.
+- **WL-AK-74** (Vitest) Weihnachtszeit: 1. Advent 2025 = 30.11., 2026 = 29.11., 2027 = 28.11.;
+  am Tag davor nicht, am 1. Advent, am 24.12. und am 30.12. ja, am 31.12. nicht.
+- **WL-AK-75** (Vitest) Weihnachtsbäume: Für mehrere Seeds je 24 Bäume auf Wiese/Waldboden, frei,
+  mindestens 15 Felder auseinander, 8 von der Mitte, erreichbar, nicht begehbar; gleich bei
+  gleichem Seed und Jahr, anders in einem anderen Jahr. „Holz hacken“ gibt es an ihnen nicht.
+  „Geschenke öffnen“ gibt 1–2 Süßigkeiten und zählt +1; danach ist der Baum für alle leer (auch
+  für eine zweite Figur). Meldung nennt „von 24“. Die Karten-Liste der offenen Bäume gibt es erst
+  ab 5 gefundenen. Süßigkeit essen: Hunger +10, Fitness +10. Geöffnete Bäume, Zähler und
+  Süßigkeiten überstehen Speichern/Laden und Schnappschuss; im neuen Jahr sind alle Bäume wieder
+  voll und der Zähler 0, die Süßigkeiten bleiben. Außerhalb der Zeit gibt es keine Bäume.
+- **WL-AK-76** (Vitest) Schneemann und Spuren: Schneemann nur in der Weihnachtszeit, kostet
+  1 Holz, steht auf freiem Feld, blockiert es, höchstens 3 je Figur, gespeichert und an Gäste;
+  außerhalb der Zeit verschwinden sie. Spuren: alle ~0,7 Felder ein Abdruck, nach 60 Sekunden
+  weg, höchstens 400, keine für Vögel/Fledermäuse/Schmetterlinge/Hai.
+- **WL-AK-77** (E2E Desktop + Mobile) Mit `datum=2026-12-05`: neben einen Weihnachtsbaum →
+  Aktion „🎁 Geschenke öffnen“ → Meldung mit „1 von 24“ und 🍬 in der Anzeige; „Bauen“ →
+  „⛄ Schneemann“ → ein Schneemann steht (Test-Hook); Schnee ist an (Test-Hook). Mit
+  `datum=2026-11-01`: keine Bäume, kein Schnee, kein „⛄ Schneemann“ in der Bau-Leiste.
 
 ## Nicht-Ziele (MVP)
 
 - **Tiere:** Keine Tiere jagen, fangen, füttern oder zähmen, keine Fotos und keine Tier-Sounds.
 - **Spielinhalte:** Kein Kampf, keine weiteren Rohstoffe oder Werkzeuge (Stein, Erz), kein
-  Kochen, kein Wetter oder Regen, kein Wasser trinken.
+  Kochen, kein Wetter oder Regen (Ausnahme: Schnee als Schmuck in der Weihnachtszeit), kein
+  Wasser trinken.
 - **Online:** Keine Konten, kein Chat (höchstens kurze Emote-Symbole später), keine dauerhaft
   gespeicherten Online-Welten. Die Welt existiert nur, solange der Gastgeber online ist.
 - **Sonstiges:** Kein Sound.

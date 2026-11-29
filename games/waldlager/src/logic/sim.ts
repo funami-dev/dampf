@@ -2,6 +2,7 @@ import { DAY, START_TIME, isNight, phaseOf } from "./daytime.ts";
 import { SHEEP, SPECIES, UNICORN, speciesById } from "./species.ts";
 import { rng } from "./rng.ts";
 import { FIREWORK, STYLES, type Firework } from "./fireworks.ts";
+import { XMAS, xmasTreesFor, type XmasTree } from "./season.ts";
 import {
   FULL,
   RATES,
@@ -109,6 +110,10 @@ export interface Player {
   tea: number;
   /** gefangene Glühwürmchen (WL-AK-71, nicht gespeichert) */
   fireflies: number;
+  /** Weihnachtszeit (WL-AK-75): Süßigkeiten, selbst gefundene Bäume und in welchem Jahr */
+  sweets: number;
+  xmasFound: number;
+  xmasYear: number;
   /** Spielzeit der letzten eigenen Rakete (nicht gespeichert) */
   lastRocket?: number;
   tent: { x: number; y: number } | null;
@@ -187,6 +192,26 @@ export interface State {
   /** Laternen (WL-AK-71) */
   lanterns: Lantern[];
   nextLantern: number;
+  /** Weihnachtszeit (WL-AK-75): Bäume dieses Jahres und wer sie geöffnet hat; null = keine */
+  xmas: Xmas | null;
+  /** Schneemänner (WL-AK-76) */
+  snowmen: Snowman[];
+  nextSnowman: number;
+}
+
+export interface Xmas {
+  year: number;
+  trees: XmasTree[];
+  /** Baum-Nummer → wer die Geschenke geöffnet hat */
+  opened: Record<number, string>;
+}
+
+export interface Snowman {
+  id: number;
+  x: number;
+  y: number;
+  owner: string;
+  color: string;
 }
 
 export interface Lantern {
@@ -319,6 +344,9 @@ export function createState(w: World): State {
     swarmCaught: {},
     lanterns: [],
     nextLantern: 1,
+    xmas: null,
+    snowmen: [],
+    nextSnowman: 1,
   };
   const awayFromStart = (x: number, y: number) => Math.hypot(x - w.start.x, y - w.start.y) >= 6;
   const scale = Math.max(1, Math.min(4, Math.round(w.size / 128)));
@@ -490,6 +518,9 @@ export function addPlayer(
     wishesDone: 0,
     tea: 0,
     fireflies: 0,
+    sweets: 0,
+    xmasFound: 0,
+    xmasYear: 0,
     tent: null,
     sleeping: false,
     exhausted: false,
@@ -539,6 +570,8 @@ export function free(w: World, s: State, x: number, y: number): boolean {
   if (!terrainWalkable(w.terrain[i]!) && !(w.terrain[i] === T.WATER && s.bridges[i])) return false;
   if (isHut(w, x, y)) return false;
   if (s.lanterns?.some((l) => l.x === x && l.y === y)) return false;
+  if (s.snowmen?.some((m) => m.x === x && m.y === y)) return false;
+  if (s.xmas?.trees.some((t) => t.x === x && t.y === y)) return false;
   const tree = w.treeAt[i]!;
   // umgeknickte Bäume der Absturz-Schneise sind begehbar (WL-AK-46)
   if (tree && !isStump(s, tree - 1) && !w.trees[tree - 1]!.fallen) return false;
@@ -845,7 +878,8 @@ export type ActionKind =
   | "gather"
   | "hutsleep"
   | "fish"
-  | "catch";
+  | "catch"
+  | "presents";
 
 /** Fischstelle hat gerade Fische (sonst ruht sie nach einem Fang) */
 export const fishHere = (s: State, k: number) => !((s.fishRest[k] ?? 0) > s.total);
@@ -918,6 +952,13 @@ export function actionFor(
     const d = Math.hypot(p.tent.x + 0.5 - p.x, p.tent.y + 0.5 - p.y);
     if (d <= REACH + 0.3) opts.push({ kind: "sleep", label: "Schlafen", target: -1, d });
   }
+  // Weihnachtsbäume (WL-AK-75): Geschenke öffnen, solange welche darunter liegen
+  s.xmas?.trees.forEach((t, k) => {
+    if (s.xmas!.opened[k] !== undefined) return;
+    const d = Math.hypot(t.x + 0.5 - p.x, t.y + 0.5 - p.y);
+    if (d <= REACH + 0.3)
+      opts.push({ kind: "presents", label: "🎁 Geschenke öffnen", target: k, d: d - 0.3 });
+  });
   // Glühwürmchen (WL-AK-71): nur in Dämmerung und Nacht, Schwarm mit Glühwürmchen
   if (fireflyTime(s.total) && p.fireflies < SWARM.pocket)
     (w.fireflies ?? []).forEach((f, k) => {
@@ -1000,6 +1041,19 @@ export function act(w: World, s: State, p: Player): string | null {
       s.fishRest[a.target] = s.total + FISHING.rest;
       return "+1 Fisch 🐟";
     }
+    case "presents": {
+      const x = s.xmas!;
+      const t = x.trees[a.target]!;
+      x.opened[a.target] = p.id;
+      if (p.xmasYear !== x.year) {
+        p.xmasYear = x.year;
+        p.xmasFound = 0;
+      }
+      p.xmasFound++;
+      p.sweets = Math.min(XMAS.pocket, p.sweets + t.gifts.length);
+      const n = t.gifts.length;
+      return `🎁 ${n === 1 ? "1 Geschenk" : `${n} Geschenke`}: ${t.gifts.join(" ")}! Du hast schon ${p.xmasFound} von ${x.trees.length} Weihnachtsbäumen gefunden.`;
+    }
     case "catch": {
       s.swarmCaught[a.target] = (s.swarmCaught[a.target] ?? 0) + 1;
       p.fireflies++;
@@ -1063,10 +1117,11 @@ export function canBridgeAt(w: World, s: State, x: number, y: number): boolean {
   return w.terrain[i] === T.WATER && !s.bridges[i];
 }
 
-export type BuildKind = "tent" | "fire" | "bridge" | "rod" | "lantern";
+export type BuildKind = "tent" | "fire" | "bridge" | "rod" | "lantern" | "snowman";
 
 export function build(w: World, s: State, p: Player, kind: BuildKind): string {
   if (kind === "lantern") return buildLantern(w, s, p);
+  if (kind === "snowman") return buildSnowman(w, s, p);
   const cost = COSTS[kind];
   if (kind === "rod" && p.rod) return "Du hast schon eine Angel.";
   if (p.wood < cost) return `Dafür brauchst du ${cost} Holz.`;
@@ -1240,6 +1295,78 @@ function buildLantern(w: World, s: State, p: Player): string {
     s.lanterns = s.lanterns.filter((l) => l !== old);
   }
   return "🏮 Deine Laterne leuchtet!";
+}
+
+// --- Weihnachtszeit (WL-AK-75/76) ----------------------------------------------------
+
+/**
+ * Weihnachtszeit setzen: `year` = Jahr der Weihnachtszeit oder null. Neue Bäume in einem neuen
+ * Jahr; außerhalb der Zeit keine Bäume und keine Schneemänner (sie schmelzen).
+ */
+export function setSeason(w: World, s: State, year: number | null) {
+  if (year === null) {
+    s.xmas = null;
+    s.snowmen = [];
+    return;
+  }
+  if (s.xmas?.year === year && s.xmas.trees.length) return;
+  const keep = s.xmas?.year === year ? s.xmas.opened : {};
+  // nur aus Welt und Jahr: alle Geräte und jeder Neustart sehen dieselben Bäume
+  const trees = xmasTreesFor(w, year);
+  s.xmas = { year, trees, opened: keep };
+  // wer genau auf einem Baumfeld steht, geht ein Feld zur Seite
+  for (const q of Object.values(s.players)) {
+    const tx = Math.floor(q.x);
+    const ty = Math.floor(q.y);
+    if (!trees.some((t) => t.x === tx && t.y === ty)) continue;
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [-1, -1],
+    ] as const)
+      if (free(w, s, tx + dx, ty + dy)) {
+        q.x = tx + dx + 0.5;
+        q.y = ty + dy + 0.5;
+        break;
+      }
+  }
+  // Pilze unter Weihnachtsbäumen verschwinden
+  const cells = new Set(trees.map((t) => idx(w, t.x, t.y)));
+  s.mushrooms = s.mushrooms.filter((m) => !cells.has(m));
+}
+
+/** Noch nicht geöffnete Bäume für die Karte – erst ab 5 selbst gefundenen */
+export function xmasOnMap(s: State, p: Player): XmasTree[] {
+  if (!s.xmas || p.xmasYear !== s.xmas.year || p.xmasFound < XMAS.mapAfter) return [];
+  return s.xmas.trees.filter((_, k) => s.xmas!.opened[k] === undefined);
+}
+
+/** Eine Süßigkeit essen: Hunger +10, Fitness +10 */
+export function eatSweet(p: Player): string {
+  if (p.sweets <= 0) return "Du hast keine Süßigkeiten dabei.";
+  p.sweets--;
+  p.needs = {
+    ...p.needs,
+    hunger: Math.min(100, p.needs.hunger + XMAS.sweetHunger),
+    fitness: Math.min(100, p.needs.fitness + XMAS.sweetFitness),
+  };
+  if (p.needs.fitness > 0) p.exhausted = false;
+  return "🍬 Mmh, süß – das gibt Kraft!";
+}
+
+function buildSnowman(w: World, s: State, p: Player): string {
+  if (!s.xmas) return "Schneemänner gibt es nur in der Weihnachtszeit.";
+  if (p.wood < XMAS.snowmanWood) return `Für die Arme brauchst du ${XMAS.snowmanWood} Holz.`;
+  const { x, y } = buildSpot(p);
+  if (!canBuildAt(w, s, x, y)) return "Hier ist kein Platz – such ein freies, ebenes Feld.";
+  p.wood -= XMAS.snowmanWood;
+  s.snowmen.push({ id: s.nextSnowman++, x, y, owner: p.id, color: p.color });
+  const mine = s.snowmen.filter((m) => m.owner === p.id);
+  if (mine.length > XMAS.snowmen) s.snowmen = s.snowmen.filter((m) => m !== mine[0]);
+  return "⛄ Dein Schneemann steht!";
 }
 
 export const BURROW_FOUND = "🍵 Du hast die versteckte Hügelhöhle gefunden!";
