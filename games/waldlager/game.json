@@ -11,8 +11,16 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.27.0",
+  "version": "1.28.0",
   "changelog": [
+    {
+      "version": "1.28.0",
+      "date": "2026-12-01",
+      "time": "09:59",
+      "items": [
+        "Auf der Karte stehen jetzt Leuchtturm, Burgruine und Steinkreis – blass, bis du dort warst 🗺️"
+      ]
+    },
     {
       "version": "1.27.0",
       "date": "2026-11-30",

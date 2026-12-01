@@ -70,6 +70,7 @@ interface WlState {
   hutRockets: number;
   fireflyDots: number;
   lighthouse: { x: number; y: number } | null;
+  mapPois: { icon: string; seen: boolean }[];
   beam: boolean;
   castleGhost: boolean;
   relics: { ground: number; held: number; back: number; glints: number };
@@ -1823,5 +1824,37 @@ test("WL-AK-94: Schlossgespenst – Sache aufheben und zurückgeben", async ({ p
   await expect(page.getByText(/vor langer Zeit war ich der Koch/)).toBeVisible();
   await expect(page.locator('[data-h="rockets"]')).toHaveText("🚀 1");
   expect((await state(page)).relics.back).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-95: Orte auf der Karte mit Legende", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  const [cx, cy] = (await state(page)).plane.cells[0]!;
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! - 1.5, y! + 0.5), [cx, cy]);
+  await expect.poll(async () => (await state(page)).me.radio).toBe(true);
+  await resume();
+  const pois = (await state(page)).mapPois;
+  expect(pois.map((o) => o.icon).sort()).toEqual(["✈", "🏠", "🏰", "🗼", "🪨"].sort());
+  expect(pois.find((o) => o.icon === "🗼")!.seen).toBe(false);
+  await tap("🗺️ Karte");
+  const legend = page.getByRole("list", { name: "Legende" });
+  for (const t of ["🏠 Hütte", "✈ Flugzeug", "🗼 Leuchtturm", "🏰 Burgruine", "🪨 Steinkreis"])
+    await expect(legend.getByText(t)).toBeVisible();
+  await expect(legend.getByText(/Hügelhöhle/)).toHaveCount(0);
+  await expect(legend.getByText("🗼 Leuchtturm")).toHaveClass("new");
+  await page.getByRole("button", { name: "Zurück" }).click();
+  const spot = (await hooks(page, (h) => h.burrowSpot()))!;
+  await page.evaluate(
+    ([tx, ty, sx, sy]) =>
+      (window.__dampf as Hooks).teleport(sx! + 0.5, sy! + 0.5, tx! - sx!, ty! - sy!),
+    spot,
+  );
+  await expect
+    .poll(async () => (await state(page)).mapPois.some((o) => o.icon === "🍵"))
+    .toBe(true);
+  await resume();
+  await tap("🗺️ Karte");
+  await expect(legend.getByText("🍵 Hügelhöhle")).toBeVisible();
   expect(errors).toEqual([]);
 });
