@@ -1223,6 +1223,30 @@ function islandMap(): HTMLCanvasElement {
   return c;
 }
 
+/** Orte für die Karte (WL-AK-95): Hügelhöhle erst nach dem Fund */
+function mapPois(): { icon: string; name: string; x: number; y: number; seen: boolean }[] {
+  const p = me();
+  const out = [
+    { icon: "🏠", name: "Hütte", x: world.hut.x, y: world.hut.y, seen: p.hutSeen },
+    { icon: "✈", name: "Flugzeug", x: world.plane.x, y: world.plane.y, seen: p.radio },
+  ];
+  if (world.lighthouse)
+    out.push({ icon: "🗼", name: "Leuchtturm", ...world.lighthouse, seen: p.lighthouseSeen });
+  if (world.castle)
+    out.push({ icon: "🏰", name: "Burgruine", ...world.castle.chest, seen: p.castleSeen });
+  if (world.stoneCircle)
+    out.push({
+      icon: "🪨",
+      name: "Steinkreis",
+      x: world.stoneCircle.x,
+      y: world.stoneCircle.y,
+      seen: p.stonesSeen,
+    });
+  if (p.burrowSeen && world.burrow.x >= 0)
+    out.push({ icon: "🍵", name: "Hügelhöhle", ...world.burrow, seen: true });
+  return out;
+}
+
 /** Funkgerät: alle Spieler mit Koordinaten und Inselkarte (WL-AK-25) */
 let radioTimer: ReturnType<typeof setInterval> | null = null;
 function openRadio() {
@@ -1231,10 +1255,12 @@ function openRadio() {
   const el = panel(`<h2>🗺️ Karte</h2>
     <ul class="wl-radio" aria-label="Spieler"></ul>
     <canvas class="wl-map" width="256" height="256" aria-label="Inselkarte"></canvas>
+    <ul class="wl-legend" aria-label="Legende"></ul>
     <button class="wl-btn primary" type="button" data-a="back">Zurück</button>`);
   el.classList.add("wl-panel-scroll");
   const list = el.querySelector<HTMLElement>(".wl-radio")!;
   const cv = el.querySelector<HTMLCanvasElement>(".wl-map")!;
+  const legendEl = el.querySelector<HTMLElement>(".wl-legend")!;
   const g = cv.getContext("2d")!;
   const draw = () => {
     if (!el.isConnected) {
@@ -1265,16 +1291,18 @@ function openRadio() {
     g.font = "bold 16px system-ui";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText("✈", ...P(world.plane.x + 0.5, world.plane.y + 0.5));
-    g.font = "15px system-ui";
-    g.fillText("🏠", ...P(world.hut.x + 0.5, world.hut.y + 0.5));
-    // Steinkreis und Burgruine, sobald gefunden (WL-AK-80)
-    if (world.stoneCircle && me().stonesSeen)
-      g.fillText("🪨", ...P(world.stoneCircle.x + 0.5, world.stoneCircle.y + 0.5));
-    if (world.castle && me().castleSeen)
-      g.fillText("🏰", ...P(world.castle.chest.x + 0.5, world.castle.chest.y + 0.5));
-    if (world.lighthouse && me().lighthouseSeen)
-      g.fillText("🗼", ...P(world.lighthouse.x + 0.5, world.lighthouse.y + 0.5));
+    // Orte: immer da, noch nicht besuchte blasser (WL-AK-95)
+    const pois = mapPois();
+    for (const o of pois) {
+      g.globalAlpha = o.seen ? 1 : 0.65;
+      g.font = o.icon === "✈" ? "bold 18px system-ui" : "18px system-ui";
+      g.fillText(o.icon, ...P(o.x + 0.5, o.y + 0.5));
+    }
+    g.globalAlpha = 1;
+    const legend = pois
+      .map((o) => `<li class="${o.seen ? "" : "new"}">${o.icon} ${o.name}</li>`)
+      .join("");
+    if (legendEl.innerHTML !== legend) legendEl.innerHTML = legend;
     // übrige Weihnachtsbäume ab 5 gefundenen (WL-AK-75)
     g.font = "11px system-ui";
     for (const t of xmasOnMap(state, me())) g.fillText("🎄", ...P(t.x + 0.5, t.y + 0.5));
@@ -3037,6 +3065,7 @@ if (debugEnabled) {
         },
         castleRockets: state.castleRockets,
         lighthouse: world.lighthouse,
+        mapPois: mapPois().map((o) => ({ icon: o.icon, seen: o.seen })),
         beam: beamShown,
         castleGhost: castleGhostShown,
         relics: {

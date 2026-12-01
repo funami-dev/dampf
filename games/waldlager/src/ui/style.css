@@ -363,6 +363,21 @@
   border-radius: 50%;
   display: inline-block;
 }
+/* Legende unter der Karte (WL-AK-95) */
+.wl-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+  width: min(320px, 100%);
+  font-size: 0.9em;
+}
+.wl-legend li.new {
+  opacity: 0.55;
+}
 .wl-map {
   width: min(256px, 70vw);
   height: auto;
