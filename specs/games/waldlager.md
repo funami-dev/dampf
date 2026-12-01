@@ -135,6 +135,11 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
   - **Kleine Inselkarte** mit Küste, farbigen Punkten für alle Spieler und einem Symbol für das
     Flugzeug. Die Karte ist **wie das Spielbild gedreht** (Norden oben) und zeigt oben eine kleine
     Windrose (N/O/S/W) und die **Hütte 🏠** (immer, Feedback `fb_nqi67r2h`).
+  - **Orte auf der Karte (immer, auch noch nicht besucht):** 🏠 Hütte, ✈ Flugzeug, 🗼 Leuchtturm,
+    🏰 Burgruine und 🪨 Steinkreis. Noch nicht besuchte Orte sind etwas blasser, besuchte kräftig.
+    Unter der Karte steht eine kleine **Legende** mit Symbol und Namen. Die **Hügelhöhle 🍵**
+    erscheint erst, wenn man sie selbst gefunden hat (sie bleibt ein Geheimnis, nur der Duft hilft);
+    Gespenster-Sachen und Weihnachtsbäume wie bisher.
   - Koordinaten sind die Feldnummern: X und Y von 0 bis 255.
 - Ohne Funkgerät gibt es keine Koordinaten und keine Karte. Man muss sich am Gelände orientieren.
 - **Kompass** (Feedback `fb_nqi67r2h`): oben neben der Uhr, immer sichtbar, mit N/O/S/W (Norden =
@@ -557,7 +562,7 @@ bleiben, wie sie sind.
   (Mauern nicht begehbar) und ein halber Turm; wo Bäume in der Ruine wachsen, fehlt die Mauer. Drinnen steht eine **Schatztruhe** für alle (20 Plätze, wie die Hütten-Truhe),
   anfangs mit 3 🥫 Dosen und 5 🚀 Raketen. Beim ersten Besuch: „🏰 Eine alte Burgruine! Im
   Hof steht eine Schatztruhe.“ Mindestens 30 Felder von Inselmitte, Hütte, Höhle und Steinkreis.
-- Alle vier sind auf der 🗺️ Karte zu sehen (Steinkreis 🪨, Burg 🏰), sobald man sie gefunden hat.
+- Steinkreis 🪨 und Burg 🏰 stehen immer auf der 🗺️ Karte (siehe „Karte“).
 
 ### Der Leuchtturm und sein Wärter
 
@@ -567,7 +572,7 @@ bleiben gleich.
 - **Leuchtturm (genau einer):** Auf einem Sandfeld direkt an der Meeresküste steht ein rot-weißer
   **Leuchtturm** (1 Feld, nicht begehbar), mindestens 30 Felder von Inselmitte, Hütte, Höhle,
   Steinkreis und Burg. Beim ersten Besuch: „🗼 Ein Leuchtturm! Oben am Fenster bewegt sich
-  jemand …“ Auf der 🗺️ Karte als 🗼, sobald gefunden.
+  jemand …“ Auf der 🗺️ Karte immer als 🗼.
 - **Der Wärter:** Er ist nur oben am Fenster zu sehen (kleine Figur mit Mütze, manchmal mit
   Fernglas). Er kommt **nie** herunter.
 - **Rufen:** Steht man auf 3 Felder am Turm, erscheint „🗼 Rufen“ (Taste **H**). Der Wärter
@@ -1218,6 +1223,9 @@ Figur steht.
   gehen im Schnappschuss an Gäste. (E2E) Mit `datum` in der Weihnachtszeit: „❄️ Schnee nehmen“ →
   ❄️ 1 → „❄️ Werfen“ → ein Ball fliegt (Test-Hook) und ❄️ ist weg.
 
+- **WL-AK-95** (E2E) Orte auf der Karte: Mit Funkgerät zeigt die Karte gleich nach dem Start
+  🏠, ✈, 🗼, 🏰 und 🪨 (Test-Hook) und eine Legende mit diesen Namen; noch nicht besuchte sind
+  blasser. Die Hügelhöhle 🍵 fehlt, bis man sie gefunden hat, danach ist sie da.
 - **WL-AK-93** (Vitest) Leuchtturm: Je Welt genau einer auf Sand am Meer mit den Abständen,
   nicht begehbar, bestehende Bäume, Hütte, Höhle, Burg bleiben gleich. „Rufen“ nur auf 3 Felder,
   nie zweimal hintereinander dieselbe Ausrede. Korb: eine Sache weg, nach 30 s genau ein Geschenk
