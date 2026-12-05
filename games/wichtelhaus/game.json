@@ -7,8 +7,16 @@
   "status": "published",
   "order": 100,
   "addedAt": "2026-11-10",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "changelog": [
+    {
+      "version": "1.10.0",
+      "date": "2026-12-05",
+      "time": "15:20",
+      "items": [
+        "Auf dem Dachboden steht jetzt ein Computer: Tipp drauf und sieh, welche Flugzeuge in Düsseldorf landen und starten 💻"
+      ]
+    },
     {
       "version": "1.9.0",
       "date": "2026-11-24",
