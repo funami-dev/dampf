@@ -7,8 +7,16 @@
   "status": "published",
   "order": 100,
   "addedAt": "2026-11-10",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "changelog": [
+    {
+      "version": "1.11.0",
+      "date": "2026-12-05",
+      "time": "21:15",
+      "items": [
+        "Die Flugtafel gibt es jetzt auch als eigene Seite – perfekt fürs Tablet oder als Lesezeichen ✈️"
+      ]
+    },
     {
       "version": "1.10.0",
       "date": "2026-12-05",

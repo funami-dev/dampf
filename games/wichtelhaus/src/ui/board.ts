@@ -2,6 +2,7 @@
  * Flugtafel Düsseldorf am Computer auf dem Dachboden (Spec Wichtelhaus,
  * WH-AK-30): Fallblatt-Anzeige mit Ankünften und Abflügen. Daten kommen vom Dampf-Worker.
  */
+import "./board.css";
 
 export type BoardStatus = "im Anflug" | "gelandet" | "rollt zur Bahn" | "gestartet";
 export interface BoardRow {
@@ -132,7 +133,7 @@ export interface BoardView {
 }
 
 /** Tafel bauen (der Aufrufer hängt `el` in die Seite) */
-export function createBoard(onClose: () => void): BoardView {
+export function createBoard(onClose: () => void, home?: string): BoardView {
   const el = document.createElement("div");
   el.className = "wh-board";
   el.setAttribute("role", "dialog");
@@ -146,11 +147,11 @@ export function createBoard(onClose: () => void): BoardView {
     </section>`;
   el.innerHTML = `
     <header><h2>✈️ Flughafen Düsseldorf</h2><span class="wh-board-clock"></span>
-      <button class="wh-btn" type="button" data-a="close">✕ Schließen</button></header>
+      ${home ? `<a class="wh-btn" href="${home}" data-a="home">← Zum Wichtelhaus</a>` : `<button class="wh-btn" type="button" data-a="close">✕ Schließen</button>`}</header>
     <p class="wh-board-off" hidden>📡 Keine Verbindung zum Flughafen</p>
     <div class="wh-board-sides">${side("arr", "🛬 Ankünfte", "Von")}${side("dep", "🛫 Abflüge", "Nach")}</div>
     <footer>Live-Radar · Zeiten geschätzt · Daten: adsb.lol (ODbL), adsbdb</footer>`;
-  el.querySelector('[data-a="close"]')!.addEventListener("click", () => onClose());
+  el.querySelector('[data-a="close"]')?.addEventListener("click", () => onClose());
   const clock = el.querySelector<HTMLElement>(".wh-board-clock")!;
   const off = el.querySelector<HTMLElement>(".wh-board-off")!;
   const sides = el.querySelector<HTMLElement>(".wh-board-sides")!;

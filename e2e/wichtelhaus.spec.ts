@@ -545,3 +545,50 @@ test("WH-AK-30: Computer auf dem Dachboden zeigt die Flugtafel", async ({ page }
   await expect(board).toBeHidden();
   await expectNoErrors(errors);
 });
+
+test("WH-AK-31: Flugtafel als eigene Seite", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/games/wichtelhaus/flugtafel/?e2e");
+  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await expect(page).toHaveTitle("Flugtafel Düsseldorf – Dampf");
+  const board = page.getByRole("dialog", { name: "Flugtafel Düsseldorf" });
+  await expect(board.getByText("📡 Keine Verbindung zum Flughafen")).toBeVisible();
+  const now = Date.now();
+  await page.evaluate((r) => (window.__dampf as Hooks).setBoard(r), {
+    live: true,
+    at: now,
+    arrivals: [
+      {
+        time: now + 60_000,
+        code: "TK",
+        airline: "Turkish Airlines",
+        flight: "TK 1523",
+        city: "Istanbul",
+        type: "A21N",
+        typeName: "Airbus A321neo",
+        status: "im Anflug",
+      },
+    ],
+    departures: [],
+    source: "test",
+  });
+  await expect(board.getByText("🛬 Ankünfte")).toBeVisible();
+  await expect(board.getByText("🛫 Abflüge")).toBeVisible();
+  const arr = board.locator('[data-side="arr"] tbody tr');
+  await expect(arr).toHaveCount(1);
+  await expect(arr.locator(".wh-badge-air")).toHaveText("TK");
+  await expect(arr.locator(".c")).toHaveAttribute("aria-label", "Istanbul");
+  await expect(arr.locator(".p")).toHaveText("Airbus A321neo");
+  await expect(board.getByText("Gerade ist es ruhig am Flughafen.")).toBeVisible();
+  const box = (await board.boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(box.width).toBeGreaterThanOrEqual(vp.width - 1);
+  expect(box.height).toBeGreaterThanOrEqual(vp.height - 1);
+  await hit(page, page.getByRole("link", { name: "← Zum Wichtelhaus" }));
+  await expect(page).toHaveURL(/\/games\/wichtelhaus\/$/);
+  await expect(page).toHaveTitle("Wichtelhaus – Dampf");
+  await expectNoErrors(errors);
+  // keine eigene Karte auf der Startseite
+  await page.goto("/");
+  await expect(page.locator('a[href*="flugtafel"]')).toHaveCount(0);
+});
