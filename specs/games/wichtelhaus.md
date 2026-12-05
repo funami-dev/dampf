@@ -193,6 +193,16 @@ Flugverkehr** vorbei – live, aber ruhig.
     Flughafen.“ Keine ausgedachten Flüge.
   - Der Wichtel sagt beim Öffnen ab und zu etwas dazu, z. B. „Mal sehen, wer gerade in Düsseldorf
     landet!“ (nur wenn er wach ist).
+- **Flugtafel als eigene Seite** (Version 1.11, Wunsch im Chat): Die Tafel gibt es zusätzlich
+  einzeln unter **`/games/wichtelhaus/flugtafel/`** (z. B. https://dampf.vercel.app/games/wichtelhaus/flugtafel/)
+  – zum direkten Öffnen, als Lesezeichen oder dauerhaft auf einem Tablet.
+  - Gleiche Tafel, gleiche Daten und gleiches ruhiges Umklappen wie auf dem Dachboden; sie füllt
+    das ganze Fenster und aktualisiert sich alle 30 s, auch über Stunden.
+  - Statt „✕ Schließen“ gibt es oben einen Link **„← Zum Wichtelhaus“**.
+  - Ein Knopf **„⛶ Vollbild“** schaltet den echten Vollbildmodus des Browsers an und aus (nur wo der
+    Browser das kann, sonst ist der Knopf nicht da).
+  - Seitentitel „Flugtafel Düsseldorf – Dampf“. Kein Spielstand, kein Ton, keine Pause.
+  - Die Seite steht nicht als eigenes Spiel auf der Startseite.
 - **Flugzeugbuch** (Version 1.8): Tippt man ein Flugzeug an, kommt seine Sorte ins Flugzeugbuch
   (Knopf ✈️, „Flugzeugbuch“). Ist sie neu, sagt der Wichtel „Neu im Flugzeugbuch: Jumbo!“. Das
   Buch zeigt alle 8 Sorten – Kurzstrecken-Jet, Langer Jet, Großraumjet, Jumbo, Regionaljet,
@@ -333,6 +343,10 @@ Flugverkehr** vorbei – live, aber ruhig.
   die Tafel im Vollbild mit „🛬 Ankünfte“ und „🛫 Abflüge“ und Zeilen mit Abzeichen, Flug, Stadt,
   Flugzeug und Status; ohne Verbindung „Keine Verbindung zum Flughafen“; „✕ Schließen“ führt
   zurück und das Spiel läuft weiter. Die Blättchen-Animation hat keine Wechsel schneller als 3 Hz.
+- **WH-AK-31** (E2E, Antwort gestellt) Eigene Seite: `/games/wichtelhaus/flugtafel/` zeigt die
+  Tafel fensterfüllend mit „🛬 Ankünfte“, „🛫 Abflüge“ und den gestellten Zeilen; ohne Verbindung
+  „Keine Verbindung zum Flughafen“; der Link „← Zum Wichtelhaus“ führt zum Spiel; Seitentitel
+  stimmt; keine Fehler. Die Startseite hat keine eigene Karte dafür.
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;
