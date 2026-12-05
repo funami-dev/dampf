@@ -203,6 +203,11 @@ Flugverkehr** vorbei – live, aber ruhig.
     Browser das kann, sonst ist der Knopf nicht da).
   - Seitentitel „Flugtafel Düsseldorf – Dampf“. Kein Spielstand, kein Ton, keine Pause.
   - Die Seite steht nicht als eigenes Spiel auf der Startseite.
+- **Tafel auf dem Handy zweizeilig** (Version 1.12, Wunsch im Chat): Auf schmalen Bildschirmen
+  (bis 600 px Breite, z. B. iPhone) steht jeder Flug in **zwei Zeilen**, damit alles ohne
+  seitliches Wischen zu sehen ist – Zeile 1: Zeit · Abzeichen · Flug · Status (rechts),
+  Zeile 2 (eingerückt): Von/Nach · Flugzeug. Die Spaltenköpfe entfallen dort. Nichts ist
+  abgeschnitten, die Tafel scrollt nicht seitlich. Gilt für Dachboden und eigene Seite.
 - **Flugzeugbuch** (Version 1.8): Tippt man ein Flugzeug an, kommt seine Sorte ins Flugzeugbuch
   (Knopf ✈️, „Flugzeugbuch“). Ist sie neu, sagt der Wichtel „Neu im Flugzeugbuch: Jumbo!“. Das
   Buch zeigt alle 8 Sorten – Kurzstrecken-Jet, Langer Jet, Großraumjet, Jumbo, Regionaljet,
@@ -347,6 +352,10 @@ Flugverkehr** vorbei – live, aber ruhig.
   Tafel fensterfüllend mit „🛬 Ankünfte“, „🛫 Abflüge“ und den gestellten Zeilen; ohne Verbindung
   „Keine Verbindung zum Flughafen“; der Link „← Zum Wichtelhaus“ führt zum Spiel; Seitentitel
   stimmt; keine Fehler. Die Startseite hat keine eigene Karte dafür.
+- **WH-AK-32** (E2E Mobile, Antwort gestellt) Zweizeilig: Auf dem iPhone-Format zeigt die eigene
+  Seite je Flug Zeit, Abzeichen, Flug und Status in der ersten und Stadt und Flugzeug in der
+  zweiten Zeile; alle Teile liegen ganz im Bild, die Tafel ist nicht breiter als der Bildschirm.
+  (E2E Desktop) weiter einzeilig mit Spaltenköpfen.
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;
