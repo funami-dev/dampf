@@ -69,7 +69,7 @@ export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: numbe
 }
 const angleDiff = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
-interface RawAircraft {
+export interface RawAircraft {
   t?: unknown;
   flight?: unknown;
   lat?: unknown;
@@ -79,6 +79,8 @@ interface RawAircraft {
   true_heading?: unknown;
   baro_rate?: unknown;
   geom_rate?: unknown;
+  /** Geschwindigkeit über Grund in Knoten */
+  gs?: unknown;
 }
 const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
@@ -224,7 +226,7 @@ export const AIRLINES: Record<string, string> = {
   FDX: "FedEx",
 };
 
-const callsignOf = (x: unknown) =>
+export const callsignOf = (x: unknown) =>
   typeof x === "string" && /^[A-Z0-9]{3,8}$/.test(x.trim().toUpperCase())
     ? x.trim().toUpperCase()
     : null;
@@ -381,10 +383,14 @@ export let lastRouteStatus = "noch nicht gefragt";
 const routeCache = new Map<string, { route: Route | null; until: number }>();
 export const ROUTE_TTL_MS = 60 * 60 * 1000;
 
-async function lookupRoutes(
+export async function lookupRoutes(
   raw: unknown,
   get: (url: string) => Promise<{ ok: boolean; json(): Promise<unknown> }>,
   now = Date.now(),
+  /** welche Flugzeuge gefragt werden (Standard: Umkreis fürs Wichtelhaus) */
+  wanted: (a: RawAircraft & { lat: number; lon: number }) => boolean = (a) =>
+    distanceKm(DUS.lat, DUS.lon, a.lat, a.lon) <= DUS.radiusKm,
+  max = 8,
 ): Promise<Map<string, Route>> {
   const list = (raw as { ac?: unknown })?.ac;
   const result = new Map<string, Route>();
@@ -393,7 +399,7 @@ async function lookupRoutes(
   for (const a of list as RawAircraft[]) {
     const cs = callsignOf(a?.flight);
     if (!cs || !num(a.lat) || !num(a.lon) || !/^[A-Z]{3}\d/.test(cs)) continue;
-    if (distanceKm(DUS.lat, DUS.lon, a.lat, a.lon) > DUS.radiusKm) continue;
+    if (!wanted(a as RawAircraft & { lat: number; lon: number })) continue;
     const hit = routeCache.get(cs);
     if (hit && hit.until > now) {
       if (hit.route) result.set(cs, hit.route);
@@ -403,7 +409,7 @@ async function lookupRoutes(
   }
   // höchstens 8 neue Abfragen je Aktualisierung; der Rest kommt beim nächsten Mal
   const answers = await Promise.all(
-    ask.slice(0, 8).map(async (cs) => {
+    ask.slice(0, max).map(async (cs) => {
       try {
         const res = await get(routeUrl(cs));
         if (!res.ok) return { cs, ok: (res as { status?: number }).status === 404, route: null };

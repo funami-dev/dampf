@@ -464,6 +464,48 @@ Filmen.
 - Wünsche gelten je Figur; Wunsch, Tee und „schon heute geschenkt“ werden gespeichert und gehen
   im Mehrspieler an die Gäste (Gäste schenken über den Gastgeber).
 
+### Der Computer des Wichtels: Flugtafel Düsseldorf
+
+Eigene Idee des Nutzers: Der Hügel-Wichtel hat einen Computer und schaut gern, was am echten
+Flughafen Düsseldorf los ist.
+
+- **Schreibtisch:** Vor der Hügelhöhle steht neben dem Wichtel ein kleiner **Schreibtisch mit
+  Computer** (Pixelbild, leuchtender Bildschirm; nachts schimmert er leicht). Er gehört zur
+  Höhle: Wer die Höhle noch nicht gefunden hat, sieht ihn nur, wenn er davorsteht.
+- **Öffnen:** Steht man an der Höhle (3 Felder), gibt es den Knopf „💻 Computer“ (im Aktionsrad,
+  auf dem Desktop Taste **K**) und denselben Knopf im Wichtel-Fenster. Er öffnet die Tafel als
+  **Vollbild**; „✕ Schließen“ (oder Esc) führt zurück ins Spiel. Solange die Tafel offen ist, ist
+  das Spiel pausiert (allein) bzw. läuft weiter (Mehrspieler, wie bei anderen Fenstern).
+- **Die Tafel** sieht aus wie eine **Fallblatt-Anzeigetafel** am Flughafen: schwarzer Grund,
+  gelbe/weiße Schrift in Blättchen, die beim Wechsel kurz durchklappern. Oben die Uhrzeit
+  (deutsche Zeit) und zwei Bereiche **„🛬 Ankünfte“** und **„🛫 Abflüge“** (auf dem Handy
+  untereinander bzw. umschaltbar, auf dem Desktop nebeneinander).
+- **Spalten:** Zeit · Fluglinie (eigenes **Abzeichen**: farbiges Schild mit Kürzel, z. B. „LH“,
+  „EW“, „TK“ – keine echten Logos) · Flug (z. B. „EW 9542“) · Von bzw. Nach (Stadt) ·
+  Flugzeug (Klartext, z. B. „Airbus A320“, „Boeing 737-800“) · Status.
+- **Zeitfenster:** Ankünfte und Abflüge der **letzten 5 Minuten** und der **nächsten 10
+  Minuten**, nach Zeit sortiert, je höchstens 12 Zeilen.
+- **Woher die Daten kommen (Live-Radar, keine Flugplanzeiten):** Der Worker fragt die freie
+  Quelle adsb.lol (wie beim Wichtelhaus) in einem größeren Umkreis (rund 100 km) und die Strecke
+  je Flugnummer (adsbdb). Die Zeiten sind **geschätzt**:
+  - **Ankunft, im Anflug:** Ziel Düsseldorf, in der Luft → Zeit = jetzt + Entfernung ÷
+    Geschwindigkeit; nur bis 10 Minuten. Status „im Anflug“.
+  - **Ankunft, gelandet:** Ziel Düsseldorf, am Boden am Flughafen → Status „gelandet“. Die Zeit
+    ist der Moment, an dem der Worker die Landung zuerst gesehen hat; nach 5 Minuten fällt die
+    Zeile weg.
+  - **Abflug, rollt:** Start Düsseldorf, am Boden und in Bewegung → Status „rollt zur Bahn“, Zeit
+    = jetzt + 5 Minuten (geschätzt).
+  - **Abflug, gestartet:** Start Düsseldorf, in der Luft, steigt → Zeit = jetzt − Entfernung ÷
+    Geschwindigkeit; nur die letzten 5 Minuten. Status „gestartet“.
+  - Nur Flüge von Fluggesellschaften mit bekanntem Kürzel (keine Privatflieger); weitergegeben
+    werden nur Zeit, Kürzel, Flugnummer, Stadt, Flugzeugtyp und Status – keine Positionen.
+- **Aktualisierung:** Die Tafel holt alle 30 Sekunden neu (Worker speichert 20 s zwischen). Unten
+  klein: „Live-Radar · Zeiten geschätzt · Daten: adsb.lol (ODbL), adsbdb“.
+- **Ohne Daten:** Keine Verbindung → „📡 Keine Verbindung zum Flughafen“; keine Flüge im
+  Zeitfenster → „Gerade ist es ruhig am Flughafen.“
+- **Server:** neuer Weg `GET /flights/dus/board` im Worker → `{ live, at, arrivals, departures,
+source }`. Umsetzung im Worker braucht danach ein ausdrückliches „Worker deployen“.
+
 ### Glühwürmchen und Laternen
 
 - **Glühwürmchen:** In der Dämmerung und nachts schweben im Wald kleine **Schwärme** (auf einer
@@ -1223,6 +1265,16 @@ Figur steht.
   gehen im Schnappschuss an Gäste. (E2E) Mit `datum` in der Weihnachtszeit: „❄️ Schnee nehmen“ →
   ❄️ 1 → „❄️ Werfen“ → ein Ball fliegt (Test-Hook) und ❄️ ist weg.
 
+- **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
+  richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
+  ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte
+  Fluggesellschaft oder ohne Düsseldorf als Start/Ziel keine Zeile; höchstens 12 je Seite; keine
+  Positionen in der Antwort; Fehler der Quelle → `live: false`. Flugzeug-Klartext für bekannte
+  Typcodes, sonst der Code.
+- **WL-AK-97** (E2E, Antwort gestellt) An der Hügelhöhle steht der Schreibtisch (Test-Hook), der
+  Knopf „💻 Computer“ öffnet die Tafel im Vollbild mit „🛬 Ankünfte“ und „🛫 Abflüge“, Zeilen mit
+  Abzeichen, Flug, Stadt, Flugzeug und Status; „✕ Schließen“ führt zurück; ohne Verbindung steht
+  „Keine Verbindung zum Flughafen“. Weg von der Höhle gibt es den Knopf nicht.
 - **WL-AK-95** (E2E) Orte auf der Karte: Mit Funkgerät zeigt die Karte gleich nach dem Start
   🏠, ✈, 🗼, 🏰 und 🪨 (Test-Hook) und eine Legende mit diesen Namen; noch nicht besuchte sind
   blasser. Die Hügelhöhle 🍵 fehlt, bis man sie gefunden hat, danach ist sie da.

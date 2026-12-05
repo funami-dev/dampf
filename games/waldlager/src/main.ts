@@ -108,6 +108,7 @@ import {
   tileKey,
 } from "./render/textures.ts";
 import { debugEnabled } from "./debug.ts";
+import { createBoard, type BoardReply, type BoardView } from "./ui/board.ts";
 
 const store = browserStore();
 /** Online-Server (WL-AK-16): ohne Adresse nur Einzelspieler */
@@ -117,6 +118,12 @@ const RELAY_URL = (
     ? params.get("relay")!
     : ((import.meta.env.VITE_RELAY_URL as string | undefined) ?? "")
 ).replace(/\/$/, "");
+
+/** Flugtafel am Computer des Wichtels (WL-AK-97): ohne Adresse „keine Verbindung“ */
+const BOARD_URL =
+  debugEnabled && params.has("board")
+    ? params.get("board")!
+    : ((import.meta.env.VITE_BOARD_URL as string | undefined) ?? "");
 
 // --- Seite und Bedienelemente ------------------------------------------
 const stage = mountGameShell({
@@ -167,6 +174,7 @@ layer.innerHTML = `
     <div class="wl-actions">
       <button class="wl-btn" type="button" data-b="radio" aria-label="🗺️ Karte" hidden><span class="e" aria-hidden="true">🗺️</span><span class="t">🗺️ Karte</span></button>
       <button class="wl-btn" type="button" data-b="wish" aria-label="🍵 Wichtel" hidden><span class="e" aria-hidden="true">🍵</span><span class="t">🍵 Wichtel</span></button>
+      <button class="wl-btn" type="button" data-b="computer" aria-label="💻 Computer" hidden><span class="e" aria-hidden="true">💻</span><span class="t">💻 Computer</span></button>
       <button class="wl-btn" type="button" data-b="keeper" aria-label="🗼 Rufen" hidden><span class="e" aria-hidden="true">🗼</span><span class="t">🗼 Rufen</span></button>
       <button class="wl-btn" type="button" data-b="ghost" aria-label="👻 Gespenst" hidden><span class="e" aria-hidden="true">👻</span><span class="t">👻 Gespenst</span></button>
       <button class="wl-btn" type="button" data-b="chest" aria-label="📦 Truhe" hidden><span class="e" aria-hidden="true">📦</span><span class="t">📦 Truhe</span></button>
@@ -194,6 +202,8 @@ let landedAt = -Infinity;
 let hutAngle: number | null = null;
 /** Sprechblase des Hügel-Wichtels sichtbar (WL-AK-64) */
 let burrowTalk = false;
+/** Schreibtisch mit Computer neben der Hügelhöhle gezeichnet (WL-AK-97) */
+let deskShown = false;
 /** Bau-Vorschau: "ok" (grün), "bad" (rot) oder null (Test-Hook, WL-AK-83) */
 let ghostShown: "ok" | "bad" | null = null;
 /** Deckkraft der eigenen Figur (Test-Hook, WL-AK-69) */
@@ -389,6 +399,7 @@ const WHEEL = [
   "rocket",
   "ring",
   "wish",
+  "computer",
   "keeper",
   "ghost",
   "lamp",
@@ -680,7 +691,9 @@ function openWish() {
     <p data-c="text"></p>
     <p data-c="have"></p>
     <div class="wl-row"><button class="wl-btn primary" type="button" data-a="give">Schenken</button>
+    <button class="wl-btn" type="button" data-a="computer">💻 Computer</button>
     <button class="wl-btn" type="button" data-a="back">Tschüss</button></div>`);
+  el.querySelector('[data-a="computer"]')!.addEventListener("click", () => openBoard());
   const draw = () => {
     if (!el.isConnected) {
       if (wishTimer) clearInterval(wishTimer);
@@ -911,6 +924,7 @@ $('[data-b="snowman"]').addEventListener("click", () => doBuild("snowman"));
 $('[data-b="wish"]').addEventListener("click", () => openWish());
 $('[data-b="keeper"]').addEventListener("click", () => openKeeper());
 $('[data-b="ghost"]').addEventListener("click", () => openGhost());
+$('[data-b="computer"]').addEventListener("click", () => openBoard());
 $('[data-b="cancel"]').addEventListener("click", () => toggleBuild(false));
 $('[data-b="menu"]').addEventListener("click", () => openMenu());
 
@@ -945,6 +959,7 @@ window.addEventListener("keydown", (e) => {
     else if (nearGhost(world, state, me())) openGhost();
     else openWish();
   }
+  if (e.code === "KeyK" && screen === "play") openBoard();
   if (e.code === "KeyG") toggleGive(eatBar.hidden === true);
   if (!eatBar.hidden && eatBar.dataset.mode === "eat" && /^Digit[1-5]$/.test(e.code)) {
     const k = foodsOf(me())[Number(e.code.slice(5)) - 1];
@@ -976,6 +991,52 @@ window.addEventListener("pagehide", () => persist());
 
 function persist() {
   if (state && world && mode !== "guest") save(store, world.seed, state, meId, world.size);
+}
+
+const me0Seen = () => !!state.players[meId]?.burrowSeen;
+/** Computer des Wichtels: Flugtafel Düsseldorf im Vollbild (WL-AK-97) */
+let boardView: BoardView | null = null;
+let boardTimer: ReturnType<typeof setInterval> | null = null;
+/** Test-Hook: gestellte Antwort (undefined = echt abfragen) */
+let boardStub: BoardReply | null | undefined;
+let boardReply: BoardReply | null = null;
+async function fetchBoard(): Promise<BoardReply | null> {
+  if (boardStub !== undefined) return boardStub;
+  if (!BOARD_URL) return null;
+  try {
+    const r = await fetch(BOARD_URL);
+    if (!r.ok) return null;
+    const j = (await r.json()) as BoardReply;
+    return j && Array.isArray(j.arrivals) && Array.isArray(j.departures) ? j : null;
+  } catch {
+    return null;
+  }
+}
+function openBoard() {
+  // auch aus dem Wichtel-Dialog heraus
+  if (screen !== "play" || paused || !atBurrow(world, me())) return;
+  toggleBuild(false);
+  toggleEat(false);
+  closeOverlay();
+  const view = createBoard(() => resume());
+  boardView = view;
+  layer.append(view.el);
+  overlay = view.el;
+  view.el.querySelector<HTMLButtonElement>('[data-a="close"]')!.focus();
+  view.show(boardReply, Date.now());
+  const refresh = async () => {
+    if (!view.el.isConnected) {
+      if (boardTimer) clearInterval(boardTimer);
+      boardTimer = null;
+      if (boardView === view) boardView = null;
+      return;
+    }
+    boardReply = await fetchBoard();
+    if (view.el.isConnected) view.show(boardReply, Date.now());
+  };
+  if (boardTimer) clearInterval(boardTimer);
+  boardTimer = setInterval(refresh, 30_000);
+  void refresh();
 }
 
 // --- Menüs --------------------------------------------------------------
@@ -2004,13 +2065,20 @@ class WorldScene extends Phaser.Scene {
             .setOrigin(0.5, 0.82)
             .setPosition(cx, cy)
             .setDepth((x + y + 1) * 10);
-        // versteckte Hügelhöhle mit Wichtel (WL-AK-64)
-        if (x === world.burrow.x && y === world.burrow.y)
+        // versteckte Hügelhöhle mit Wichtel (WL-AK-64) und Schreibtisch mit Computer (WL-AK-97)
+        if (x === world.burrow.x && y === world.burrow.y) {
           this.pool(this.objects, oi++)
             .setTexture(sk("burrow"))
             .setOrigin(0.5, 0.8)
             .setPosition(cx, cy)
             .setDepth((x + y + 1) * 10);
+          this.pool(this.objects, oi++)
+            .setTexture(Math.floor(time / 500) % 4 === 0 ? "desk1" : "desk0")
+            .setOrigin(0.5, 1)
+            .setPosition(cx - 22, cy + 6)
+            .setDepth((x + y + 1) * 10 + 1);
+          deskShown = true;
+        }
         // Leuchtturm, oben schaut der Wärter heraus (WL-AK-93)
         if (world.lighthouse && x === world.lighthouse.x && y === world.lighthouse.y)
           this.pool(this.objects, oi++)
@@ -2325,6 +2393,9 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
   }
   // die Brandstelle glimmt nachts (WL-AK-47)
   light(world.plane.x + 0.5, world.plane.y + 0.5, 2.2 + Math.sin(time / 140) * 0.25);
+  // der Bildschirm des Wichtel-Computers schimmert (WL-AK-97), erst wenn die Höhle bekannt ist
+  if (world.burrow.x >= 0 && me0Seen())
+    light(world.burrow.x + 0.1, world.burrow.y + 0.9, 1.1 + Math.sin(time / 300) * 0.1);
   {
     const ex = (isoX(world.plane.x + 0.5, world.plane.y + 0.5) - v.x) * scale;
     const ey =
@@ -2932,6 +3003,7 @@ function updateHud() {
   hud("fireflies").hidden = p.fireflies <= 0;
   hud("fireflies").textContent = `✨ ${p.fireflies}`;
   $<HTMLButtonElement>('[data-b="wish"]').hidden = !atBurrow(world, p);
+  $<HTMLButtonElement>('[data-b="computer"]').hidden = !atBurrow(world, p);
   $<HTMLButtonElement>('[data-b="keeper"]').hidden = !atLighthouse(world, p);
   $<HTMLButtonElement>('[data-b="ghost"]').hidden = !nearGhost(world, state, p);
   hud("relics").hidden = !p.relics.length;
@@ -3052,6 +3124,8 @@ if (debugEnabled) {
         hut: world.hut,
         burrow: world.burrow,
         burrowTalk,
+        desk: deskShown,
+        boardOpen: !!boardView?.el.isConnected,
         ghost: ghostShown,
         hutRockets: state.hutRockets,
         fireworks: state.fireworks.map((f) => f.style),
@@ -3446,6 +3520,11 @@ if (debugEnabled) {
         ] as const)
           if (free(world, state, f.x + dx, f.y + dy)) return [f.x + dx, f.y + dy];
       return null;
+    },
+    board: (reply) => {
+      boardStub = reply;
+      boardReply = reply;
+      if (boardView?.el.isConnected) boardView.show(reply, Date.now());
     },
     burrowSpot: () => {
       const { x, y } = world.burrow;

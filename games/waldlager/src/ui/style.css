@@ -794,3 +794,146 @@
 .wl-mobile .wl-actions .wl-btn:not(.wl-act) {
   z-index: 2;
 }
+
+/* Flugtafel am Computer des Wichtels (WL-AK-97): Fallblatt-Anzeige im Vollbild */
+.wl-board {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: auto;
+  background: #0b0b0e;
+  color: #f6c400;
+  font:
+    600 14px/1.2 ui-monospace,
+    "SFMono-Regular",
+    Menlo,
+    Consolas,
+    monospace;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.wl-board header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.wl-board h2 {
+  margin: 0;
+  font:
+    700 22px/1.2 system-ui,
+    sans-serif;
+  color: #fff;
+  flex: 1;
+}
+.wl-board-clock {
+  font-size: 22px;
+}
+.wl-board-off,
+.wl-board-empty {
+  color: #fff;
+  font:
+    600 18px/1.4 system-ui,
+    sans-serif;
+  text-align: center;
+  margin: 24px 0;
+}
+.wl-board-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.wl-board-sides[hidden] {
+  display: none;
+}
+.wl-board h3 {
+  margin: 0 0 6px;
+  font:
+    700 18px/1.2 system-ui,
+    sans-serif;
+  color: #fff;
+}
+.wl-board table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+}
+.wl-board th {
+  text-align: left;
+  font:
+    600 11px/1 system-ui,
+    sans-serif;
+  color: #9a9aa8;
+  text-transform: uppercase;
+  padding: 0 4px;
+}
+.wl-board td {
+  padding: 0 4px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.wl-board .fl {
+  display: inline-block;
+  width: 0.95em;
+  text-align: center;
+  background: #1c1c22;
+  border-radius: 2px;
+  margin-right: 1px;
+  box-shadow:
+    inset 0 -1px 0 #000,
+    inset 0 1px 0 #2c2c34;
+  background-image: linear-gradient(transparent 49%, #000 49%, #000 51%, transparent 51%);
+}
+.wl-board .fl.flip {
+  color: #fff6c8;
+}
+.wl-badge {
+  display: inline-block;
+  min-width: 2.2em;
+  padding: 2px 4px;
+  border-radius: 4px;
+  text-align: center;
+  font:
+    800 12px/1.2 system-ui,
+    sans-serif;
+}
+.wl-board td.p {
+  color: #e8e8ee;
+  font:
+    500 13px/1.2 system-ui,
+    sans-serif;
+}
+.wl-board td.s {
+  font:
+    700 13px/1.2 system-ui,
+    sans-serif;
+}
+.wl-board td.s.soon {
+  color: #7fe07f;
+}
+.wl-board td.s.done {
+  color: #9a9aa8;
+}
+.wl-board footer {
+  margin-top: auto;
+  color: #9a9aa8;
+  font:
+    500 11px/1.3 system-ui,
+    sans-serif;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  .wl-board-sides {
+    grid-template-columns: 1fr;
+  }
+  .wl-board {
+    font-size: 12px;
+  }
+}
+.wl-board-side {
+  overflow-x: auto;
+  min-width: 0;
+}

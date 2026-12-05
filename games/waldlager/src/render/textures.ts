@@ -823,6 +823,34 @@ function addHutAndMushroom(tex: Phaser.Textures.TextureManager) {
   bg.fillRect(33, 19, 1, 2);
   tex.addCanvas("burrow", bc);
 
+  // Schreibtisch mit Computer des Wichtels (WL-AK-97); Bild 1: Bildschirm flackert
+  for (const v of [0, 1]) {
+    const [dc, dg] = canvas(16, 16);
+    // Tischplatte und Beine
+    dg.fillStyle = "#8a5a2e";
+    dg.fillRect(0, 9, 16, 2);
+    dg.fillStyle = "#5b3a1e";
+    dg.fillRect(1, 11, 2, 5);
+    dg.fillRect(13, 11, 2, 5);
+    dg.fillRect(0, 11, 16, 1);
+    // Bildschirm: dunkler Rahmen, schwarze Tafel mit gelben Zeilen
+    dg.fillStyle = "#3a3a44";
+    dg.fillRect(3, 0, 10, 8);
+    dg.fillRect(7, 8, 2, 1);
+    dg.fillStyle = "#0b0b10";
+    dg.fillRect(4, 1, 8, 6);
+    dg.fillStyle = v ? "#fff2a8" : "#f6c400";
+    dg.fillRect(5, 2, 5, 1);
+    dg.fillRect(5, 4, 6, 1);
+    dg.fillStyle = v ? "#f6c400" : "#fff2a8";
+    dg.fillRect(5, 6, 4, 1);
+    // Tastatur
+    dg.fillStyle = "#d9d4c7";
+    dg.fillRect(4, 8, 3, 1);
+    dg.fillRect(9, 8, 4, 1);
+    tex.addCanvas(`desk${v}`, dc);
+  }
+
   // Laterne mit Glühwürmchen (WL-AK-71)
   const [lc, lg] = canvas(10, 22);
   lg.fillStyle = "#5b3a1e";

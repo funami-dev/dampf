@@ -4,6 +4,7 @@ import { WebSocketServer } from "ws";
 import { CORS, Hub, route } from "./hub.ts";
 import { FB_LIMITS, FeedbackService, MemoryRepo, isFeedbackPath } from "./feedback.ts";
 import { FLIGHTS_PATH, handleFlights } from "./flights.ts";
+import { BOARD_PATH, handleBoard } from "./board.ts";
 
 const port = Number(process.env.PORT ?? 8787);
 const hub = new Hub();
@@ -18,6 +19,15 @@ const server = createServer(async (req, res) => {
     const r = await handleFlights(async () => {
       throw new Error("lokal keine Quelle");
     });
+    res.writeHead(r.status, r.headers);
+    res.end(r.body);
+    return;
+  }
+  if (url.pathname === BOARD_PATH) {
+    const none = async (): Promise<never> => {
+      throw new Error("lokal keine Quelle");
+    };
+    const r = await handleBoard(none, none);
     res.writeHead(r.status, r.headers);
     res.end(r.body);
     return;
