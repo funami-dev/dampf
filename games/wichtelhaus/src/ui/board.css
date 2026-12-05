@@ -168,3 +168,53 @@
   text-decoration: none;
   cursor: pointer;
 }
+
+/* Handy: jeder Flug in zwei Zeilen, nichts abgeschnitten (WH-AK-32) */
+@media (max-width: 600px) {
+  .wh-board thead {
+    display: none;
+  }
+  .wh-board table,
+  .wh-board tbody {
+    display: block;
+  }
+  .wh-board tbody tr {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas:
+      "t b f s"
+      "c c c p";
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 4px;
+    padding: 6px 0;
+    border-bottom: 1px solid #23232b;
+  }
+  .wh-board td {
+    padding: 0;
+  }
+  .wh-board td.t {
+    grid-area: t;
+  }
+  .wh-board td.b {
+    grid-area: b;
+  }
+  .wh-board td.f {
+    grid-area: f;
+  }
+  .wh-board td.s {
+    grid-area: s;
+    justify-self: end;
+  }
+  .wh-board td.c {
+    grid-area: c;
+    padding-left: 10px;
+  }
+  .wh-board td.p {
+    grid-area: p;
+    justify-self: end;
+  }
+  .wh-board-side {
+    overflow-x: visible;
+  }
+}

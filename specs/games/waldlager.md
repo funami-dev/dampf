@@ -480,6 +480,9 @@ Flughafen Düsseldorf los ist.
   gelbe/weiße Schrift in Blättchen, die beim Wechsel kurz durchklappern. Oben die Uhrzeit
   (deutsche Zeit) und zwei Bereiche **„🛬 Ankünfte“** und **„🛫 Abflüge“** (auf dem Handy
   untereinander bzw. umschaltbar, auf dem Desktop nebeneinander).
+- **Handy zweizeilig** (Version 1.30, Wunsch im Chat): Bis 600 px Breite steht jeder Flug in zwei
+  Zeilen (Zeit · Abzeichen · Flug · Status, darunter Von/Nach · Flugzeug), ohne Spaltenköpfe und
+  ohne seitliches Wischen – wie im Wichtelhaus (WH-AK-32).
 - **Spalten:** Zeit · Fluglinie (eigenes **Abzeichen**: farbiges Schild mit Kürzel, z. B. „LH“,
   „EW“, „TK“ – keine echten Logos) · Flug (z. B. „EW 9542“) · Von bzw. Nach (Stadt) ·
   Flugzeug (Klartext, z. B. „Airbus A320“, „Boeing 737-800“) · Status.

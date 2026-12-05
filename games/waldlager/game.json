@@ -11,8 +11,16 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.29.0",
+  "version": "1.30.0",
   "changelog": [
+    {
+      "version": "1.30.0",
+      "date": "2026-12-05",
+      "time": "23:30",
+      "items": [
+        "Die Flugtafel am Wichtel-Computer passt jetzt ganz aufs Handy: jeder Flug in zwei Zeilen 📱"
+      ]
+    },
     {
       "version": "1.29.0",
       "date": "2026-12-05",
