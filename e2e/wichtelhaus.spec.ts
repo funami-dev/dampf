@@ -579,7 +579,10 @@ test("WH-AK-31: Flugtafel als eigene Seite", async ({ page }) => {
   await expect(arr.locator(".wh-badge-air")).toHaveText("TK");
   await expect(arr.locator(".c")).toHaveAttribute("aria-label", "Istanbul");
   await expect(arr.locator(".p")).toHaveText("Airbus A321neo");
-  await expect(board.getByText("Gerade ist es ruhig am Flughafen.")).toBeVisible();
+  await expect(board.locator('[data-side="dep"] .wh-board-empty')).toHaveText(
+    "Gerade ist es ruhig am Flughafen.",
+  );
+  await expect(board.locator('[data-side="dep"] .wh-board-empty')).toBeVisible();
   const box = (await board.boundingBox())!;
   const vp = page.viewportSize()!;
   expect(box.width).toBeGreaterThanOrEqual(vp.width - 1);
