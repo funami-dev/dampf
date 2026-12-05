@@ -67,6 +67,8 @@ interface WlState {
   hut: { x: number; y: number };
   burrow: { x: number; y: number };
   burrowTalk: boolean;
+  desk: boolean;
+  boardOpen: boolean;
   hutRockets: number;
   fireflyDots: number;
   lighthouse: { x: number; y: number } | null;
@@ -89,6 +91,7 @@ interface WlState {
   herds: { x: number; y: number; sheep: number }[];
 }
 interface Hooks {
+  board(reply: unknown): void;
   state(): WlState;
   teleport(x: number, y: number, fx?: number, fy?: number): void;
   dropNet(): void;
@@ -1856,5 +1859,64 @@ test("WL-AK-95: Orte auf der Karte mit Legende", async ({ page }) => {
   await resume();
   await tap("🗺️ Karte");
   await expect(legend.getByText("🍵 Hügelhöhle")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-97: Computer des Wichtels zeigt die Flugtafel", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  await expect(page.getByRole("button", { name: "💻 Computer" })).toBeHidden();
+  const now = Date.now();
+  const row = (min: number, status: string, city: string) => ({
+    time: now + min * 60_000,
+    code: "EW",
+    airline: "Eurowings",
+    flight: "EW 9542",
+    city,
+    type: "A320",
+    typeName: "Airbus A320",
+    status,
+  });
+  await page.evaluate((r) => (window.__dampf as Hooks).board(r), {
+    live: true,
+    at: now,
+    arrivals: [row(-2, "gelandet", "Palma"), row(6, "im Anflug", "London")],
+    departures: [row(3, "rollt zur Bahn", "Berlin")],
+    source: "test",
+  });
+  const spot = (await hooks(page, (h) => h.burrowSpot()))!;
+  await page.evaluate(
+    ([tx, ty, sx, sy]) =>
+      (window.__dampf as Hooks).teleport(sx! + 0.5, sy! + 0.5, tx! - sx!, ty! - sy!),
+    spot,
+  );
+  await resume();
+  await expect.poll(async () => (await state(page)).desk).toBe(true);
+  await tap("💻 Computer");
+  const board = page.getByRole("dialog", { name: "Flugtafel Düsseldorf" });
+  await expect(board).toBeVisible();
+  await expect(board.getByText("🛬 Ankünfte")).toBeVisible();
+  await expect(board.getByText("🛫 Abflüge")).toBeVisible();
+  const arr = board.locator('[data-side="arr"] tbody tr');
+  await expect(arr).toHaveCount(2);
+  await expect(arr.first().locator(".wl-badge")).toHaveText("EW");
+  await expect(arr.first().locator(".f")).toHaveAttribute("aria-label", "EW 9542");
+  await expect(arr.first().locator(".c")).toHaveAttribute("aria-label", "Palma");
+  await expect(arr.first().locator(".p")).toHaveText("Airbus A320");
+  await expect(arr.first().locator(".s")).toHaveText("gelandet");
+  await expect(board.locator('[data-side="dep"] tbody tr .s')).toHaveText("rollt zur Bahn");
+  const box = (await board.boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(box.width).toBeGreaterThanOrEqual(vp.width - 1);
+  expect(box.height).toBeGreaterThanOrEqual(vp.height - 1);
+  await page.evaluate(() => (window.__dampf as Hooks).board(null));
+  await expect(board.getByText("📡 Keine Verbindung zum Flughafen")).toBeVisible();
+  await board.getByRole("button", { name: "✕ Schließen" }).click();
+  await expect(board).toBeHidden();
+  expect((await state(page)).boardOpen).toBe(false);
+  const [cx, cy] = (await state(page)).plane.cells[0]!;
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! - 1.5, y! + 0.5), [cx, cy]);
+  await resume();
+  await expect(page.getByRole("button", { name: "💻 Computer" })).toBeHidden();
   expect(errors).toEqual([]);
 });

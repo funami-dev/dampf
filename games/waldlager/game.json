@@ -11,8 +11,16 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.28.0",
+  "version": "1.29.0",
   "changelog": [
+    {
+      "version": "1.29.0",
+      "date": "2026-12-05",
+      "time": "13:45",
+      "items": [
+        "Der Hügel-Wichtel hat einen Computer! Darauf siehst du, welche Flugzeuge in Düsseldorf landen und starten 💻✈️"
+      ]
+    },
     {
       "version": "1.28.0",
       "date": "2026-12-01",

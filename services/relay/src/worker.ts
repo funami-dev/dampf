@@ -6,6 +6,7 @@ import { CORS, Hub, route } from "./hub.ts";
 import { FB_LIMITS, FeedbackService, isFeedbackPath } from "./feedback.ts";
 import { SqlRepo, type SqlLike } from "./feedback-sql.ts";
 import { CACHE_SECONDS, FLIGHTS_PATH, handleFlights } from "./flights.ts";
+import { BOARD, BOARD_PATH, handleBoard } from "./board.ts";
 
 interface Namespace {
   idFromName(name: string): unknown;
@@ -47,6 +48,20 @@ export default {
             headers: { "User-Agent": "Mozilla/5.0 (compatible; kids-game-flight-widget)" },
             cf: { cacheTtl: 3600, cacheEverything: true },
           } as RequestInit),
+      );
+      return new Response(r.body, { status: r.status, headers: r.headers });
+    }
+    // Flugtafel für den Computer des Hügel-Wichtels (WL-AK-96)
+    if (url.pathname === BOARD_PATH) {
+      const ua = { "User-Agent": "Mozilla/5.0 (compatible; kids-game-flight-widget)" };
+      const r = await handleBoard(
+        (u) =>
+          fetch(u, {
+            headers: ua,
+            cf: { cacheTtl: BOARD.cacheSeconds, cacheEverything: true },
+          } as RequestInit),
+        (u) =>
+          fetch(u, { headers: ua, cf: { cacheTtl: 3600, cacheEverything: true } } as RequestInit),
       );
       return new Response(r.body, { status: r.status, headers: r.headers });
     }
