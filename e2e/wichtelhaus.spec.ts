@@ -595,3 +595,60 @@ test("WH-AK-31: Flugtafel als eigene Seite", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('a[href*="flugtafel"]')).toHaveCount(0);
 });
+
+test("WH-AK-32: Flugtafel auf dem Handy zweizeilig", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/games/wichtelhaus/flugtafel/?e2e");
+  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  const now = Date.now();
+  const row = (status: string, city: string, typeName: string) => ({
+    time: now + 60_000,
+    code: "EW",
+    airline: "Eurowings",
+    flight: "EW 9542",
+    city,
+    type: "B38M",
+    typeName,
+    status,
+  });
+  await page.evaluate((r) => (window.__dampf as Hooks).setBoard(r), {
+    live: true,
+    at: now,
+    arrivals: [row("im Anflug", "Fuerteventura", "Boeing 737 MAX 8")],
+    departures: [row("rollt zur Bahn", "Gran Canaria", "Airbus A321neo")],
+    source: "test",
+  });
+  const board = page.getByRole("dialog", { name: "Flugtafel Düsseldorf" });
+  const tr = board.locator('[data-side="dep"] tbody tr');
+  await expect(tr).toHaveCount(1);
+  const vw = page.viewportSize()!.width;
+  const boxes: Record<string, { x: number; y: number; width: number; height: number }> = {};
+  for (const c of ["t", "b", "f", "s", "c", "p"])
+    boxes[c] = (await tr.locator(`td.${c}`).boundingBox())!;
+  const docWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  if (isMobile(page)) {
+    for (const b of Object.values(boxes)) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(vw);
+    }
+    const line1 = boxes.t!.y;
+    for (const c of ["b", "f", "s"])
+      expect(
+        Math.abs(boxes[c]!.y + boxes[c]!.height / 2 - (line1 + boxes.t!.height / 2)),
+      ).toBeLessThan(8);
+    expect(boxes.c!.y).toBeGreaterThan(line1 + boxes.t!.height / 2);
+    expect(boxes.p!.y).toBeGreaterThan(line1 + boxes.t!.height / 2);
+    expect(docWidth).toBeLessThanOrEqual(vw);
+    for (const s of await board.locator(".wh-board-side").all())
+      expect(await s.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await expect(board.locator("thead").first()).toBeHidden();
+  } else {
+    // Desktop: einzeilig mit Spaltenköpfen
+    for (const c of ["b", "f", "s", "c", "p"])
+      expect(
+        Math.abs(boxes[c]!.y + boxes[c]!.height / 2 - (boxes.t!.y + boxes.t!.height / 2)),
+      ).toBeLessThan(8);
+    await expect(board.locator("thead").first()).toBeVisible();
+  }
+  await expectNoErrors(errors);
+});
