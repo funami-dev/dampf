@@ -504,7 +504,7 @@ Flughafen Düsseldorf los ist.
 - **Ohne Daten:** Keine Verbindung → „📡 Keine Verbindung zum Flughafen“; keine Flüge im
   Zeitfenster → „Gerade ist es ruhig am Flughafen.“
 - **Server:** neuer Weg `GET /flights/dus/board` im Worker → `{ live, at, arrivals, departures,
-  source }`. Umsetzung im Worker braucht danach ein ausdrückliches „Worker deployen“.
+source }`. Umsetzung im Worker braucht danach ein ausdrückliches „Worker deployen“.
 
 ### Glühwürmchen und Laternen
 
