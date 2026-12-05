@@ -26,6 +26,8 @@ interface WhState {
   night: boolean;
   stairSteps: number;
   scope: string;
+  desk: boolean;
+  board: boolean;
 }
 interface Hooks {
   state(): WhState;
@@ -35,6 +37,8 @@ interface Hooks {
   planePoint(i: number): { x: number; y: number } | null;
   roomPoint(r: string): { x: number; y: number } | null;
   setFriendship(n: number): void;
+  setBoard(r: unknown): void;
+  deskPoint(): { x: number; y: number } | null;
 }
 declare global {
   interface Window {
@@ -462,5 +466,82 @@ test("WH-AK-29: Teleskop-Blick vom Dachboden", async ({ page }) => {
   // fertig beobachtet → Blick schließt sich
   await page.evaluate(() => (window.__dampf as Hooks).advance(30));
   await expect.poll(async () => (await state(page)).scope).toBe("");
+  await expectNoErrors(errors);
+});
+
+test("WH-AK-30: Computer auf dem Dachboden zeigt die Flugtafel", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await moveIn(page);
+  const computer = page.getByRole("button", { name: "💻 Computer" });
+  expect((await state(page)).desk).toBe(false);
+  await expect(computer).toBeHidden();
+  const now = Date.now();
+  const row = (min: number, status: string, city: string, flight = "EW 9542") => ({
+    time: now + min * 60_000,
+    code: "EW",
+    airline: "Eurowings",
+    flight,
+    city,
+    type: "A320",
+    typeName: "Airbus A320",
+    status,
+  });
+  const reply = (flight: string) => ({
+    live: true,
+    at: now,
+    arrivals: [row(-2, "gelandet", "Palma"), row(6, "im Anflug", "London", flight)],
+    departures: [row(3, "rollt zur Bahn", "Berlin")],
+    source: "test",
+  });
+  await page.evaluate((r) => {
+    const h = window.__dampf as Hooks;
+    h.setFriendship(20);
+    h.setBoard(r);
+  }, reply("BA 932"));
+  await expect.poll(async () => (await state(page)).desk).toBe(true);
+  const pt = (await page.evaluate(() => (window.__dampf as Hooks).deskPoint()))!;
+  if (isMobile(page)) await page.touchscreen.tap(pt.x, pt.y);
+  else await page.mouse.click(pt.x, pt.y);
+  const board = page.getByRole("dialog", { name: "Flugtafel Düsseldorf" });
+  await expect(board).toBeVisible();
+  expect((await state(page)).board).toBe(true);
+  await expect(board.getByText("🛬 Ankünfte")).toBeVisible();
+  await expect(board.getByText("🛫 Abflüge")).toBeVisible();
+  const arr = board.locator('[data-side="arr"] tbody tr');
+  await expect(arr).toHaveCount(2);
+  await expect(arr.first().locator(".wh-badge-air")).toHaveText("EW");
+  await expect(arr.first().locator(".f")).toHaveAttribute("aria-label", "EW 9542");
+  await expect(arr.first().locator(".c")).toHaveAttribute("aria-label", "Palma");
+  await expect(arr.first().locator(".p")).toHaveText("Airbus A320");
+  await expect(arr.first().locator(".s")).toHaveText("gelandet");
+  await expect(board.locator('[data-side="dep"] tbody tr .s')).toHaveText("rollt zur Bahn");
+  const box = (await board.boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(box.width).toBeGreaterThanOrEqual(vp.width - 1);
+  expect(box.height).toBeGreaterThanOrEqual(vp.height - 1);
+  // neue Flugnummer → Blättchen klappen einmal ruhig um (höchstens 3 Hz)
+  await page.evaluate((r) => (window.__dampf as Hooks).setBoard(r), reply("LH 2026"));
+  const anim = await board
+    .locator(".fl.turn")
+    .first()
+    .evaluate((e) => {
+      const cs = getComputedStyle(e);
+      return { dur: parseFloat(cs.animationDuration), count: cs.animationIterationCount };
+    });
+  expect(anim.dur).toBeGreaterThanOrEqual(1 / 3);
+  expect(anim.count).toBe("1");
+  await page.evaluate(() => (window.__dampf as Hooks).setBoard(null));
+  await expect(board.getByText("📡 Keine Verbindung zum Flughafen")).toBeVisible();
+  await board.getByRole("button", { name: "✕ Schließen" }).click();
+  await expect(board).toBeHidden();
+  expect((await state(page)).board).toBe(false);
+  expect((await state(page)).screen).toBe("house");
+  // auch über den Knopf
+  await press(page, "💻 Computer");
+  await expect(board).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(board).toBeHidden();
   await expectNoErrors(errors);
 });

@@ -173,6 +173,26 @@ Flugverkehr** vorbei – live, aber ruhig.
   sich, wenn er fertig ist. Nachts erkennt er durchs Teleskop trotzdem, was es ist: „Durchs
   Teleskop: ein rotes und ein grünes Licht – das ist ein Airbus A320 von Pegasus!“. Tagsüber
   beginnt sein Satz mit „Durchs Teleskop:“. Ohne Dachboden (Fenster) bleibt es wie bisher.
+- **Computer auf dem Dachboden: Flugtafel Düsseldorf** (Version 1.10, Wunsch im Chat): Ist der
+  Dachboden offen, steht dort neben dem Teleskop ein kleiner **Schreibtisch mit Computer**
+  (Pixelbild, der Bildschirm leuchtet sanft gelb; nachts schimmert er). Ohne offenen Dachboden
+  gibt es ihn nicht.
+  - **Antippen des Computers** (oder Knopf „💻 Computer“, wenn der Dachboden offen ist) öffnet die
+    Tafel im **Vollbild**; „✕ Schließen“ oder Esc führt zurück. Solange sie offen ist, ist das
+    Spiel pausiert.
+  - **Die Tafel** ist dieselbe wie bei „Die Gestrandeten“ (gleiche Daten vom Dampf-Worker
+    `GET /flights/dus/board`): Fallblatt-Optik mit schwarzem Grund und gelber Schrift, Uhrzeit,
+    **„🛬 Ankünfte“** und **„🛫 Abflüge“** (Desktop nebeneinander, Handy untereinander); Spalten
+    Zeit · eigenes Abzeichen mit Kürzel (keine echten Logos) · Flug · Von/Nach · Flugzeug
+    (Klartext) · Status; letzte 5 und nächste 10 Minuten, je höchstens 12 Zeilen; alle 30 s neu.
+    Fußzeile „Live-Radar · Zeiten geschätzt · Daten: adsb.lol (ODbL), adsbdb“.
+  - **Ruhig** (Ruhe-Design): Ändert sich ein Text, klappen die Blättchen **einmal sanft** um
+    (ca. 0,4 s) statt schnell durchzurattern; nichts blinkt schneller als 3 Hz; bei
+    `prefers-reduced-motion` ohne Animation.
+  - Ohne Verbindung: „📡 Keine Verbindung zum Flughafen“; ohne Flüge: „Gerade ist es ruhig am
+    Flughafen.“ Keine ausgedachten Flüge.
+  - Der Wichtel sagt beim Öffnen ab und zu etwas dazu, z. B. „Mal sehen, wer gerade in Düsseldorf
+    landet!“ (nur wenn er wach ist).
 - **Flugzeugbuch** (Version 1.8): Tippt man ein Flugzeug an, kommt seine Sorte ins Flugzeugbuch
   (Knopf ✈️, „Flugzeugbuch“). Ist sie neu, sagt der Wichtel „Neu im Flugzeugbuch: Jumbo!“. Das
   Buch zeigt alle 8 Sorten – Kurzstrecken-Jet, Langer Jet, Großraumjet, Jumbo, Regionaljet,
@@ -308,6 +328,11 @@ Flugverkehr** vorbei – live, aber ruhig.
   tagsüber mit „Durchs Teleskop:“ davor; ohne Teleskop wie bisher; leerer Himmel wie bisher.
   (E2E) Mit offenem Dachboden und einem Flugzeug am Himmel zeigt „✈️ Schau mal die Flugzeuge!“
   den Teleskop-Blick mit dem Flugzeugnamen; danach schließt er sich.
+- **WH-AK-30** (E2E, Antwort gestellt) Computer auf dem Dachboden: Dachboden zu → kein Computer
+  (Test-Hook) und kein Knopf; Dachboden offen → Computer da, Antippen bzw. „💻 Computer“ öffnet
+  die Tafel im Vollbild mit „🛬 Ankünfte“ und „🛫 Abflüge“ und Zeilen mit Abzeichen, Flug, Stadt,
+  Flugzeug und Status; ohne Verbindung „Keine Verbindung zum Flughafen“; „✕ Schließen“ führt
+  zurück und das Spiel läuft weiter. Die Blättchen-Animation hat keine Wechsel schneller als 3 Hz.
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;

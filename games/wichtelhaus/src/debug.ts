@@ -9,6 +9,10 @@ export interface DebugHooks {
   /** Flugdaten vorgeben (WH-AK-20) */
   setFlights(r: unknown): void;
   planePoint(i: number): { x: number; y: number } | null;
+  /** Antwort der Flugtafel vorgeben (null = keine Verbindung, WH-AK-30) */
+  setBoard(r: unknown): void;
+  /** Bildschirmpunkt des Computers auf dem Dachboden (WH-AK-30) */
+  deskPoint(): { x: number; y: number } | null;
   /** Bildschirmpunkt in einem Raum (zum Antippen, WH-AK-25) */
   roomPoint(r: string): { x: number; y: number } | null;
 }

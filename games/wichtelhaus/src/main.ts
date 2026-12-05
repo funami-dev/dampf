@@ -50,6 +50,7 @@ import {
   type World,
 } from "./logic/wichtel.ts";
 import { debugEnabled } from "./debug.ts";
+import { createBoard, type BoardReply, type BoardView } from "./ui/board.ts";
 import {
   colX,
   fit,
@@ -108,6 +109,10 @@ const traffic = newSky();
 const FLIGHTS_URL = debugEnabled
   ? (new URLSearchParams(location.search).get("flights") ?? "")
   : ((import.meta.env.VITE_FLIGHTS_URL as string | undefined) ?? "");
+/** Flugtafel am Computer auf dem Dachboden (WH-AK-30); im Testmodus nur mit ?board=… */
+const BOARD_URL = debugEnabled
+  ? (new URLSearchParams(location.search).get("board") ?? "")
+  : ((import.meta.env.VITE_BOARD_URL as string | undefined) ?? "");
 /** in Tests vorgegebene Daten: dann wird nichts abgerufen */
 let injected = false;
 let planeHits: { x: number; y: number; w: number; h: number; text: string; cat: Category }[] = [];
@@ -176,6 +181,7 @@ layer.innerHTML = `
     <button class="wh-btn wh-icon" type="button" data-b="knock" aria-label="Anklopfen" title="Anklopfen">🚪</button>
     <button class="wh-btn wh-icon" type="button" data-b="calm" aria-label="Ruhe" title="Ruhe">🕯️</button>
     <button class="wh-btn wh-icon" type="button" data-b="book" aria-label="Flugzeugbuch" title="Flugzeugbuch">✈️</button>
+    <button class="wh-btn wh-icon" type="button" data-b="computer" aria-label="💻 Computer" title="Computer" hidden>💻</button>
     <button class="wh-btn wh-icon" type="button" data-b="letters" aria-label="Briefe" title="Briefe">✉️<span class="wh-badge" data-h="unread" hidden></span></button>
   </div>`;
 stage.append(layer);
@@ -496,6 +502,7 @@ $('[data-b="knock"]').addEventListener("click", tap(openKnock));
 $('[data-b="calm"]').addEventListener("click", tap(openCalm));
 $('[data-b="book"]').addEventListener("click", tap(openPlaneBook));
 $('[data-b="letters"]').addEventListener("click", tap(openLetters));
+$('[data-b="computer"]').addEventListener("click", tap(openBoard));
 $('[data-b="sound"]').addEventListener("click", tap(openSound));
 $('[data-b="menu"]').addEventListener("click", (e) => {
   e.stopPropagation();
@@ -511,6 +518,7 @@ window.addEventListener("pointerdown", (e) => {
 window.addEventListener("keydown", (e) => {
   if ((e.target as HTMLElement)?.tagName === "INPUT") return;
   if (e.code === "Escape") {
+    if (boardView) return closeBoard();
     if (paused) return setPaused(false);
     if (menuOpen()) return setMenu(false);
     if (overlay && world) closeDrawer();
@@ -520,6 +528,52 @@ window.addEventListener("keydown", (e) => {
   const k = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5"].indexOf(e.code);
   if (k >= 0) [openShop, openGift, openKnock, openCalm, openLetters][k]!();
 });
+
+// --- Computer auf dem Dachboden: Flugtafel Düsseldorf (WH-AK-30) ---------------------
+let boardView: BoardView | null = null;
+let boardTimer = 0;
+/** Test-Hook: gestellte Antwort (undefined = echt abfragen) */
+let boardStub: BoardReply | null | undefined;
+let boardReply: BoardReply | null = null;
+/** Schreibtisch mit Computer (Bildschirm-Rechteck zum Antippen), nur mit offenem Dachboden */
+let deskHit: { x: number; y: number; w: number; h: number } | null = null;
+async function fetchBoard(): Promise<BoardReply | null> {
+  if (boardStub !== undefined) return boardStub;
+  if (!BOARD_URL) return null;
+  try {
+    const r = await fetch(BOARD_URL, { cache: "no-store" });
+    if (!r.ok) return null;
+    const j = (await r.json()) as BoardReply;
+    return j && Array.isArray(j.arrivals) && Array.isArray(j.departures) ? j : null;
+  } catch {
+    return null;
+  }
+}
+async function refreshBoard() {
+  const view = boardView;
+  if (!view) return;
+  const r = await fetchBoard();
+  boardReply = r;
+  if (boardView === view) view.show(r, Date.now());
+}
+function openBoard() {
+  if (!world || paused || boardView || !atticOpen(world)) return;
+  closeDrawer();
+  const view = createBoard(closeBoard);
+  boardView = view;
+  layer.append(view.el);
+  view.el.querySelector<HTMLButtonElement>('[data-a="close"]')!.focus();
+  view.show(boardReply, Date.now());
+  void refreshBoard();
+  boardTimer = window.setInterval(() => void refreshBoard(), 30_000);
+  if (world.activity.kind !== "schlafen" && Math.random() < 0.5)
+    say("Mal sehen, wer gerade in Düsseldorf landet!", 4);
+}
+function closeBoard() {
+  window.clearInterval(boardTimer);
+  boardView?.el.remove();
+  boardView = null;
+}
 
 // --- Pause ----------------------------------------------------------------------
 const pauseEl = document.createElement("div");
@@ -546,7 +600,8 @@ window.addEventListener("pagehide", () => world && save(store, world));
 // --- Zeit ------------------------------------------------------------------------
 function tick(dt: number) {
   clock += dt;
-  if (!world || paused) return;
+  // solange die Flugtafel offen ist, ist das Spiel pausiert (WH-AK-30)
+  if (!world || paused || boardView) return;
   const w = world;
   // Die Tätigkeit läuft erst, wenn er angekommen ist (sonst wäre sie bei langen Wegen schon vorbei)
   const before = w.activity;
@@ -747,6 +802,14 @@ class HouseScene extends Phaser.Scene {
       const x = e.clientX - r.left;
       const y = e.clientY - r.top;
       const hit = planeHits.find((p) => Math.abs(p.x - x) < p.w && Math.abs(p.y - y) < p.h);
+      if (!hit && deskHit && world && !paused) {
+        const d = deskHit;
+        if (x >= d.x && x < d.x + d.w && y >= d.y && y < d.y + d.h) {
+          sound.start();
+          openBoard();
+          return;
+        }
+      }
       if (!hit) {
         // Raum antippen: Licht an/aus
         const room = roomHits.find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
@@ -891,11 +954,32 @@ class HouseScene extends Phaser.Scene {
       }
       R(hx0 + 18, top - 2, hx1 - hx0 - 36, 2, 0x5a4434);
     }
+    deskHit = null;
+    const cb = $('[data-b="computer"]');
+    if (cb.hidden === attic) cb.hidden = !attic;
     if (attic) {
       // Teleskop
       R(cx + 30, top - 28, 4, 28, 0x55433a);
       g.lineStyle(5 * k, 0x8a7a6a, 1);
       g.lineBetween(X(cx + 32), Y(top - 28), X(cx + 52), Y(top - 44));
+      // Schreibtisch mit Computer (WH-AK-30): Bildschirm leuchtet sanft gelb, nachts schimmert er
+      const dx = cx - 58;
+      R(dx, top - 14, 30, 3, 0x8a5a2e);
+      R(dx + 2, top - 11, 3, 11, 0x5b3a1e);
+      R(dx + 25, top - 11, 3, 11, 0x5b3a1e);
+      R(dx + 7, top - 32, 18, 14, 0x3a3a44);
+      R(dx + 14, top - 18, 4, 4, 0x3a3a44);
+      R(dx + 9, top - 30, 14, 10, 0x0b0b10);
+      const glow = 0.75 + 0.25 * Math.sin(clock * 0.8);
+      R(dx + 10, top - 28, 8, 1, 0xf6c400, glow);
+      R(dx + 10, top - 25, 11, 1, 0xf6c400, glow);
+      R(dx + 10, top - 22, 6, 1, 0xf6c400, glow);
+      R(dx + 8, top - 16, 14, 2, 0xd9d4c7);
+      if (night) {
+        g.fillStyle(0xf6c400, 0.12 + 0.05 * Math.sin(clock * 0.8));
+        g.fillCircle(X(dx + 16), Y(top - 25), 16 * k);
+      }
+      deskHit = { x: X(dx), y: Y(top - 34), w: 30 * k, h: 34 * k };
     } else {
       g.lineStyle(3 * k, 0x2a1d16, 0.8);
       g.lineBetween(X(cx - 36), Y(top - 8), X(cx + 36), Y(top - 34));
@@ -1419,7 +1503,19 @@ if (debugEnabled) {
       scope: $(".wh-scope").hidden ? "" : ($(".wh-scope figcaption").textContent ?? ""),
       stairSteps,
       walkerY: walker.y,
+      desk: !!deskHit,
+      board: !!boardView,
     }),
+    setBoard: (r: BoardReply | null) => {
+      boardStub = r;
+      boardReply = r;
+      boardView?.show(r, Date.now());
+    },
+    deskPoint: () => {
+      if (!deskHit) return null;
+      const c = document.querySelector("canvas")!.getBoundingClientRect();
+      return { x: c.left + deskHit.x + deskHit.w / 2, y: c.top + deskHit.y + deskHit.h / 2 };
+    },
     /** Flugdaten vorgeben (null = keine Daten) und Flugzeuge sofort starten lassen */
     setFlights: (r: FlightsReply | null) => {
       injected = true;
