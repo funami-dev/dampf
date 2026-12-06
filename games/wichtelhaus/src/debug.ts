@@ -15,6 +15,12 @@ export interface DebugHooks {
   deskPoint(): { x: number; y: number } | null;
   /** Bildschirmpunkt in einem Raum (zum Antippen, WH-AK-25) */
   roomPoint(r: string): { x: number; y: number } | null;
+  /** Bildschirmpunkt des Lichtschalters eines Raums (WH-AK-25) */
+  switchPoint(r: string): { x: number; y: number } | null;
+  /** Tageszeit setzen (Anteil am Tag, z. B. kurz vor einer Mahlzeit, WH-AK-34) */
+  setTime(frac: number): void;
+  /** Vorräte setzen (WH-AK-34) */
+  setFood(f: Record<string, number>): void;
 }
 
 declare global {

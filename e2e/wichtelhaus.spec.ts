@@ -28,6 +28,11 @@ interface WhState {
   scope: string;
   desk: boolean;
   board: boolean;
+  zoomRoom: string | null;
+  zoom: number;
+  pantry: Record<string, number>;
+  wantsShopping: boolean;
+  glow: boolean;
 }
 interface Hooks {
   state(): WhState;
@@ -39,6 +44,9 @@ interface Hooks {
   setFriendship(n: number): void;
   setBoard(r: unknown): void;
   deskPoint(): { x: number; y: number } | null;
+  switchPoint(r: string): { x: number; y: number } | null;
+  setTime(frac: number): void;
+  setFood(f: Record<string, number>): void;
 }
 declare global {
   interface Window {
@@ -308,7 +316,9 @@ test("WH-AK-12: Ruhemoment – Laterne heller und dunkler; Bürsten per Halten",
   await expect.poll(async () => (await state(page)).bubble).toMatch(/das mag es/);
 });
 
-test("WH-AK-25: Treppenhaus, Licht an/aus per Antippen, Flugzeuge nachts", async ({ page }) => {
+test("WH-AK-25: Treppenhaus, Licht an/aus per Lichtschalter, Flugzeuge nachts", async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   const errors = trackErrors(page);
   await open(page);
@@ -323,7 +333,7 @@ test("WH-AK-25: Treppenhaus, Licht an/aus per Antippen, Flugzeuge nachts", async
   // Nacht
   await page.evaluate(() => (window.__dampf as Hooks).advance(200));
   const tap = async (room: string) => {
-    const p = (await page.evaluate((r) => (window.__dampf as Hooks).roomPoint(r), room))!;
+    const p = (await page.evaluate((r) => (window.__dampf as Hooks).switchPoint(r), room))!;
     if (isMobile(page)) await page.touchscreen.tap(p.x, p.y);
     else await page.mouse.click(p.x, p.y);
   };
@@ -651,4 +661,86 @@ test("WH-AK-32: Flugtafel auf dem Handy zweizeilig", async ({ page }) => {
     await expect(board.locator("thead").first()).toBeVisible();
   }
   await expectNoErrors(errors);
+});
+
+const tapAt = async (page: Page, p: { x: number; y: number }) =>
+  isMobile(page) ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y);
+
+test("WH-AK-33: Raum antippen zoomt auf den Raum, Licht-Knopf, zurück", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await moveIn(page);
+  const p = (await page.evaluate(() => (window.__dampf as Hooks).roomPoint("kueche")))!;
+  await tapAt(page, p);
+  await expect.poll(async () => (await state(page)).zoomRoom).toBe("kueche");
+  await expect.poll(async () => (await state(page)).zoom).toBeGreaterThan(1.5);
+  const light = page.getByRole("button", { name: "Licht" });
+  const close = page.getByRole("button", { name: "Zurück zum Haus" });
+  await expect(light).toBeVisible();
+  await expect(close).toBeVisible();
+  const lit = (await state(page)).lights.includes("kueche");
+  await hit(page, light);
+  await expect.poll(async () => (await state(page)).lights.includes("kueche")).toBe(!lit);
+  // alles läuft weiter
+  const t0 = (await state(page)) as unknown as { t: number };
+  await page.waitForTimeout(500);
+  expect(((await state(page)) as unknown as { t: number }).t).toBeGreaterThan(t0.t);
+  if (isMobile(page)) {
+    const noScroll = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+    expect(noScroll).toBe(true);
+  }
+  await hit(page, close);
+  await expect.poll(async () => (await state(page)).zoom).toBe(1);
+  expect((await state(page)).zoomRoom).toBeNull();
+  // Esc schließt ebenso (Desktop)
+  if (!isMobile(page)) {
+    await tapAt(page, (await page.evaluate(() => (window.__dampf as Hooks).roomPoint("bad")))!);
+    await expect.poll(async () => (await state(page)).zoomRoom).toBe("bad");
+    await page.keyboard.press("Escape");
+    await expect.poll(async () => (await state(page)).zoom).toBe(1);
+  }
+  // der Lichtschalter schaltet weiter direkt, ohne Raum-Ansicht
+  const before = (await state(page)).lights.includes("werkstatt");
+  await tapAt(
+    page,
+    (await page.evaluate(() => (window.__dampf as Hooks).switchPoint("werkstatt")))!,
+  );
+  await expect.poll(async () => (await state(page)).lights.includes("werkstatt")).toBe(!before);
+  expect((await state(page)).zoomRoom).toBeNull();
+  expectNoErrors(errors);
+});
+
+test("WH-AK-34: leerer Schrank zur Mahlzeit – Beschwerde, 🧺 leuchtet, voll ist voll", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await moveIn(page);
+  await page.evaluate(() => {
+    const h = window.__dampf as Hooks;
+    h.setFood({});
+    h.setNeeds({ energy: 90, hunger: 90, fun: 90, clean: 90 });
+    h.setTime(0.369); // kurz vor dem Mittagessen
+  });
+  await expect.poll(async () => (await state(page)).wantsShopping, { timeout: 20_000 }).toBe(true);
+  await expect
+    .poll(async () => (await state(page)).bubble)
+    .toMatch(/Schrank ist leer|Nichts mehr da|einkaufen/i);
+  await expect.poll(async () => (await state(page)).glow).toBe(true);
+  await press(page, "Einkaufen");
+  await press(page, "🍲 Suppe");
+  await expect.poll(async () => (await state(page)).glow).toBe(false);
+  expect((await state(page)).pantry.suppe).toBe(1);
+  await expect(page.getByText("Schrank: 1 von 10")).toBeVisible();
+  // voll ist voll
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => (window.__dampf as Hooks).setFood({ brot: 10 }));
+  await press(page, "Einkaufen");
+  await expect(page.getByText(/Der Schrank ist voll!/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "🍞 Brot" })).toBeDisabled();
+  expectNoErrors(errors);
 });
