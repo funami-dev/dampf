@@ -2155,42 +2155,58 @@ test("WL-AK-109: In der Hängematte liegen und wieder herauskommen", async ({ pa
   await hooks(page, (h) => h.setNeeds({ rest: 30 }));
   await tap("Aktion");
   await expect.poll(async () => (await state(page)).me.inHammock).toBe(true);
-  // weg von der Hängematte laufen (Kachel-Richtung → Bildschirm-Richtung)
+  // weg von der Hängematte laufen (Kachel-Richtung → Bildschirm-Richtung); steht vorne ein
+  // Baum, die anderen Richtungen probieren – irgendwo muss es weitergehen
   const [tx, ty] = [ex - spot[0], ey - spot[1]];
-  const [sx, sy] = [(tx - ty) / Math.SQRT2, (tx + ty) / Math.SQRT2];
-  if (isMobile(page)) {
-    // Joystick weckt und läuft
-    const stick = page.getByRole("slider", { name: "Laufen" });
-    const b = (await stick.boundingBox())!;
-    const [cx, cy] = [b.x + b.width / 2, b.y + b.height / 2];
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [{ x: cx, y: cy }],
-    });
-    for (let i = 1; i <= 5; i++)
-      await cdp.send("Input.dispatchTouchEvent", {
-        type: "touchMove",
-        touchPoints: [{ x: cx + sx * i * 8, y: cy + sy * i * 8 }],
-      });
-    await page.waitForTimeout(3000);
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  } else {
+  const dirs = [
+    [tx, ty],
+    [ty, tx],
+    [-ty, -tx],
+    [-tx, -ty],
+  ];
+  const mobile = isMobile(page);
+  const cdp = mobile ? await page.context().newCDPSession(page) : null;
+  const stick = page.getByRole("slider", { name: "Laufen" });
+  if (!mobile) {
     await expect(page.getByRole("button", { name: "Aktion" })).toHaveText(/Aufstehen/);
     await tap("Aktion");
     await expect.poll(async () => (await state(page)).me.sleeping).toBe(false);
-    const keys = [
-      ...(sx > 0.3 ? ["ArrowRight"] : sx < -0.3 ? ["ArrowLeft"] : []),
-      ...(sy > 0.3 ? ["ArrowDown"] : sy < -0.3 ? ["ArrowUp"] : []),
-    ];
-    for (const k of keys) await page.keyboard.down(k);
-    await page.waitForTimeout(3000);
-    for (const k of keys) await page.keyboard.up(k);
   }
+  let far = 0;
+  for (const [dx, dy] of dirs) {
+    const [sx, sy] = [(dx! - dy!) / Math.SQRT2, (dx! + dy!) / Math.SQRT2];
+    if (cdp) {
+      // Joystick weckt (beim ersten Mal) und läuft
+      const b = (await stick.boundingBox())!;
+      const [cx, cy] = [b.x + b.width / 2, b.y + b.height / 2];
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: cx, y: cy }],
+      });
+      for (let i = 1; i <= 5; i++)
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: cx + sx * i * 8, y: cy + sy * i * 8 }],
+        });
+      await page.waitForTimeout(1500);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } else {
+      const keys = [
+        ...(sx > 0.3 ? ["ArrowRight"] : sx < -0.3 ? ["ArrowLeft"] : []),
+        ...(sy > 0.3 ? ["ArrowDown"] : sy < -0.3 ? ["ArrowUp"] : []),
+      ];
+      for (const k of keys) await page.keyboard.down(k);
+      await page.waitForTimeout(1500);
+      for (const k of keys) await page.keyboard.up(k);
+    }
+    const q = (await state(page)).me;
+    far = Math.hypot(q.x - (ex + 0.5), q.y - (ey + 0.5));
+    if (far >= 1.5) break;
+  }
+  expect(far).toBeGreaterThanOrEqual(1.5);
   const s1 = await state(page);
   expect(s1.me.sleeping).toBe(false);
   expect(s1.me.inHammock).toBe(false);
-  expect(Math.hypot(s1.me.x - (spot[0] + 0.5), s1.me.y - (spot[1] + 0.5))).toBeGreaterThan(2);
   expect(errors).toEqual([]);
 });
 

@@ -1350,8 +1350,16 @@ export function actionFor(
   if (p.hammock) {
     const h = p.hammock;
     const d = Math.hypot(h.x + 0.5 - p.x, h.y + 0.5 - p.y);
+    // schaut man auf die eigene Hängematte, geht Schlafen vor (z. B. vor Beeren pflücken)
+    const ahead = buildSpot(p);
+    const facing = ahead.x === h.x && ahead.y === h.y;
     if (d <= REACH + 0.3)
-      opts.push({ kind: "hammock", label: "In der Hängematte schlafen", target: -1, d: d - 0.8 });
+      opts.push({
+        kind: "hammock",
+        label: "In der Hängematte schlafen",
+        target: -1,
+        d: facing ? -1 : d - 0.8,
+      });
   }
   {
     // neben der eigenen Hängematte geht Schlafen vor (kein erneutes Aufhängen)
