@@ -177,6 +177,14 @@ export function load(store: Store): { world: World; state: State; me: string } |
           ? {
               year: s.xmas.year,
               trees: [],
+              eb:
+                s.xmas.eb &&
+                Number.isInteger(s.xmas.eb.x) &&
+                Number.isInteger(s.xmas.eb.y) &&
+                inside(world, s.xmas.eb.x, s.xmas.eb.y)
+                  ? { x: s.xmas.eb.x, y: s.xmas.eb.y }
+                  : undefined,
+              ebMoves: num(s.xmas.ebMoves) ? s.xmas.ebMoves : 0,
               opened: Object.fromEntries(
                 Object.entries(s.xmas.opened).filter(
                   ([k, v]) => Number.isInteger(Number(k)) && typeof v === "string",

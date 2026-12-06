@@ -1,4 +1,4 @@
-import type { World } from "./world.ts";
+import { inside, type World } from "./world.ts";
 import { FIREWORK, STYLES, type Firework } from "./fireworks.ts";
 import { BASKET_KINDS, GHOST_ITEMS, type BasketKind } from "./visitors.ts";
 import {
@@ -12,6 +12,7 @@ import {
   type Snowman,
   type Ball,
   setSeason,
+  setEbenezer,
   type Wish,
   type Chest,
   type ItemKind,
@@ -55,7 +56,8 @@ export type GuestMsg =
   | { v: 1; k: "flash" }
   | { v: 1; k: "keeper" }
   | { v: 1; k: "basket"; kind: BasketKind }
-  | { v: 1; k: "ghost" };
+  | { v: 1; k: "ghost" }
+  | { v: 1; k: "ebenezer" };
 
 export interface PlayerSnap {
   id: string;
@@ -151,7 +153,12 @@ export interface Snap {
   swarmCaught?: [number, number][];
   lanterns?: Lantern[];
   /** Weihnachtszeit (WL-AK-75/76): Jahr und geöffnete Bäume [Nummer, wer]; null = keine */
-  xmas?: { year: number; opened: [number, string][] } | null;
+  xmas?: {
+    year: number;
+    opened: [number, string][];
+    /** Ebenezer (WL-AK-98): Stelle x, y und wie oft er weggegangen ist */
+    eb?: [number, number, number] | null;
+  } | null;
   snowmen?: Snowman[];
   /** Schneebälle in der Luft und Flocken-Wolken (WL-AK-85) */
   balls?: Ball[];
@@ -237,6 +244,8 @@ export function parseGuest(d: unknown): GuestMsg | null {
         : null;
     case "ghost":
       return { v: 1, k: "ghost" };
+    case "ebenezer":
+      return { v: 1, k: "ebenezer" };
     case "give":
       return (FOOD_KINDS as unknown[]).includes(d.food)
         ? { v: 1, k: "give", food: d.food as FoodKind }
@@ -343,7 +352,12 @@ export function parseHost(d: unknown): HostMsg | null {
         !Array.isArray(d.xmas.opened) ||
         !d.xmas.opened.every(
           (t) => Array.isArray(t) && t.length === 2 && num(t[0]) && str(t[1], 20),
-        ))) ||
+        ) ||
+        (d.xmas.eb !== undefined &&
+          d.xmas.eb !== null &&
+          (!Array.isArray(d.xmas.eb) ||
+            d.xmas.eb.length !== 3 ||
+            !d.xmas.eb.every((n) => Number.isInteger(n) && (n as number) >= 0))))) ||
     (d.snowmen !== undefined &&
       (!Array.isArray(d.snowmen) ||
         !d.snowmen.every(
@@ -453,6 +467,7 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       ? {
           year: s.xmas.year,
           opened: Object.entries(s.xmas.opened).map(([k, v]): [number, string] => [Number(k), v]),
+          eb: s.xmas.eb ? [s.xmas.eb.x, s.xmas.eb.y, s.xmas.ebMoves ?? 0] : null,
         }
       : null,
     snowmen: s.snowmen.map((m) => ({ ...m })),
@@ -540,7 +555,16 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
   // Gastgeber bestimmt die Weihnachtszeit; Bäume rechnet der Gast selbst aus (gleicher Seed)
   if (snap.xmas !== undefined && w) {
     setSeason(w, s, snap.xmas ? snap.xmas.year : null);
-    if (s.xmas && snap.xmas) s.xmas.opened = Object.fromEntries(snap.xmas.opened);
+    if (s.xmas && snap.xmas) {
+      s.xmas.opened = Object.fromEntries(snap.xmas.opened);
+      const e = snap.xmas.eb;
+      const cur = s.xmas.eb;
+      if (e === null) setEbenezer(w, s, null);
+      else if (e && inside(w, e[0], e[1]) && (!cur || cur.x !== e[0] || cur.y !== e[1])) {
+        s.xmas.ebMoves = e[2];
+        setEbenezer(w, s, { x: e[0], y: e[1] });
+      }
+    }
   }
   s.animals = snap.animals.map(([k, x, y], i): Animal => {
     const prev = s.animals[i];

@@ -823,6 +823,62 @@ function addHutAndMushroom(tex: Phaser.Textures.TextureManager) {
   bg.fillRect(33, 19, 1, 2);
   tex.addCanvas("burrow", bc);
 
+  // Ebenezer, der Griesgram (WL-AK-98): schwarzer Gehrock, Zylinder, Spazierstock; 1 = Schritt
+  for (const v of [0, 1]) {
+    const [ec, eg] = canvas(14, 28);
+    // Zylinder mit Band
+    eg.fillStyle = "#141418";
+    eg.fillRect(4, 0, 6, 6);
+    eg.fillRect(2, 6, 10, 1);
+    eg.fillStyle = "#3a3a44";
+    eg.fillRect(4, 4, 6, 1);
+    // Gesicht mit grauen Koteletten und mürrischem Blick
+    eg.fillStyle = "#efc9a4";
+    eg.fillRect(4, 7, 6, 5);
+    eg.fillStyle = "#9a9aa2";
+    eg.fillRect(3, 8, 1, 4);
+    eg.fillRect(10, 8, 1, 4);
+    eg.fillStyle = "#1d1d1d";
+    eg.fillRect(5, 8, 2, 1);
+    eg.fillRect(8, 8, 2, 1);
+    eg.fillRect(5, 9, 1, 1);
+    eg.fillRect(8, 9, 1, 1);
+    eg.fillStyle = "#a0624a";
+    eg.fillRect(6, 11, 3, 1);
+    // weißer Kragen, schwarzer Gehrock mit Schößen
+    eg.fillStyle = "#f4f1ea";
+    eg.fillRect(5, 12, 4, 1);
+    eg.fillStyle = "#18181c";
+    eg.fillRect(3, 13, 8, 9);
+    eg.fillRect(2, 20, 3, 3);
+    eg.fillRect(9, 20, 3, 3);
+    eg.fillStyle = "#2c2c34";
+    eg.fillRect(7, 13, 1, 9);
+    eg.fillStyle = "#c9a227";
+    eg.fillRect(6, 16, 1, 1);
+    eg.fillRect(6, 18, 1, 1);
+    // Hose und Schuhe
+    eg.fillStyle = "#2a2a30";
+    if (v) {
+      eg.fillRect(4, 22, 2, 5);
+      eg.fillRect(8, 22, 2, 4);
+    } else {
+      eg.fillRect(5, 22, 2, 5);
+      eg.fillRect(8, 22, 2, 5);
+    }
+    eg.fillStyle = "#0b0b0d";
+    eg.fillRect(v ? 3 : 4, 27, 3, 1);
+    eg.fillRect(8, v ? 26 : 27, 3, 1);
+    // Spazierstock mit silbernem Knauf
+    eg.fillStyle = "#4a3020";
+    eg.fillRect(12, 15, 1, 13);
+    eg.fillStyle = "#c8c8d0";
+    eg.fillRect(11, 14, 2, 1);
+    eg.fillStyle = "#efc9a4";
+    eg.fillRect(11, 15, 1, 2);
+    tex.addCanvas(`ebenezer${v}`, ec);
+  }
+
   // Schreibtisch mit Computer des Wichtels (WL-AK-97); Bild 1: Bildschirm flackert
   for (const v of [0, 1]) {
     const [dc, dg] = canvas(16, 16);
