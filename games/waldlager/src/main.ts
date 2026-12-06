@@ -66,6 +66,9 @@ import {
   rocketMove,
   toggleRing,
   atLighthouse,
+  ebenezerAt,
+  nearEbenezer,
+  talkEbenezer,
   basketFree,
   beamOn,
   callKeeper,
@@ -77,6 +80,7 @@ import {
   returnRelic,
   sendBasket,
 } from "./logic/sim.ts";
+import { EBENEZER, MUMBLES } from "./logic/ebenezer.ts";
 import {
   BASKET_DONE,
   BASKET_ICON,
@@ -175,6 +179,7 @@ layer.innerHTML = `
       <button class="wl-btn" type="button" data-b="radio" aria-label="🗺️ Karte" hidden><span class="e" aria-hidden="true">🗺️</span><span class="t">🗺️ Karte</span></button>
       <button class="wl-btn" type="button" data-b="wish" aria-label="🍵 Wichtel" hidden><span class="e" aria-hidden="true">🍵</span><span class="t">🍵 Wichtel</span></button>
       <button class="wl-btn" type="button" data-b="computer" aria-label="💻 Computer" hidden><span class="e" aria-hidden="true">💻</span><span class="t">💻 Computer</span></button>
+      <button class="wl-btn" type="button" data-b="ebenezer" aria-label="🎩 Reden" hidden><span class="e" aria-hidden="true">🎩</span><span class="t">🎩 Reden</span></button>
       <button class="wl-btn" type="button" data-b="keeper" aria-label="🗼 Rufen" hidden><span class="e" aria-hidden="true">🗼</span><span class="t">🗼 Rufen</span></button>
       <button class="wl-btn" type="button" data-b="ghost" aria-label="👻 Gespenst" hidden><span class="e" aria-hidden="true">👻</span><span class="t">👻 Gespenst</span></button>
       <button class="wl-btn" type="button" data-b="chest" aria-label="📦 Truhe" hidden><span class="e" aria-hidden="true">📦</span><span class="t">📦 Truhe</span></button>
@@ -204,6 +209,11 @@ let hutAngle: number | null = null;
 let burrowTalk = false;
 /** Schreibtisch mit Computer neben der Hügelhöhle gezeichnet (WL-AK-97) */
 let deskShown = false;
+/** Ebenezer (WL-AK-98): gezeichnet? Murmeln: nächster Zeitpunkt, Text, bis wann sichtbar */
+let ebShown = false;
+let ebNext = 0;
+let ebSay = "";
+let ebSayUntil = 0;
 /** Bau-Vorschau: "ok" (grün), "bad" (rot) oder null (Test-Hook, WL-AK-83) */
 let ghostShown: "ok" | "bad" | null = null;
 /** Deckkraft der eigenen Figur (Test-Hook, WL-AK-69) */
@@ -400,6 +410,7 @@ const WHEEL = [
   "ring",
   "wish",
   "computer",
+  "ebenezer",
   "keeper",
   "ghost",
   "lamp",
@@ -787,6 +798,39 @@ function openKeeper() {
   keeperTimer = setInterval(draw, 500);
 }
 
+/** Ebenezer, der Griesgram: mit ihm reden (WL-AK-98/99) */
+function openEbenezer() {
+  if (!canPlay() || !nearEbenezer(world, state, me())) return;
+  toggleBuild(false);
+  toggleEat(false);
+  const el = panel(`<h2>🎩 Ebenezer</h2>
+    <p data-c="text"></p>
+    <div class="wl-row"><button class="wl-btn" type="button" data-a="again">Nochmal fragen</button>
+    <button class="wl-btn" type="button" data-a="back">Tschüss</button></div>`);
+  const text = el.querySelector<HTMLElement>("[data-c=text]")!;
+  const ask = () => {
+    if (mode === "guest") {
+      // Gäste: der Gastgeber antwortet (als Meldung) und lässt ihn ggf. weggehen
+      guestSend({ v: 1, k: "ebenezer" });
+      text.textContent = "🎩 „Hmpf …“";
+      return;
+    }
+    const r = talkEbenezer(world, state, me());
+    if (r.gone) {
+      resume();
+      toast(r.text, 3);
+      return;
+    }
+    text.textContent = r.text;
+  };
+  el.querySelector('[data-a="again"]')!.addEventListener("click", () => {
+    if (!nearEbenezer(world, state, me())) return resume();
+    ask();
+  });
+  el.querySelector('[data-a="back"]')!.addEventListener("click", () => resume());
+  ask();
+}
+
 /** Schlossgespenst: verlorene Sachen zurückgeben (WL-AK-94) */
 let ghostTimer: ReturnType<typeof setInterval> | null = null;
 function openGhost() {
@@ -925,6 +969,7 @@ $('[data-b="wish"]').addEventListener("click", () => openWish());
 $('[data-b="keeper"]').addEventListener("click", () => openKeeper());
 $('[data-b="ghost"]').addEventListener("click", () => openGhost());
 $('[data-b="computer"]').addEventListener("click", () => openBoard());
+$('[data-b="ebenezer"]').addEventListener("click", () => openEbenezer());
 $('[data-b="cancel"]').addEventListener("click", () => toggleBuild(false));
 $('[data-b="menu"]').addEventListener("click", () => openMenu());
 
@@ -957,6 +1002,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyH" && screen === "play") {
     if (atLighthouse(world, me())) openKeeper();
     else if (nearGhost(world, state, me())) openGhost();
+    else if (nearEbenezer(world, state, me())) openEbenezer();
     else openWish();
   }
   if (e.code === "KeyK" && screen === "play") openBoard();
@@ -1702,6 +1748,9 @@ function onGuestMsg(id: string, d: unknown) {
     case "keeper":
       say(callKeeper(world, state, p));
       break;
+    case "ebenezer":
+      say(talkEbenezer(world, state, p).text);
+      break;
     case "basket":
       say(sendBasket(world, state, p, g.kind));
       break;
@@ -1885,6 +1934,7 @@ class WorldScene extends Phaser.Scene {
   dyn = new Map<string, Phaser.GameObjects.Image>();
   labels = new Map<string, Phaser.GameObjects.Text>();
   burrowBubble: Phaser.GameObjects.Text | null = null;
+  ebBubble: Phaser.GameObjects.Text | null = null;
   /** Spuren im Schnee (WL-AK-76) */
   prints!: Phaser.GameObjects.Graphics;
   ghost!: Phaser.GameObjects.Image;
@@ -2308,6 +2358,48 @@ class WorldScene extends Phaser.Scene {
       if (prev !== undefined && Math.abs(sx - prev) > 0.01) s.setFlipX(sx < prev);
       this.prevX.set(a, sx);
     });
+    // Ebenezer schlendert und murmelt (WL-AK-98)
+    const eb = ebenezerAt(world, state);
+    ebShown = !!eb;
+    if (eb) {
+      place(
+        "eb",
+        eb.moving && Math.floor(time / 260) % 2 ? "ebenezer1" : "ebenezer0",
+        eb.x,
+        eb.y,
+      ).setFlipX(eb.left);
+      const near = Math.hypot(eb.x - p.x, eb.y - p.y) < EBENEZER.mumbleSee;
+      const now = performance.now();
+      if (!near) ebNext = 0;
+      else if (ebNext === 0) ebNext = now + 800;
+      else if (now >= ebNext) {
+        ebSay = MUMBLES[Math.random() < 0.6 ? 0 : 1 + Math.floor(Math.random() * 2)]!;
+        ebSayUntil = now + 2200;
+        ebNext = now + 8000 + Math.random() * 4000;
+      }
+      if (near && now < ebSayUntil) {
+        if (!this.ebBubble)
+          this.ebBubble = this.add
+            .text(0, 0, "", {
+              fontFamily: "system-ui",
+              fontSize: "8px",
+              fontStyle: "italic",
+              color: "#2b2233",
+              backgroundColor: "#f2f2f5",
+              padding: { x: 3, y: 2 },
+            })
+            .setOrigin(0.5, 1)
+            .setResolution(4);
+        this.ebBubble
+          .setText(ebSay)
+          .setPosition(
+            Math.round(isoX(eb.x, eb.y)),
+            Math.round(isoY(eb.x, eb.y, hAt(eb.x, eb.y))) - 30,
+          )
+          .setDepth(1e6)
+          .setVisible(true);
+      } else this.ebBubble?.setVisible(false);
+    } else this.ebBubble?.setVisible(false);
     for (const [id, s] of this.dyn) if (!seen.has(id)) s.setVisible(false);
     for (const [id, l] of this.labels) if (!seen.has(`l:${id}`)) l.setVisible(false);
 
@@ -3004,6 +3096,7 @@ function updateHud() {
   hud("fireflies").textContent = `✨ ${p.fireflies}`;
   $<HTMLButtonElement>('[data-b="wish"]').hidden = !atBurrow(world, p);
   $<HTMLButtonElement>('[data-b="computer"]').hidden = !atBurrow(world, p);
+  $<HTMLButtonElement>('[data-b="ebenezer"]').hidden = !nearEbenezer(world, state, p);
   $<HTMLButtonElement>('[data-b="keeper"]').hidden = !atLighthouse(world, p);
   $<HTMLButtonElement>('[data-b="ghost"]').hidden = !nearGhost(world, state, p);
   hud("relics").hidden = !p.relics.length;
@@ -3125,6 +3218,11 @@ if (debugEnabled) {
         burrow: world.burrow,
         burrowTalk,
         desk: deskShown,
+        ebenezer: (() => {
+          const e = ebenezerAt(world, state);
+          return e && ebShown ? { x: e.x, y: e.y } : null;
+        })(),
+        ebMumble: performance.now() < ebSayUntil ? ebSay : "",
         boardOpen: !!boardView?.el.isConnected,
         ghost: ghostShown,
         hutRockets: state.hutRockets,
@@ -3525,6 +3623,25 @@ if (debugEnabled) {
       boardStub = reply;
       boardReply = reply;
       if (boardView?.el.isConnected) boardView.show(reply, Date.now());
+    },
+    ebenezerSpot: () => {
+      // Feld direkt neben Ebenezer: [x, y]
+      const e = ebenezerAt(world, state);
+      if (!e) return null;
+      const ex = Math.floor(e.x);
+      const ey = Math.floor(e.y);
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, 1],
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+      ] as const)
+        if (free(world, state, ex + dx, ey + dy)) return [ex + dx, ey + dy];
+      return null;
     },
     burrowSpot: () => {
       const { x, y } = world.burrow;

@@ -12,6 +12,8 @@ export interface DebugHooks {
   hutSpot(): [number, number, number, number] | null;
   /** freies Feld neben der Hügelhöhle: [x, y, Stehfeld x, y] (WL-AK-64) */
   burrowSpot(): [number, number, number, number] | null;
+  /** freies Feld direkt neben Ebenezer (WL-AK-99) */
+  ebenezerSpot(): [number, number] | null;
   /** Antwort der Flugtafel vorgeben (null = keine Verbindung, WL-AK-97) */
   board(reply: import("./ui/board.ts").BoardReply | null): void;
   /** freies Feld an einem Glühwürmchen-Schwarm (WL-AK-73) */

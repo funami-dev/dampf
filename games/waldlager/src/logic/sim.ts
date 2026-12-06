@@ -4,6 +4,17 @@ import { rng } from "./rng.ts";
 import { FIREWORK, STYLES, type Firework } from "./fireworks.ts";
 import { XMAS, xmasTreesFor, type XmasTree } from "./season.ts";
 import {
+  EBENEZER,
+  EB_ENOUGH,
+  EB_LINES,
+  ebenezerPos,
+  ebenezerSpot,
+  pickLine,
+  roamCells,
+  tooMany,
+  type Cell,
+} from "./ebenezer.ts";
+import {
   BASKET_BUSY,
   BASKET_DONE,
   BASKET_GIFTS,
@@ -148,6 +159,9 @@ export interface Player {
   /** Leuchtturm (WL-AK-93): schon besucht, letzte Ausrede (nicht gespeichert), Korb */
   lighthouseSeen: boolean;
   excuse?: number;
+  /** Ebenezer (WL-AK-98): letzte Antwort und wann gefragt wurde (nicht gespeichert) */
+  ebLine?: number;
+  ebAsks?: number[];
   basketDay: number;
   basketAt: number | null;
   basketKind: BasketKind | null;
@@ -282,6 +296,11 @@ export interface Xmas {
   trees: XmasTree[];
   /** Baum-Nummer → wer die Geschenke geöffnet hat */
   opened: Record<number, string>;
+  /** Ebenezer (WL-AK-98): aktuelle Stelle und wie oft er schon weggegangen ist */
+  eb?: Cell | null;
+  ebMoves?: number;
+  /** Felder, auf denen er schlendert (aus der Stelle berechnet, nicht gespeichert) */
+  ebCells?: Cell[];
 }
 
 export interface Snowman {
@@ -1536,6 +1555,82 @@ function buildLantern(w: World, s: State, p: Player): string {
 
 // --- Weihnachtszeit (WL-AK-75/76) ----------------------------------------------------
 
+/** Felder, auf denen Ebenezer nicht stehen soll */
+function ebTaken(w: World, s: State): Set<number> {
+  const t = new Set<number>();
+  for (const b of w.bushes) t.add(idx(w, b.x, b.y));
+  for (const d of w.debris) t.add(idx(w, d.x, d.y));
+  for (const [x, y] of w.plane.cells) t.add(idx(w, x, y));
+  for (const q of [w.hut, w.burrow, ...(w.fireflies ?? [])])
+    if (q && q.x >= 0) t.add(idx(w, q.x, q.y));
+  for (const i of landmarkCells(w)) t.add(i);
+  for (const x of s.xmas?.trees ?? []) t.add(idx(w, x.x, x.y));
+  return t;
+}
+
+/** Ebenezer auf eine Stelle setzen (und seine Schlender-Felder ausrechnen) */
+export function setEbenezer(w: World, s: State, at: Cell | null | undefined) {
+  if (!s.xmas) return;
+  s.xmas.eb = at ?? null;
+  s.xmas.ebCells = at ? roamCells(w, at, (x, y) => free(w, s, x, y)) : [];
+}
+
+/** Wo Ebenezer gerade ist (null = nicht da) */
+export function ebenezerAt(w: World, s: State) {
+  const eb = s.xmas?.eb;
+  if (!eb) return null;
+  return ebenezerPos(w.seed, eb, s.xmas!.ebCells ?? [eb], s.total);
+}
+
+/** Nah genug zum Reden? */
+export function nearEbenezer(w: World, s: State, p: Player): boolean {
+  const e = ebenezerAt(w, s);
+  return !!e && Math.hypot(e.x - p.x, e.y - p.y) <= EBENEZER.talk + 0.5;
+}
+
+/** Ebenezer geht woanders hin (mindestens 6 Felder weiter) */
+export function moveEbenezer(w: World, s: State) {
+  const x = s.xmas;
+  if (!x?.eb) return;
+  const n = (x.ebMoves ?? 0) + 1;
+  const spot = ebenezerSpot(w, x.year, x.trees, ebTaken(w, s), x.eb, n);
+  if (!spot) return;
+  x.ebMoves = n;
+  setEbenezer(w, s, spot);
+}
+
+/** Mit Ebenezer reden: unfreundliche Antwort; beim dritten Mal in einer Minute geht er */
+export function talkEbenezer(w: World, s: State, p: Player): { text: string; gone: boolean } {
+  if (!nearEbenezer(w, s, p)) return { text: "Hier ist niemand.", gone: false };
+  const asks = [...(p.ebAsks ?? []).filter((t) => s.total - t < EBENEZER.window), s.total];
+  if (tooMany(asks, s.total)) {
+    p.ebAsks = [];
+    moveEbenezer(w, s);
+    return { text: `🎩 „${EB_ENOUGH}“`, gone: true };
+  }
+  p.ebAsks = asks;
+  p.ebLine = pickLine(nextRand(s), p.ebLine);
+  return { text: `🎩 „${EB_LINES[p.ebLine]}“`, gone: false };
+}
+
+/** Man kann nicht durch Ebenezer hindurchlaufen: zu nah → sanft wegschieben */
+function pushFromEbenezer(w: World, s: State, p: Player) {
+  const e = ebenezerAt(w, s);
+  if (!e) return;
+  const dx = p.x - e.x;
+  const dy = p.y - e.y;
+  const d = Math.hypot(dx, dy);
+  const min = 0.7;
+  if (d >= min) return;
+  const [ux, uy] = d > 1e-6 ? [dx / d, dy / d] : [1, 0];
+  const nx = e.x + ux * min;
+  const ny = e.y + uy * min;
+  if (canStand(w, s, nx, ny)) {
+    p.x = nx;
+    p.y = ny;
+  }
+}
+
 /**
  * Weihnachtszeit setzen: `year` = Jahr der Weihnachtszeit oder null. Neue Bäume in einem neuen
  * Jahr; außerhalb der Zeit keine Bäume und keine Schneemänner (sie schmelzen).
@@ -1550,10 +1645,14 @@ export function setSeason(w: World, s: State, year: number | null) {
     return;
   }
   if (s.xmas?.year === year && s.xmas.trees.length) return;
-  const keep = s.xmas?.year === year ? s.xmas.opened : {};
+  const same = s.xmas?.year === year;
+  const keep = same ? s.xmas!.opened : {};
+  const keepEb = same ? s.xmas!.eb : undefined;
+  const keepMoves = same ? (s.xmas!.ebMoves ?? 0) : 0;
   // nur aus Welt und Jahr: alle Geräte und jeder Neustart sehen dieselben Bäume
   const trees = xmasTreesFor(w, year);
-  s.xmas = { year, trees, opened: keep };
+  s.xmas = { year, trees, opened: keep, ebMoves: keepMoves };
+  setEbenezer(w, s, keepEb ?? ebenezerSpot(w, year, trees, ebTaken(w, s)));
   // wer genau auf einem Baumfeld steht, geht ein Feld zur Seite
   for (const q of Object.values(s.players)) {
     const tx = Math.floor(q.x);
@@ -2048,6 +2147,7 @@ export function returnRelic(w: World, s: State, p: Player): string {
 
 /** Je Figur und Zeitschritt: Leuchtturm-Besuch, Korb, Tages-Hinweis in der Burg */
 function stepVisitors(w: World, s: State, p: Player, events: GameEvent[]) {
+  pushFromEbenezer(w, s, p);
   const lh = w.lighthouse;
   if (lh && !p.lighthouseSeen && Math.hypot(lh.x + 0.5 - p.x, lh.y + 0.5 - p.y) <= LANDMARK_SEE) {
     p.lighthouseSeen = true;
