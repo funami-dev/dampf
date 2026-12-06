@@ -119,6 +119,7 @@ describe("WL-AK-93: Leuchtturm und Wärter", () => {
     if (!free(w, s, lh.x + 1, lh.y)) Object.assign(p, { x: lh.x - 0.5 });
     fed(s);
     setTime(s, 100);
+    p.radio = true; // ohne Inselkarten-Meldung (WL-AK-110)
     const t = stepWorld(w, s, 0.1).map((e) => e.text);
     expect(t).toContain(LIGHTHOUSE_FOUND);
     expect(EXCUSES.length).toBeGreaterThanOrEqual(12);

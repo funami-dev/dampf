@@ -36,6 +36,7 @@ describe("WL-AK-68: Wichtelring", () => {
   it("Geschenk an der Höhle genau einmal, auch wenn man sie schon kannte", () => {
     const { s, p } = setup();
     p.burrowSeen = true; // Höhle vor dem Update gefunden
+    p.radio = true; // ohne Inselkarten-Meldung (WL-AK-110)
     p.x = w.burrow.x + 2.5;
     p.y = w.burrow.y + 0.5;
     const first = stepWorld(w, s, 0.1).map((e) => e.text);
