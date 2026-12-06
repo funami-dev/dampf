@@ -573,6 +573,32 @@ gibt es nichts davon. Für Tests lässt sich das Datum mit `?e2e&datum=JJJJ-MM-T
 - Höchstens **3 Schneemänner je Figur** (beim vierten verschwindet der älteste). Sie werden
   gespeichert, alle sehen sie; nach der Weihnachtszeit schmelzen sie (verschwinden).
 
+**Ebenezer, der Griesgram** (Wunsch im Chat)
+
+- In der Weihnachtszeit ist – wie die Weihnachtsbäume nur vorübergehend – **Ebenezer** auf der
+  Insel: ein **schwarz gekleideter Edelmann im viktorianischen Stil** (langer schwarzer Gehrock,
+  hoher **Zylinder**, graue Koteletten, Spazierstock), als Pixelbild wie die anderen Figuren.
+  Außerhalb der Weihnachtszeit ist er nicht da.
+- **Wo:** Genau einer je Insel, Stelle zufällig je Welt und Jahr (aus Seed und Jahr) auf freier
+  Wiese oder Waldboden, mindestens 5 Felder von Weihnachtsbäumen und der Inselmitte, zu Fuß
+  erreichbar. Er schlendert langsam in einem kleinen Umkreis (höchstens 3 Felder um seine
+  Stelle), nie ins Wasser; man kann nicht durch ihn hindurchlaufen.
+- **Murmeln:** Ist man näher als 8 Felder, murmelt er ab und zu (etwa alle 8–12 s) in einer
+  kleinen Sprechblase **„Humbug!“** (manchmal „Bah!“ oder „Pah!“) vor sich hin.
+- **Reden:** Steht man höchstens 2 Felder neben ihm, gibt es den Knopf **„🎩 Reden“** (Aktionsrad,
+  auf dem Desktop Taste H). Es öffnet sich ein kleines Fenster „🎩 Ebenezer“ mit einer
+  **unfreundlichen Antwort** (nie zweimal hintereinander dieselbe), z. B. „Weihnachten? Humbug!“,
+  „Geh woanders spielen.“, „Ich zähle gerade meine Münzen. Stör mich nicht.“, „Plätzchen? Pah!
+  Viel zu viel Zucker.“, „Ein Schneemann? Völlig nutzlos.“, „Lichterketten! Reine
+  Verschwendung.“, „Siehst du nicht, dass ich beschäftigt bin?“ – unfreundlich, aber ohne
+  Schimpfwörter. Knöpfe „Nochmal fragen“ und „Tschüss“.
+- **Will seine Ruhe:** Fragt man ihn **3-mal innerhalb einer Minute**, sagt er „Jetzt reicht's!
+  Ich will meine Ruhe!“, das Fenster schließt sich, und er stapft zu einer neuen Stelle
+  mindestens 6 Felder weiter (frei, erreichbar, mit denselben Regeln); dort bleibt er.
+- Er schenkt nichts und nimmt nichts; es gibt nichts zu gewinnen. Nicht auf der Karte.
+- **Speichern und Mehrspieler:** Seine aktuelle Stelle wird gespeichert und geht im Schnappschuss
+  an Gäste; alle sehen ihn am selben Ort. Murmeln und Antworten sieht jeder für sich.
+
 **Spuren im Schnee**
 
 - In der Weihnachtszeit hinterlassen **Tiere** (außer Vögeln, Fledermäusen, Schmetterlingen und
@@ -1270,6 +1296,16 @@ Figur steht.
   gehen im Schnappschuss an Gäste. (E2E) Mit `datum` in der Weihnachtszeit: „❄️ Schnee nehmen“ →
   ❄️ 1 → „❄️ Werfen“ → ein Ball fliegt (Test-Hook) und ❄️ ist weg.
 
+- **WL-AK-98** (Vitest) Ebenezer: nur in der Weihnachtszeit da, genau einer je Welt und Jahr, auf
+  freiem, erreichbarem Wiesen-/Waldbodenfeld mit den Abständen, bleibt im Umkreis von 3 Feldern
+  und nie im Wasser, nicht begehbar; Antworten nie zweimal hintereinander gleich; beim dritten
+  Fragen innerhalb einer Minute „Jetzt reicht's!“ und neue Stelle mindestens 6 Felder weiter;
+  Stelle übersteht Speichern/Laden und ist im Schnappschuss. Bestehende Bäume, Hütte, Höhle und
+  Weihnachtsbäume bleiben gleich.
+- **WL-AK-99** (E2E) Mit `datum=2026-12-05`: Teleport neben Ebenezer (Test-Hook) → Sprechblase
+  „Humbug!“ (bzw. „Bah!“/„Pah!“) erscheint, „🎩 Reden“ öffnet „🎩 Ebenezer“ mit einer Antwort,
+  dreimal fragen → „Jetzt reicht's!“ und er steht woanders. Ohne Weihnachtszeit kein Ebenezer
+  und kein Knopf.
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte
