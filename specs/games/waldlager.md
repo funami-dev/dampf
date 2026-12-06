@@ -911,7 +911,7 @@ Bedienung wie bisher.
   damit sie auf Gras, Sand und Schnee gut zu sehen ist. Innen ist sie nur leicht gefärbt, der
   Rahmen pulsiert sanft. Darüber schwebt ein kleines 🔨.
 
-### Zu teure Sachen sind blasser (Feedback `fb_wq2ldfpl`, Version 1.31.1)
+### Zu teure Sachen sind blasser (Feedback `fb_wq2ldfpl`, Version 1.32)
 
 - In der Bau-Leiste ist jeder Knopf **blasser (halb durchsichtig)**, für den gerade Holz,
   Glühwürmchen oder etwas anderes fehlt (z. B. Zelt mit 5 von 8 Holz). Sobald man genug hat, ist
