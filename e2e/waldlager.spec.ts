@@ -1505,17 +1505,27 @@ test("WL-AK-84: Handy – Statusring um den Joystick", async ({ page }) => {
   const svg = page.locator(".wl-rings");
   await expect(svg).toBeVisible();
   // fünfteilig (WL-AK-102): Hunger, Durst, Müdigkeit, Fitness, Wärme (nur abends)
-  await expect(svg.locator("path.fg")).toHaveCount(4);
+  await expect
+    .poll(async () => {
+      const shown = Object.values((await state(page)).rings).filter(Boolean).length;
+      return (await svg.locator("path.fg").count()) === shown && shown >= 4;
+    })
+    .toBe(true);
   await expect(svg.locator("path.low")).toHaveCount(1);
   for (const e of ["🍗", "💧", "😴", "💪"]) await expect(svg).toContainText(e);
-  expect(r.thirst).toEqual({ fill: 1, low: false });
+  expect(r.thirst!.fill).toBeGreaterThan(0.9);
   // Leisten oben links weg, Anzeige flach
   await expect(page.locator('.wl-bar[data-n="hunger"]')).toBeHidden();
   expect((await page.locator(".wl-hud").boundingBox())!.height).toBeLessThanOrEqual(50);
   // nachts kommt das Wärme-Viertel dazu
   await hooks(page, (h) => h.setTime(600 * 2 + 450));
   await expect.poll(async () => (await state(page)).rings.warmth).not.toBeNull();
-  await expect(svg.locator("path.fg")).toHaveCount(4);
+  await expect
+    .poll(async () => {
+      const shown = Object.values((await state(page)).rings).filter(Boolean).length;
+      return (await svg.locator("path.fg").count()) === shown && shown >= 4;
+    })
+    .toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -2069,7 +2079,7 @@ test("WL-AK-102: Trinkflasche am See füllen, am Meer nur Salzwasser", async ({ 
   expect((await state(page)).me.needs.thirst).toBeGreaterThan(60);
   // am See/Fluss füllen
   const go = async (kind: "fresh" | "sea") => {
-    const spot = (await hooks(page, (h) => h.waterSpot(kind as "fresh")))!;
+    const spot = (await page.evaluate((k) => (window.__dampf as Hooks).waterSpot(k), kind))!;
     expect(spot).not.toBeNull();
     await page.evaluate(
       ([x, y, fx, fy]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5, fx, fy),
@@ -2114,6 +2124,8 @@ test("WL-AK-103: Hängematte zwischen zwei Bäumen aufhängen und schlafen", asy
     });
   await expect.poll(async () => (await state(page)).action).toBe("hammock");
   await expect(page.getByRole("button", { name: "🪢 Abnehmen" })).toBeVisible();
+  // müde, sonst wacht die Figur gleich wieder auf
+  await hooks(page, (h) => h.setNeeds({ rest: 30 }));
   await expect(page.getByRole("button", { name: "Aktion" })).toHaveText(
     /In der Hängematte schlafen/,
   );

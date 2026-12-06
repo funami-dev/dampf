@@ -1257,7 +1257,8 @@ export function actionFor(
       opts.push({ kind: "hammock", label: "In der Hängematte schlafen", target: -1, d: d - 0.8 });
   }
   {
-    const spot = hangSpot(w, s, p);
+    // neben der eigenen Hängematte geht Schlafen vor (kein erneutes Aufhängen)
+    const spot = nearOwnHammock(p) ? null : hangSpot(w, s, p);
     if (spot) {
       // schaut man in die Lücke (nicht auf einen der Bäume), geht Aufhängen vor Holzhacken
       const across =
