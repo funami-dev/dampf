@@ -132,7 +132,7 @@ describe("WL-AK-86: Dunkle Nacht", () => {
   it("Handlaterne: 5 Glühwürmchen, leuchtet bis zum Morgen, wird gespeichert", () => {
     const { s, p } = setup();
     at(s, 450);
-    expect(build(w, s, p, "handlantern")).toMatch(/5 Glühwürmchen/);
+    expect(build(w, s, p, "handlantern")).toMatch(/noch 5 ✨/);
     p.fireflies = 6;
     expect(build(w, s, p, "handlantern")).toMatch(/leuchtet bis zum Morgen/);
     expect(p.fireflies).toBe(1);

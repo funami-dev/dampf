@@ -44,6 +44,7 @@ import {
   type ActionKind,
   type GameEvent,
   type BuildKind,
+  buildMissing,
   type Player,
   type State,
   launchRocket,
@@ -60,6 +61,11 @@ import {
   fireflyTime,
   swarmLeft,
   drinkTea,
+  drinkSip,
+  unhang,
+  nearOwnHammock,
+  hangSpot,
+  FLASK,
   giveWish,
   wishFor,
   ringLabel,
@@ -107,6 +113,7 @@ import {
   addSnowman,
   addPlayerTex,
   addTent,
+  addHammock,
   addTextures,
   speciesCanvas,
   tileKey,
@@ -143,10 +150,11 @@ layer.innerHTML = `
   <div class="wl-top">
     <div class="wl-hud" role="status">
       <div class="wl-bar" data-n="hunger"><span><em aria-hidden="true">🍗</em><u>Hunger</u></span><i><b></b></i></div>
+      <div class="wl-bar" data-n="thirst"><span><em aria-hidden="true">💧</em><u>Durst</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="rest"><span><em aria-hidden="true">😴</em><u>Müdigkeit</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="fitness"><span><em aria-hidden="true">💪</em><u>Fitness</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="warmth" hidden><span><em aria-hidden="true">🔥</em><u>Wärme</u></span><i><b></b></i></div>
-      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="coconuts" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span> <span data-h="relics" hidden></span></div>
+      <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="flask">🥤 5/5</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="coconuts" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span> <span data-h="relics" hidden></span></div>
       <div class="wl-inv wl-tools" aria-label="Werkzeuge"><button class="wl-bag" type="button" data-b="bag" aria-label="🎒 Vorräte" aria-expanded="false">🎒</button> <span data-h="axe" title="Axt">🪓</span> <span data-h="rod" title="Angel" hidden>🎣</span> <span data-h="hand" hidden title="Handlaterne">🏮</span> <span data-h="battery" title="Akku der Taschenlampe">🔦 100%</span></div>
     </div>
     <div class="wl-side">
@@ -182,6 +190,7 @@ layer.innerHTML = `
       <button class="wl-btn" type="button" data-b="ebenezer" aria-label="🎩 Reden" hidden><span class="e" aria-hidden="true">🎩</span><span class="t">🎩 Reden</span></button>
       <button class="wl-btn" type="button" data-b="keeper" aria-label="🗼 Rufen" hidden><span class="e" aria-hidden="true">🗼</span><span class="t">🗼 Rufen</span></button>
       <button class="wl-btn" type="button" data-b="ghost" aria-label="👻 Gespenst" hidden><span class="e" aria-hidden="true">👻</span><span class="t">👻 Gespenst</span></button>
+      <button class="wl-btn" type="button" data-b="unhang" aria-label="🪢 Abnehmen" hidden><span class="e" aria-hidden="true">🪢</span><span class="t">🪢 Abnehmen</span></button>
       <button class="wl-btn" type="button" data-b="chest" aria-label="📦 Truhe" hidden><span class="e" aria-hidden="true">📦</span><span class="t">📦 Truhe</span></button>
       <button class="wl-btn" type="button" data-b="give" aria-label="🤝 Geben" hidden><span class="e" aria-hidden="true">🤝</span><span class="t">🤝 Geben</span></button>
       <button class="wl-btn" type="button" data-b="lamp" aria-label="🔦 Lampe"><span class="e" aria-hidden="true">🔦</span><span class="t">🔦 Lampe</span></button>
@@ -312,6 +321,9 @@ const ACTION_EMOJI: Record<ActionKind, string> = {
   snow: "❄️",
   coconut: "🥥",
   relic: "✨",
+  fill: "💧",
+  hang: "🪢",
+  hammock: "😴",
 };
 /** Texturen mit Schnee-Variante (`key~s`) */
 const snowKeys = new Set<string>();
@@ -521,13 +533,48 @@ function doAct() {
   toast(act(world, state, me()), 1.2);
 }
 /** Essen (WL-AK-42): eine Sorte → direkt; mehrere → Auswahl-Leiste */
-function doEat(kind?: FoodKind | "tea" | "sweets") {
+type EatKind = FoodKind | "tea" | "sweets" | "sip";
+/** Schluck aus der Flasche bietet die Essen-Leiste an, sobald man etwas Durst hat (WL-AK-102) */
+const canSip = (p: Player) => p.flask > 0 && p.needs.thirst <= 95;
+/** Einträge der Essen-Leiste: Essen nach Nährwert, dann Trinken, Tee, Süßes (WL-AK-101) */
+function eatChoices(p: Player): { k: EatKind; html: string; label: string }[] {
+  const out: { k: EatKind; html: string; label: string }[] = foodsOf(p).map((k) => ({
+    k,
+    html: `${FOODS[k].icon} ${FOODS[k].one} (${p[k]}) <b>+${FOODS[k].hunger} %</b>`,
+    label: `${FOODS[k].one} essen (${p[k]}), +${FOODS[k].hunger} % Hunger`,
+  }));
+  if (canSip(p))
+    out.push({
+      k: "sip",
+      html: `💧 Schluck (${p.flask}) <b>+${FLASK.drink} %</b>`,
+      label: `Schluck trinken (${p.flask}), +${FLASK.drink} % Durst`,
+    });
+  if (p.tea > 0)
+    out.push({
+      k: "tea",
+      html: `🍵 Tee (${p.tea})`,
+      label: `Tee trinken (${p.tea})`,
+    });
+  if (p.sweets > 0)
+    out.push({
+      k: "sweets",
+      html: `🍬 Süßigkeit (${p.sweets}) <b>+${XMAS.sweetHunger} %</b>`,
+      label: `Süßigkeit essen (${p.sweets}), +${XMAS.sweetHunger} % Hunger`,
+    });
+  return out;
+}
+function doEat(kind?: EatKind) {
   if (!canPlay()) return;
   const p = me();
-  const have = foodsOf(p).length + (p.tea > 0 ? 1 : 0) + (p.sweets > 0 ? 1 : 0);
-  if (!kind && have > 1) return toggleEat(!!eatBar.hidden);
-  if (!kind && !foodsOf(p).length) kind = p.tea > 0 ? "tea" : p.sweets > 0 ? "sweets" : undefined;
+  const choices = eatChoices(p);
+  if (!kind && choices.length > 1) return toggleEat(!!eatBar.hidden);
+  if (!kind && !foodsOf(p).length) kind = choices[0]?.k;
   toggleEat(false);
+  // Schluck aus der Trinkflasche (WL-AK-102)
+  if (kind === "sip") {
+    if (mode === "guest") return guestSend({ v: 1, k: "sip" });
+    return toast(drinkSip(p), 1.5);
+  }
   // Süßigkeiten aus der Weihnachtszeit (WL-AK-75)
   if (kind === "sweets") {
     if (mode === "guest") return guestSend({ v: 1, k: "sweet" });
@@ -550,26 +597,18 @@ function toggleEat(on: boolean) {
     const p = me();
     eatBar.dataset.mode = "eat";
     eatBar.innerHTML =
-      foodsOf(p)
+      eatChoices(p)
         .map(
-          (k, i) =>
-            `<button class="wl-btn" type="button" data-food="${k}" aria-label="${FOODS[k].one} essen (${p[k]})">${FOODS[k].icon} ${FOODS[k].one} (${p[k]})<small> ${i + 1}</small></button>`,
+          (c, i) =>
+            `<button class="wl-btn" type="button" data-food="${c.k}" aria-label="${c.label}">${c.html}${i < 9 ? `<small> ${i + 1}</small>` : ""}</button>`,
         )
         .join("") +
-      (p.tea > 0
-        ? `<button class="wl-btn" type="button" data-food="tea" aria-label="Tee trinken (${p.tea})">🍵 Tee (${p.tea})</button>`
-        : "") +
-      (p.sweets > 0
-        ? `<button class="wl-btn" type="button" data-food="sweets" aria-label="Süßigkeit essen (${p.sweets})">🍬 Süßigkeit (${p.sweets})</button>`
-        : "") +
       `<button class="wl-btn" type="button" data-food="x" aria-label="Schließen">✕</button>`;
     eatBar
       .querySelectorAll<HTMLButtonElement>("[data-food]")
       .forEach((b) =>
         b.addEventListener("click", () =>
-          b.dataset.food === "x"
-            ? toggleEat(false)
-            : doEat(b.dataset.food as FoodKind | "tea" | "sweets"),
+          b.dataset.food === "x" ? toggleEat(false) : doEat(b.dataset.food as EatKind),
         ),
       );
   }
@@ -885,6 +924,13 @@ function doRing() {
   toast(toggleRing(state, me()), 2.5);
 }
 
+/** Hängematte abnehmen (WL-AK-103) */
+function doUnhang() {
+  if (!canPlay()) return;
+  if (mode === "guest") return guestSend({ v: 1, k: "unhang" });
+  toast(unhang(me()), 2.5);
+}
+
 /** Taschenlampe an/aus (WL-AK-79) */
 function doFlash() {
   if (!canPlay()) return;
@@ -900,6 +946,8 @@ function openKit(back: () => void = () => resume()) {
       <li>🪓 <b>Axt</b> – zum Holzhacken</li>
       <li>🔦 <b>Taschenlampe</b> – für die Nacht</li>
       <li>☀️ <b>Solarpanel</b> – lädt die Lampe auf</li>
+      <li>🥤 <b>Trinkflasche</b> – fürs Wasser aus Fluss und See</li>
+      <li>🪢 <b>Tarp und Hängematte</b> – zum Schlafen zwischen zwei Bäumen</li>
     </ul>
     <button class="wl-btn primary" type="button" data-a="go">Los geht's</button>`);
   el.querySelector('[data-a="go"]')!.addEventListener("click", () => back());
@@ -921,6 +969,15 @@ function doRocket() {
   if (r.text) toast(r.text, 3);
 }
 
+const BUILD_KINDS: BuildKind[] = [
+  "tent",
+  "fire",
+  "bridge",
+  "rod",
+  "handlantern",
+  "snowman",
+  "lantern",
+];
 function toggleBuild(on = !building) {
   if (!canPlay() && on) return;
   if (on) toggleEat(false);
@@ -970,6 +1027,7 @@ $('[data-b="keeper"]').addEventListener("click", () => openKeeper());
 $('[data-b="ghost"]').addEventListener("click", () => openGhost());
 $('[data-b="computer"]').addEventListener("click", () => openBoard());
 $('[data-b="ebenezer"]').addEventListener("click", () => openEbenezer());
+$('[data-b="unhang"]').addEventListener("click", () => doUnhang());
 $('[data-b="cancel"]').addEventListener("click", () => toggleBuild(false));
 $('[data-b="menu"]').addEventListener("click", () => openMenu());
 
@@ -1007,9 +1065,9 @@ window.addEventListener("keydown", (e) => {
   }
   if (e.code === "KeyK" && screen === "play") openBoard();
   if (e.code === "KeyG") toggleGive(eatBar.hidden === true);
-  if (!eatBar.hidden && eatBar.dataset.mode === "eat" && /^Digit[1-5]$/.test(e.code)) {
-    const k = foodsOf(me())[Number(e.code.slice(5)) - 1];
-    if (k) doEat(k);
+  if (!eatBar.hidden && eatBar.dataset.mode === "eat" && /^Digit[1-9]$/.test(e.code)) {
+    const c = eatChoices(me())[Number(e.code.slice(5)) - 1];
+    if (c) doEat(c.k);
     return;
   }
   if (building && e.code === "Digit1") doBuild("tent");
@@ -1751,6 +1809,12 @@ function onGuestMsg(id: string, d: unknown) {
     case "ebenezer":
       say(talkEbenezer(world, state, p).text);
       break;
+    case "sip":
+      say(drinkSip(p));
+      break;
+    case "unhang":
+      say(unhang(p));
+      break;
     case "basket":
       say(sendBasket(world, state, p, g.kind));
       break;
@@ -2183,6 +2247,20 @@ class WorldScene extends Phaser.Scene {
     for (const q of Object.values(state.players)) {
       if (q.tent)
         place(`tent:${q.id}`, addTent(this.textures, q.color), q.tent.x + 0.5, q.tent.y + 0.5, 0.8);
+    }
+    // Tarp und Hängematte (WL-AK-103): Bäume oben/unten → gespiegelt
+    for (const q of Object.values(state.players)) {
+      const h = q.hammock;
+      if (!h) continue;
+      const busy = q.sleeping && Math.hypot(h.x + 0.5 - q.x, h.y + 0.5 - q.y) <= 1.8;
+      const yAxis = world.trees[h.a]?.x === h.x;
+      place(
+        `hammock:${q.id}`,
+        addHammock(this.textures, q.color, busy),
+        h.x + 0.5,
+        h.y + 0.5,
+        0.85,
+      ).setFlipX(yAxis);
     }
     for (const l of state.lanterns) place(`lantern:${l.id}`, "lantern", l.x + 0.5, l.y + 0.5, 0.95);
     for (const m of state.snowmen) {
@@ -2618,11 +2696,14 @@ let flakes = 0;
 const TRAIL_VIEW = 24;
 let lastDark = 0;
 // --- Statusring um den Joystick (WL-AK-84) ---------------------------------------------
+/** fünf Teile à 72° (WL-AK-102): Hunger, Durst, Müdigkeit, Fitness, Wärme */
+const RING_SPAN = 72;
 const RING_PARTS = [
   { k: "hunger", emoji: "🍗", color: "#7bd35a", from: -90 },
-  { k: "rest", emoji: "😴", color: "#7fb3ff", from: 0 },
-  { k: "fitness", emoji: "💪", color: "#f6c344", from: 90 },
-  { k: "warmth", emoji: "🔥", color: "#ff9f43", from: 180 },
+  { k: "thirst", emoji: "💧", color: "#4fc3f7", from: -90 + RING_SPAN },
+  { k: "rest", emoji: "😴", color: "#7fb3ff", from: -90 + 2 * RING_SPAN },
+  { k: "fitness", emoji: "💪", color: "#f6c344", from: -90 + 3 * RING_SPAN },
+  { k: "warmth", emoji: "🔥", color: "#ff9f43", from: -90 + 4 * RING_SPAN },
 ] as const;
 const RING_R = 68;
 /** Füllung je Viertel 0–1 (Test-Hook), null = nicht gezeigt */
@@ -2630,7 +2711,7 @@ let ringInfo: Record<string, { fill: number; low: boolean } | null> = {};
 let ringKey = "";
 const arc = (from: number, frac: number) => {
   const a0 = ((from + 3) * Math.PI) / 180;
-  const a1 = ((from + 3 + 84 * frac) * Math.PI) / 180;
+  const a1 = ((from + 3 + (RING_SPAN - 6) * frac) * Math.PI) / 180;
   const p = (a: number) =>
     `${(Math.cos(a) * RING_R).toFixed(1)} ${(Math.sin(a) * RING_R).toFixed(1)}`;
   return `M ${p(a0)} A ${RING_R} ${RING_R} 0 0 1 ${p(a1)}`;
@@ -2649,7 +2730,7 @@ function drawRings(p: { needs: Needs }) {
     const fill = Math.round(v) / 100;
     const low = v < 25;
     info[r.k] = { fill, low };
-    const mid = ((r.from + 45) * Math.PI) / 180;
+    const mid = ((r.from + RING_SPAN / 2) * Math.PI) / 180;
     html +=
       `<path class="bg" d="${arc(r.from, 1)}" />` +
       (fill > 0.005
@@ -3068,7 +3149,7 @@ function updateHud() {
   // Wärme nur in Dämmerung/Nacht oder solange sie nicht voll ist (WL-AK-48)
   const ph = phaseOf(state.total);
   $('[data-n="warmth"]').hidden = !(ph === "nacht" || ph === "daemmerung" || p.needs.warmth < 99.5);
-  for (const k of ["hunger", "rest", "fitness", "warmth"] as const) {
+  for (const k of ["hunger", "thirst", "rest", "fitness", "warmth"] as const) {
     const el = $(`[data-n="${k}"]`);
     const v = Math.round(p.needs[k]);
     el.querySelector<HTMLElement>("b")!.style.width = `${v}%`;
@@ -3076,6 +3157,8 @@ function updateHud() {
     el.title = `${v} %`;
   }
   hud("wood").textContent = `🪵 ${p.wood}`;
+  hud("flask").textContent = `🥤 ${p.flask}/${FLASK.sips}`;
+  $<HTMLButtonElement>('[data-b="unhang"]').hidden = !nearOwnHammock(p);
   hud("berries").textContent = `🫐 ${p.berries}`;
   hud("rod").hidden = !p.rod;
   layoutWheel();
@@ -3090,6 +3173,10 @@ function updateHud() {
   hud("sweets").hidden = p.sweets <= 0;
   hud("sweets").textContent = `🍬 ${p.sweets}`;
   $<HTMLButtonElement>('[data-b="snowman"]').hidden = !state.xmas;
+  // Zu teure Sachen sind blasser (WL-AK-100); Antippen sagt, was fehlt
+  if (building)
+    for (const k of BUILD_KINDS)
+      $('[data-b="' + k + '"]').classList.toggle("wl-poor", !!buildMissing(p, k));
   hud("tea").hidden = p.tea <= 0;
   hud("tea").textContent = `🍵 ${p.tea}`;
   hud("fireflies").hidden = p.fireflies <= 0;
@@ -3286,6 +3373,8 @@ if (debugEnabled) {
           fish: p.fish,
           rod: p.rod,
           tent: p.tent,
+          flask: p.flask,
+          hammock: p.hammock,
           sleeping: p.sleeping,
           radio: p.radio,
           landing: p.landing,
@@ -3366,6 +3455,57 @@ if (debugEnabled) {
     }),
     give: (items: Partial<Record<string, number>>) => {
       Object.assign(me(), items);
+    },
+    waterSpot: (kind) => {
+      // freies Ufer-Feld, Blick auf See/Fluss bzw. Meer (WL-AK-102): [x, y, fx, fy]
+      const p = me();
+      const want = (t: number) => (kind === "sea" ? t === T.SEA : isFreshWater(t));
+      let best: [number, number, number, number] | null = null;
+      let bd = Infinity;
+      for (let y = 1; y < world.size - 1; y++)
+        for (let x = 1; x < world.size - 1; x++) {
+          const d = Math.hypot(x - p.x, y - p.y);
+          if (d >= bd || !free(world, state, x, y)) continue;
+          for (const [dx, dy] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ] as const) {
+            if (!want(world.terrain[idx(world, x + dx, y + dy)]!)) continue;
+            const [ox, oy, ofx, ofy] = [p.x, p.y, p.fx, p.fy];
+            Object.assign(p, { x: x + 0.5, y: y + 0.5, fx: dx, fy: dy });
+            const ok = actionFor(world, state, p)?.kind === "fill" || p.flask >= FLASK.sips;
+            Object.assign(p, { x: ox, y: oy, fx: ofx, fy: ofy });
+            if (!ok) continue;
+            bd = d;
+            best = [x, y, dx, dy];
+            break;
+          }
+        }
+      return best;
+    },
+    hammockSpot: () => {
+      // Feld zwischen zwei Bäumen, auf dem „Hängematte aufhängen“ die Aktion ist (WL-AK-103)
+      const p = me();
+      let best: [number, number, number, number] | null = null;
+      let bd = Infinity;
+      for (let y = 1; y < world.size - 1; y++)
+        for (let x = 1; x < world.size - 1; x++) {
+          const d = Math.hypot(x - p.x, y - p.y);
+          if (d >= bd) continue;
+          const spot = hangSpot(world, state, { x: x + 0.5, y: y + 0.5 });
+          if (!spot) continue;
+          const [fx, fy] = spot.axis === "x" ? [0, 1] : [1, 0];
+          const [ox, oy, ofx, ofy] = [p.x, p.y, p.fx, p.fy];
+          Object.assign(p, { x: x + 0.5, y: y + 0.5, fx, fy });
+          const ok = actionFor(world, state, p)?.kind === "hang";
+          Object.assign(p, { x: ox, y: oy, fx: ofx, fy: ofy });
+          if (!ok) continue;
+          bd = d;
+          best = [x, y, fx, fy];
+        }
+      return best;
     },
     fishSpot: () => {
       // freies Feld in Angel-Reichweite einer Fischstelle, Blick aufs Wasser: [x, y, fx, fy]

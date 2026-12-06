@@ -141,6 +141,10 @@
 .wl-buildbar[hidden] {
   display: none;
 }
+/* zu teuer: blasser, aber antippbar (WL-AK-100) */
+.wl-buildbar .wl-btn.wl-poor {
+  opacity: 0.45;
+}
 .wl-bottom {
   position: absolute;
   left: 0;

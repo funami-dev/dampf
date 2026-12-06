@@ -166,7 +166,7 @@ describe("WL-AK-42: Essen, Speichern, Mehrspieler", () => {
     for (const k of ["mushrooms", "berries", "apples", "cans"] as const) {
       p.needs.hunger = 40;
       p[k] = 1;
-      expect(eat(p, k)).toBe("Lecker!");
+      expect(eat(p, k)).toMatch(/Lecker! \+\d+ % Hunger/);
       expect(p.needs.hunger).toBe(40 + FOODS[k].hunger);
       expect(p[k]).toBe(0);
     }

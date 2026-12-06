@@ -42,6 +42,10 @@ export interface DebugHooks {
   riverSpot(): [number, number, number, number] | null;
   lakeSpot(): [number, number, number, number] | null;
   fishSpot(): [number, number, number, number] | null;
+  /** Ufer-Feld mit Blick auf See/Fluss bzw. Meer: [x, y, fx, fy] (WL-AK-102) */
+  waterSpot(kind: "fresh" | "sea"): [number, number, number, number] | null;
+  /** Feld zwischen zwei Bäumen, Blick in die Lücke: [x, y, fx, fy] (WL-AK-103) */
+  hammockSpot(): [number, number, number, number] | null;
   /** Inventar setzen (Holz, Beeren, Fische) */
   give(items: Partial<Record<string, number>>): void;
   /** nächstes sichtbares, noch nicht entdecktes Tier: [x, y, Art] */
@@ -49,7 +53,13 @@ export interface DebugHooks {
   /** Weltzeit setzen (Sekunden, 600 = ein Tag) */
   setTime(total: number): void;
   /** Leisten setzen */
-  setNeeds(n: { hunger?: number; rest?: number; fitness?: number }): void;
+  setNeeds(n: {
+    hunger?: number;
+    thirst?: number;
+    rest?: number;
+    fitness?: number;
+    warmth?: number;
+  }): void;
   /** nächster stehender Baum mit freiem Feld daneben: [Baum x, y, Stehfeld x, y] */
   nearestTree(): [number, number, number, number] | null;
   /** nächster Strauch mit Beeren und freiem Feld daneben: [Stehfeld x, y] */

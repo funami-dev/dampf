@@ -608,11 +608,36 @@ export const SPECIES: readonly Species[] = [
       "..k.k....k.k..",
     ],
   },
+  {
+    // Braunbären (Feedback fb_wbxe4gk3, WL-AK-104): genau zwei je Insel, eigener Zufall
+    id: "braunbaer",
+    name: "Braunbär",
+    habitat: "wald",
+    time: "tag",
+    rarity: "selten",
+    fact: "Ein großer, friedlicher Brummbär – er sucht Beeren und Honig.",
+    palette: { b: "#7a4b26", d: "#5a3418", l: "#a5703f", k: K },
+    pixels: [
+      "..............bb.b..",
+      ".............bbbbbb.",
+      "....bbbbbbbbbbbbkbbl",
+      "..bbbbbbbbbbbbbbbbll",
+      ".bbbbbbbbbbbbbbbbbbk",
+      ".bbbbbbbbbbbbbbbb...",
+      ".bbbbbbbbbbbbbbbb...",
+      "..dbbbdbbbbbdbbbd...",
+      "..ddd.dd....ddd.dd..",
+      "..ddd.dd....ddd.dd..",
+    ],
+  },
 ];
 
 export type SpeciesId = string;
 export const UNICORN = "einhorn";
 export const SHEEP = "schaf";
+export const BEAR = "braunbaer";
+/** genau so viele Braunbären je Insel (WL-AK-104) */
+export const BEARS = 2;
 export const speciesById = (id: string) => SPECIES.find((s) => s.id === id);
 
 export const HABITAT_TEXT: Record<Habitat, string> = {

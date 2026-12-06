@@ -117,7 +117,7 @@ describe("WL-AK-06: Beeren", () => {
     expect(p.berries).toBe(4);
     expect(actionFor(w, s, p)?.kind).not.toBe("pick");
     p.needs.hunger = 40;
-    expect(eat(p)).toBe("Lecker!");
+    expect(eat(p)).toMatch(/Lecker! \+\d+ % Hunger/);
     expect(p.needs.hunger).toBe(52);
     expect(p.berries).toBe(3);
     for (let i = 0; i < DAY / 2 + 1; i++) stepWorld(w, s, 1);
@@ -160,7 +160,7 @@ describe("WL-AK-07: Bauen", () => {
     const { w, s, p } = setup();
     p.wood = 7;
     onFlatSpot(w, s, p);
-    expect(build(w, s, p, "tent")).toMatch(/8 Holz/);
+    expect(build(w, s, p, "tent")).toMatch(/noch 1 Holz/);
     p.wood = 20;
     const spot = onFlatSpot(w, s, p);
     expect(build(w, s, p, "tent")).toBe("Dein Zelt steht!");
@@ -504,7 +504,7 @@ describe("WL-AK-28: Brücke bauen", () => {
     p.fx = 1;
     p.fy = 0;
     p.wood = 2;
-    expect(build(w, s, p, "bridge")).toMatch(/3 Holz/);
+    expect(build(w, s, p, "bridge")).toMatch(/noch 1 Holz/);
     p.wood = 9;
     expect(free(w, s, bx + 1, by)).toBe(false);
     expect(build(w, s, p, "bridge")).toBe("Ein Stück Brücke steht!");

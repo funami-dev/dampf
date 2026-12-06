@@ -495,6 +495,62 @@ export function addTent(tex: Phaser.Textures.TextureManager, color: string) {
   return key;
 }
 
+/**
+ * Tarp und Hängematte zwischen zwei Bäumen (WL-AK-103). Gezeichnet für Bäume links oben und
+ * rechts unten (x-Achse); für die y-Achse wird das Bild gespiegelt. Bodenmitte bei (20, 34).
+ */
+export function addHammock(tex: Phaser.Textures.TextureManager, color: string, busy: boolean) {
+  const key = `hammock${color}${busy ? "z" : ""}`;
+  if (tex.exists(key)) return key;
+  const [c, g] = canvas(40, 40);
+  // Seile und Tuch der Hängematte (hängt durch)
+  g.strokeStyle = "#5b3a1e";
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(3, 13);
+  g.quadraticCurveTo(20, 34, 37, 29);
+  g.stroke();
+  g.fillStyle = color;
+  g.beginPath();
+  g.moveTo(9, 19);
+  g.quadraticCurveTo(20, 34, 31, 28);
+  g.quadraticCurveTo(20, 29, 9, 19);
+  g.fill();
+  g.fillStyle = shade(color, 0.7);
+  g.fillRect(19, 27, 3, 2);
+  if (busy) {
+    // jemand schläft darin
+    g.fillStyle = "#f1c27d";
+    g.fillRect(11, 19, 4, 4);
+    g.fillStyle = shade(color, 0.55);
+    g.fillRect(15, 22, 12, 4);
+  }
+  // Tarp: grüne Plane als Dach über der Hängematte
+  const ridge: [number, number][] = [
+    [3, 3],
+    [37, 19],
+  ];
+  const side = (dx: number, dy: number, fill: string) => {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(ridge[0]![0], ridge[0]![1]);
+    g.lineTo(ridge[1]![0], ridge[1]![1]);
+    g.lineTo(ridge[1]![0] + dx, ridge[1]![1] + dy);
+    g.lineTo(ridge[0]![0] + dx, ridge[0]![1] + dy);
+    g.closePath();
+    g.fill();
+  };
+  side(-4, 7, "#3f6b35");
+  side(4, 6, "#5c8f4a");
+  g.strokeStyle = "#2c4a25";
+  g.beginPath();
+  g.moveTo(3, 3);
+  g.lineTo(37, 19);
+  g.stroke();
+  tex.addCanvas(key, c);
+  return key;
+}
+
 function addFire(tex: Phaser.Textures.TextureManager) {
   for (let f = 0; f < 3; f++) {
     const [c, g] = canvas(16, 18);

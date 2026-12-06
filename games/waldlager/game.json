@@ -11,8 +11,20 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.31.1",
+  "version": "1.32.0",
   "changelog": [
+    {
+      "version": "1.32.0",
+      "date": "2026-12-06",
+      "time": "12:15",
+      "items": [
+        "Neu: Durst 💧 – fülle deine Trinkflasche 🥤 an einem Fluss oder See (Meerwasser ist zu salzig!)",
+        "Neu: Tarp und Hängematte 🪢 – häng sie zwischen zwei Bäume und schlaf darin",
+        "Zwei friedliche Braunbären 🐻 streifen jetzt durch den Wald – findest du sie?",
+        "Beim Essen siehst du, wie satt jede Sorte macht, z. B. 🍎 +20 %",
+        "Was du dir noch nicht leisten kannst, ist beim Bauen blasser – und du siehst, was noch fehlt"
+      ]
+    },
     {
       "version": "1.31.1",
       "date": "2026-12-06",

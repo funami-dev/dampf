@@ -1,6 +1,8 @@
 import {
   COLORS,
+  FLASK,
   SNOWBALL,
+  hangSpot,
   TEA,
   WISHES,
   addPlayer,
@@ -222,7 +224,13 @@ export function load(store: Store): { world: World; state: State; me: string } |
     Object.assign(p, {
       x: me.x,
       y: me.y,
-      needs: { ...me.needs, warmth: num(me.needs.warmth) ? me.needs.warmth : 100 },
+      needs: {
+        ...me.needs,
+        warmth: num(me.needs.warmth) ? me.needs.warmth : 100,
+        // Durst (WL-AK-102): ältere Spielstände starten mit vollem Durst
+        thirst: num(me.needs.thirst) ? Math.max(0, Math.min(100, me.needs.thirst)) : 100,
+      },
+      flask: num(me.flask) ? Math.max(0, Math.min(FLASK.sips, Math.floor(me.flask))) : FLASK.sips,
       wood: me.wood,
       berries: me.berries,
       tent: me.tent && !onLake(world, me.tent.x, me.tent.y) ? me.tent : null,
@@ -284,6 +292,13 @@ export function load(store: Store): { world: World; state: State; me: string } |
       const spot = nearestFree(world, state, Math.floor(p.x), Math.floor(p.y));
       p.x = spot.x + 0.5;
       p.y = spot.y + 0.5;
+    }
+    // Hängematte (WL-AK-103): nur, wenn sie dort noch zwischen zwei Bäumen hängen kann
+    const h = me.hammock;
+    if (h && num(h.x) && num(h.y)) {
+      const spot = hangSpot(world, state, { x: h.x + 0.5, y: h.y + 0.5 });
+      const onIt = spot && Math.floor(p.x) === spot.x && Math.floor(p.y) === spot.y;
+      if (spot && !onIt) p.hammock = { x: spot.x, y: spot.y, a: spot.a, b: spot.b };
     }
     if (onLake(world, p.home.x, p.home.y)) p.home = { x: Math.floor(p.x), y: Math.floor(p.y) };
     return { world, state, me: me.id };

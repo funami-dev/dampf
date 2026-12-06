@@ -76,15 +76,15 @@ describe("WL-AK-70: Aufträge vom Hügel-Wichtel", () => {
     expect(p.wishesDone).toBe(5);
   });
 
-  it("Tee: Wärme +40, Müdigkeit +15, Hunger +5, höchstens voll", () => {
+  it("Tee: Wärme +40, Müdigkeit +15, Hunger +5, Durst +30 (WL-AK-102), höchstens voll", () => {
     const { p } = setup();
     p.tea = 2;
-    p.needs = { hunger: 50, rest: 50, fitness: 50, warmth: 20 };
+    p.needs = { hunger: 50, thirst: 50, rest: 50, fitness: 50, warmth: 20 };
     drinkTea(p);
-    expect(p.needs).toEqual({ hunger: 55, rest: 65, fitness: 50, warmth: 60 });
-    p.needs = { hunger: 99, rest: 99, fitness: 50, warmth: 99 };
+    expect(p.needs).toEqual({ hunger: 55, thirst: 80, rest: 65, fitness: 50, warmth: 60 });
+    p.needs = { hunger: 99, thirst: 99, rest: 99, fitness: 50, warmth: 99 };
     drinkTea(p);
-    expect(p.needs).toEqual({ hunger: 100, rest: 100, fitness: 50, warmth: 100 });
+    expect(p.needs).toEqual({ hunger: 100, thirst: 100, rest: 100, fitness: 50, warmth: 100 });
     expect(p.tea).toBe(0);
     expect(drinkTea(p)).toMatch(/keinen Tee/);
   });

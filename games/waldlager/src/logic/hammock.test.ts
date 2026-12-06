@@ -1,0 +1,151 @@
+import { describe, expect, it } from "vitest";
+import { load, save, type Store } from "./save.ts";
+import { applySnap, parseGuest, toSnap } from "./protocol.ts";
+import {
+  HAMMOCK_FELL,
+  act,
+  actionFor,
+  addPlayer,
+  createState,
+  free,
+  hangSpot,
+  nearOwnHammock,
+  stepWorld,
+  unhang,
+  type Player,
+  type State,
+} from "./sim.ts";
+import { generateWorld, type World } from "./world.ts";
+
+const memory = (): Store => {
+  const data = new Map<string, string>();
+  return { get: (k) => data.get(k) ?? null, set: (k, v) => void data.set(k, v) };
+};
+
+/** Felder zwischen zwei Bäumen, sortiert nach Nähe zum Start */
+function spots(w: World, s: State) {
+  const out: { x: number; y: number; axis: "x" | "y" }[] = [];
+  for (let y = 1; y < w.size - 1; y++)
+    for (let x = 1; x < w.size - 1; x++) {
+      const h = hangSpot(w, s, { x: x + 0.5, y: y + 0.5 });
+      if (h) out.push({ x, y, axis: h.axis });
+    }
+  return out;
+}
+
+/** an den Platz stellen, Blick in die Lücke */
+function stand(p: Player, sp: { x: number; y: number; axis: "x" | "y" }) {
+  Object.assign(p, {
+    x: sp.x + 0.5,
+    y: sp.y + 0.5,
+    fx: sp.axis === "x" ? 0 : 1,
+    fy: sp.axis === "x" ? 1 : 0,
+  });
+}
+
+function setup() {
+  const w = generateWorld(42);
+  const s = createState(w);
+  const p = addPlayer(w, s, "me", "Lea", "#3498db");
+  p.landing = 0;
+  const all = spots(w, s);
+  return { w, s, p, all };
+}
+
+describe("WL-AK-103: Tarp und Hängematte", () => {
+  it("nur zwischen zwei stehenden, gegenüberliegenden Bäumen", () => {
+    const { w, s, all } = setup();
+    expect(all.length).toBeGreaterThan(5);
+    for (const sp of all.slice(0, 20)) {
+      const h = hangSpot(w, s, { x: sp.x + 0.5, y: sp.y + 0.5 })!;
+      const [ta, tb] = [w.trees[h.a]!, w.trees[h.b]!];
+      // beide Bäume direkt daneben, auf gegenüberliegenden Seiten
+      expect(Math.abs(ta.x - sp.x) + Math.abs(ta.y - sp.y)).toBe(1);
+      expect([ta.x + tb.x, ta.y + tb.y]).toEqual([2 * sp.x, 2 * sp.y]);
+    }
+    // ein gefällter Baum → kein Platz mehr
+    const sp = all[0]!;
+    const h = hangSpot(w, s, { x: sp.x + 0.5, y: sp.y + 0.5 })!;
+    s.stumps[h.a] = s.total + 999;
+    expect(hangSpot(w, s, { x: sp.x + 0.5, y: sp.y + 0.5 })).toBeNull();
+  });
+
+  it("aufhängen: nicht begehbar, eine je Figur, Schlafen erholt wie im Zelt", () => {
+    const { w, s, p, all } = setup();
+    const [a, b] = [all[0]!, all.find((x) => Math.hypot(x.x - all[0]!.x, x.y - all[0]!.y) > 3)!];
+    stand(p, a);
+    expect(actionFor(w, s, p)?.label).toBe("🪢 Hängematte aufhängen");
+    expect(act(w, s, p)).toMatch(/Hängematte hängt/);
+    expect(p.hammock).toMatchObject({ x: a.x, y: a.y });
+    expect(free(w, s, a.x, a.y)).toBe(false);
+    // die Figur steht daneben
+    expect([Math.floor(p.x), Math.floor(p.y)]).not.toEqual([a.x, a.y]);
+    expect(nearOwnHammock(p)).toBe(true);
+    expect(actionFor(w, s, p)?.kind).toBe("hammock");
+    expect(actionFor(w, s, p)?.label).toBe("In der Hängematte schlafen");
+    p.needs.rest = 20;
+    p.needs.warmth = 20;
+    act(w, s, p);
+    expect(p.sleeping).toBe(true);
+    stepWorld(w, s, 5);
+    expect(p.needs.rest).toBeGreaterThan(30);
+    expect(p.needs.warmth).toBeGreaterThan(20);
+    p.sleeping = false;
+    // zweiter Platz: die alte Hängematte wird abgenommen
+    stand(p, b);
+    act(w, s, p);
+    expect(p.hammock).toMatchObject({ x: b.x, y: b.y });
+    expect(free(w, s, a.x, a.y)).toBe(true);
+  });
+
+  it("Aufwachen nach Müdigkeit: Zelt → Hängematte → Start", () => {
+    const { w, s, p, all } = setup();
+    const a = all[0]!;
+    stand(p, a);
+    act(w, s, p);
+    p.x = p.home.x + 30.5;
+    p.y = p.home.y + 0.5;
+    p.needs.rest = 0;
+    stepWorld(w, s, 0.1);
+    expect(Math.hypot(p.x - (a.x + 0.5), p.y - (a.y + 0.5))).toBeLessThan(3);
+    // mit Zelt gewinnt das Zelt
+    p.tent = { x: p.home.x + 2, y: p.home.y };
+    p.x += 20;
+    p.needs.rest = 0;
+    stepWorld(w, s, 0.1);
+    expect(Math.hypot(p.x - (p.tent.x + 0.5), p.y - (p.tent.y + 0.5))).toBeLessThan(3);
+  });
+
+  it("Baum gefällt → Hängematte fällt herunter, Meldung; Abnehmen", () => {
+    const { w, s, p, all } = setup();
+    stand(p, all[0]!);
+    act(w, s, p);
+    s.stumps[p.hammock!.b] = s.total + 999;
+    const ev = stepWorld(w, s, 0.1);
+    expect(p.hammock).toBeNull();
+    expect(ev.some((e) => e.player === "me" && e.text === HAMMOCK_FELL)).toBe(true);
+    stand(p, all[1]!);
+    act(w, s, p);
+    expect(p.hammock).not.toBeNull();
+    expect(unhang(p)).toMatch(/wieder in der Tasche/);
+    expect(p.hammock).toBeNull();
+  });
+
+  it("Speichern/Laden und Schnappschuss", () => {
+    const { w, s, p, all } = setup();
+    stand(p, all[0]!);
+    act(w, s, p);
+    const h = { ...p.hammock! };
+    const store = memory();
+    save(store, 42, s, "me");
+    const r = load(store)!;
+    expect(r.state.players.me!.hammock).toEqual(h);
+    expect(free(r.world, r.state, h.x, h.y)).toBe(false);
+    const g = addPlayer(w, s, "gast", "Ben", "#e74c3c");
+    const snap = JSON.parse(JSON.stringify(toSnap(w, s, [g])));
+    const gs = createState(w);
+    applySnap(gs, snap, "gast", true, w);
+    expect(gs.players.me!.hammock).toEqual(h);
+    expect(parseGuest({ v: 1, k: "unhang" })).toEqual({ v: 1, k: "unhang" });
+  });
+});

@@ -3,6 +3,7 @@ import { FIREWORK, STYLES, type Firework } from "./fireworks.ts";
 import { BASKET_KINDS, GHOST_ITEMS, type BasketKind } from "./visitors.ts";
 import {
   ANIMALS,
+  FLASK,
   FOOD_KINDS,
   ITEM_KINDS,
   WISHES,
@@ -17,6 +18,7 @@ import {
   type Chest,
   type ItemKind,
   type Fire,
+  type Hammock,
   type FoodKind,
   type Player,
   type State,
@@ -57,7 +59,9 @@ export type GuestMsg =
   | { v: 1; k: "keeper" }
   | { v: 1; k: "basket"; kind: BasketKind }
   | { v: 1; k: "ghost" }
-  | { v: 1; k: "ebenezer" };
+  | { v: 1; k: "ebenezer" }
+  | { v: 1; k: "sip" }
+  | { v: 1; k: "unhang" };
 
 export interface PlayerSnap {
   id: string;
@@ -70,8 +74,11 @@ export interface PlayerSnap {
   moving: boolean;
   sleeping: boolean;
   tent: { x: number; y: number } | null;
-  /** warmth fehlt bei älteren Gastgebern → 100 */
-  needs: { hunger: number; rest: number; fitness: number; warmth?: number };
+  /** warmth/thirst fehlen bei älteren Gastgebern → 100 */
+  needs: { hunger: number; rest: number; fitness: number; warmth?: number; thirst?: number };
+  /** Trinkflasche und Hängematte (WL-AK-102/103; fehlen bei älteren Gastgebern) */
+  flask?: number;
+  hammock?: Hammock | null;
   wood: number;
   berries: number;
   /** Vorräte (fehlen bei älteren Gastgebern → 0) */
@@ -246,6 +253,10 @@ export function parseGuest(d: unknown): GuestMsg | null {
       return { v: 1, k: "ghost" };
     case "ebenezer":
       return { v: 1, k: "ebenezer" };
+    case "sip":
+      return { v: 1, k: "sip" };
+    case "unhang":
+      return { v: 1, k: "unhang" };
     case "give":
       return (FOOD_KINDS as unknown[]).includes(d.food)
         ? { v: 1, k: "give", food: d.food as FoodKind }
@@ -254,6 +265,9 @@ export function parseGuest(d: unknown): GuestMsg | null {
       return null;
   }
 }
+
+const isHammock = (h: unknown): h is Hammock =>
+  obj(h) && num(h.x) && num(h.y) && num(h.a) && num(h.b);
 
 function playerSnap(p: unknown): p is PlayerSnap {
   if (!obj(p) || !obj(p.needs)) return false;
@@ -273,6 +287,9 @@ function playerSnap(p: unknown): p is PlayerSnap {
     num(p.needs.rest) &&
     num(p.needs.fitness) &&
     (p.needs.warmth === undefined || num(p.needs.warmth)) &&
+    (p.needs.thirst === undefined || num(p.needs.thirst)) &&
+    (p.flask === undefined || num(p.flask)) &&
+    (p.hammock === undefined || p.hammock === null || isHammock(p.hammock)) &&
     num(p.wood) &&
     num(p.berries) &&
     (["apples", "mushrooms", "cans", "fish", "coconuts"] as const).every(
@@ -491,6 +508,8 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       sleeping: p.sleeping,
       tent: p.tent,
       needs: p.needs,
+      flask: p.flask,
+      hammock: p.hammock,
       wood: p.wood,
       berries: p.berries,
       apples: p.apples,
@@ -579,13 +598,15 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       s.players[q.id] ??
       (s.players[q.id] = {
         ...q,
-        needs: { ...q.needs, warmth: q.needs.warmth ?? 100 },
+        needs: { ...q.needs, warmth: q.needs.warmth ?? 100, thirst: q.needs.thirst ?? 100 },
         apples: 0,
         coconuts: 0,
         mushrooms: 0,
         cans: 0,
         fish: 0,
         rod: false,
+        flask: FLASK.sips,
+        hammock: null,
         hutSeen: true,
         burrowSeen: true,
         rockets: 0,
@@ -626,7 +647,9 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       name: q.name,
       color: q.color,
       tent: q.tent,
-      needs: { ...q.needs, warmth: q.needs.warmth ?? 100 },
+      flask: q.flask ?? FLASK.sips,
+      hammock: q.hammock ?? null,
+      needs: { ...q.needs, warmth: q.needs.warmth ?? 100, thirst: q.needs.thirst ?? 100 },
       wood: q.wood,
       berries: q.berries,
       apples: q.apples ?? 0,
