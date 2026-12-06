@@ -15,10 +15,12 @@ import {
 } from "./logic/calm.ts";
 import {
   DAY,
+  CUPBOARD_FULL,
   FOODS,
   GIFTS,
   HAT_COLORS,
   MAX_FOOD,
+  mealDue,
   PETS,
   ROOMS,
   activityInfo,
@@ -175,6 +177,10 @@ layer.innerHTML = `
     </div>
   </div>
   <button class="wh-btn wh-fab" type="button" data-b="menu" aria-label="Menü" aria-expanded="false" hidden><img class="wh-fab-img" alt="" data-h="fabimg"><span class="wh-dot" data-h="dot" hidden></span></button>
+  <div class="wh-zoombar" hidden>
+    <button class="wh-btn wh-icon" type="button" data-b="zoomlight" aria-label="Licht" title="Licht">💡</button>
+    <button class="wh-btn wh-icon" type="button" data-b="zoomclose" aria-label="Zurück zum Haus" title="Zurück zum Haus">✕</button>
+  </div>
   <div class="wh-bar" id="wh-actions" hidden>
     <button class="wh-btn wh-icon" type="button" data-b="shop" aria-label="Einkaufen" title="Einkaufen">🧺</button>
     <button class="wh-btn wh-icon" type="button" data-b="gift" aria-label="Geschenk" title="Geschenk">🎁</button>
@@ -296,7 +302,7 @@ function openShop() {
   if (!world) return;
   const w = world;
   const el = drawer(
-    `<h2>🧺 Einkaufen</h2><p>Im Schrank: ${foodCount(w)} / ${MAX_FOOD}</p>
+    `<h2>🧺 Einkaufen</h2><p data-h="cupboard"></p>
     <div class="wh-choices">${(Object.keys(FOODS) as Food[])
       .map(
         (f) =>
@@ -305,13 +311,22 @@ function openShop() {
       .join("")}</div>`,
     "Einkaufen",
   );
+  // voll ist voll (WH-AK-34): Sachen ausgegraut und ein Satz
+  const refresh = () => {
+    const full = foodCount(w) >= MAX_FOOD;
+    el.querySelector("[data-h=cupboard]")!.textContent = full
+      ? `Schrank: ${foodCount(w)} von ${MAX_FOOD} – ${CUPBOARD_FULL}`
+      : `Schrank: ${foodCount(w)} von ${MAX_FOOD}`;
+    el.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) => (b.disabled = full));
+  };
   el.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) =>
     b.addEventListener("click", () => {
       say(shop(w, b.dataset.f as Food), 3);
-      el.querySelector("p")!.textContent = `Im Schrank: ${foodCount(w)} / ${MAX_FOOD}`;
+      refresh();
       sound.page();
     }),
   );
+  refresh();
 }
 
 function openGift() {
@@ -521,7 +536,8 @@ window.addEventListener("keydown", (e) => {
     if (boardView) return closeBoard();
     if (paused) return setPaused(false);
     if (menuOpen()) return setMenu(false);
-    if (overlay && world) closeDrawer();
+    if (overlay && world) return closeDrawer();
+    if (zoom.room) closeZoom();
     return;
   }
   if (!world || overlay || paused) return;
@@ -607,7 +623,13 @@ function tick(dt: number) {
   const before = w.activity;
   const text = step(w, dt);
   if (walker.moving && w.activity === before) before.left += dt;
-  if (text && clock > bubbleUntil) say(text, 4);
+  // Mahlzeiten und der leere Schrank sind wichtig: die sagt er immer (WH-AK-34)
+  const important =
+    w.activity !== before && (w.activity.kind === "leer" || w.activity.meal !== undefined);
+  if (text && (clock > bubbleUntil || important)) say(text, important ? 5 : 4);
+  // leerer Schrank zur Mahlzeit: 🧺 leuchtet sanft, bis eingekauft wird (WH-AK-34)
+  for (const b of ["shop", "menu"])
+    $(`[data-b="${b}"]`).classList.toggle("wh-glow", w.wantsShopping);
   // angekommen: nachts Licht an, zum Schlafen aus (WH-AK-24)
   if (arrivedFor === w.activity && lightFor !== w.activity) {
     lightFor = w.activity;
@@ -748,8 +770,9 @@ const roomCenter = (r: Room) => ({
   y: floorY(L.rooms[r].floor) + L.floorH - 8,
 });
 const stairX = () => stairMid(L);
-/** Raumflächen im Bild zum Antippen (Licht an/aus, WH-AK-25) */
+/** Raumflächen im Bild zum Antippen (Raum-Ansicht, WH-AK-33) */
 let roomHits: { r: Room; x: number; y: number; w: number; h: number }[] = [];
+let atticHit: { r: Room; x: number; y: number; w: number; h: number } | null = null;
 /** für welche Tätigkeit er schon angekommen ist bzw. schon Licht gemacht hat */
 let arrivedFor: unknown = null;
 let lightFor: unknown = null;
@@ -779,6 +802,92 @@ let spritesShown = 0;
 let bathingShown = false;
 const walker = { x: 0, y: 0, init: false, facing: 1, moving: false, climbing: false };
 
+/** Vorrat als kleines Bild im Schrank (WH-AK-34) */
+function pantryItem(
+  F: (x: number, y: number, w: number, h: number, c: number, a?: number) => void,
+  f: Food,
+  x: number,
+  y: number,
+) {
+  switch (f) {
+    case "brot":
+      F(x, y + 2, 4, 4, 0xc68642);
+      F(x + 1, y + 1, 2, 1, 0xd9a066);
+      break;
+    case "gemuese":
+      F(x + 1, y + 2, 2, 4, 0xe67e22);
+      F(x + 1, y, 2, 2, 0x3f8a3a);
+      break;
+    case "obst":
+      F(x, y + 2, 4, 4, 0xc0392b);
+      F(x + 2, y + 1, 1, 1, 0x5b3a1e);
+      F(x + 1, y + 3, 1, 1, 0xf5b7b1);
+      break;
+    case "kuchen":
+      F(x, y + 3, 4, 3, 0xf5cba7);
+      F(x, y + 2, 4, 1, 0xf78fb3);
+      F(x + 1, y + 1, 1, 1, 0xc0392b);
+      break;
+    case "suppe":
+      F(x, y + 1, 4, 5, 0xf1c40f);
+      F(x, y + 1, 4, 1, 0xc0392b);
+      F(x, y + 3, 1, 2, 0xfbe08a);
+      break;
+  }
+}
+
+/** Raum-Ansicht (Feedback fb_or7jv764, WH-AK-33): weich auf einen Raum zoomen, alles läuft live */
+const zoom = { room: null as Room | null, p: 0, dir: 0 as -1 | 0 | 1, greeted: -999 };
+const ZOOM_SECONDS = 0.8;
+function openZoom(r: Room) {
+  zoom.room = r;
+  zoom.dir = 1;
+  if (reduced) zoom.p = 1;
+  $(".wh-zoombar").hidden = false;
+  $('[data-b="zoomlight"]').hidden = !hasLight(r);
+  sound.click();
+  // ist er gerade dort, grüßt er (höchstens einmal je Minute)
+  if (
+    world &&
+    world.activity.room === r &&
+    clock - zoom.greeted > 60 &&
+    arrivedFor === world.activity
+  ) {
+    zoom.greeted = clock;
+    say("Oh, hallo! Schaust du mir zu?", 3);
+  }
+}
+function closeZoom() {
+  if (!zoom.room) return;
+  zoom.dir = -1;
+  if (reduced) zoom.p = 0;
+  $(".wh-zoombar").hidden = true;
+}
+$('[data-b="zoomclose"]').addEventListener("click", (e) => {
+  e.stopPropagation();
+  closeZoom();
+});
+$('[data-b="zoomlight"]').addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (!world || !zoom.room) return;
+  toggleLight(world, zoom.room);
+  sound.click();
+  save(store, world);
+});
+let mainCam: Phaser.Cameras.Scene2D.Camera | null = null;
+/** Hausbild → Bildschirmpunkt (berücksichtigt die Raum-Ansicht) */
+function toScreen(x: number, y: number) {
+  const c = document.querySelector("canvas")!.getBoundingClientRect();
+  const cam = mainCam;
+  if (!cam) return { x: c.left + x, y: c.top + y };
+  return {
+    x: c.left + (x - cam.worldView.x) * cam.zoom,
+    y: c.top + (y - cam.worldView.y) * cam.zoom,
+  };
+}
+/** Lichtschalter zum Antippen (größer als gezeichnet, damit man ihn trifft) */
+let switchHits: { r: Room; x: number; y: number; w: number; h: number }[] = [];
+
 class HouseScene extends Phaser.Scene {
   g!: Phaser.GameObjects.Graphics;
   fg!: Phaser.GameObjects.Graphics;
@@ -791,6 +900,7 @@ class HouseScene extends Phaser.Scene {
     super("house");
   }
   create() {
+    mainCam = this.cameras.main;
     this.g = this.add.graphics().setDepth(0);
     this.fg = this.add.graphics().setDepth(2.5);
     this.fx = this.add.graphics().setDepth(3.5);
@@ -799,8 +909,13 @@ class HouseScene extends Phaser.Scene {
     let tipTimer = 0;
     this.game.canvas.addEventListener("pointerdown", (e) => {
       const r = this.game.canvas.getBoundingClientRect();
-      const x = e.clientX - r.left;
-      const y = e.clientY - r.top;
+      // bei der Raum-Ansicht ist die Kamera gezoomt: Bildschirm → Hausbild
+      const wp = this.cameras.main.getWorldPoint(
+        ((e.clientX - r.left) * this.scale.width) / r.width,
+        ((e.clientY - r.top) * this.scale.height) / r.height,
+      );
+      const x = wp.x;
+      const y = wp.y;
       const hit = planeHits.find((p) => Math.abs(p.x - x) < p.w && Math.abs(p.y - y) < p.h);
       if (!hit && deskHit && world && !paused) {
         const d = deskHit;
@@ -811,13 +926,24 @@ class HouseScene extends Phaser.Scene {
         }
       }
       if (!hit) {
-        // Raum antippen: Licht an/aus
-        const room = roomHits.find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
-        if (room && world && !paused) {
-          toggleLight(world, room.r);
+        if (!world || paused) return;
+        const inside = (q: { x: number; y: number; w: number; h: number }) =>
+          x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h;
+        // Lichtschalter: Licht an/aus (WH-AK-25)
+        const sw = switchHits.find(inside);
+        if (sw) {
+          toggleLight(world, sw.r);
           sound.click();
           save(store, world);
+          return;
         }
+        // Raum antippen: Raum-Ansicht; in der Raum-Ansicht schließt ein Tipp auf den Rand sie
+        const room = roomHits.find(inside);
+        if (zoom.room && zoom.dir >= 0) {
+          if (!room || room.r !== zoom.room) closeZoom();
+          return;
+        }
+        if (room) openZoom(room.r);
         return;
       }
       tip.textContent = `✈️ ${hit.text}`;
@@ -845,8 +971,32 @@ class HouseScene extends Phaser.Scene {
       .setDepth(10);
   }
   override update(_t: number, delta: number) {
-    tick(Math.min(0.1, delta / 1000));
+    const dt = Math.min(0.1, delta / 1000);
+    tick(dt);
     this.draw();
+    this.camera(dt);
+  }
+  /** Raum-Ansicht: Kamera weich auf den Raum (WH-AK-33) */
+  camera(dt: number) {
+    const cam = this.cameras.main;
+    const Wd = this.scale.width;
+    const Hd = this.scale.height;
+    if (zoom.dir !== 0) {
+      zoom.p = Math.max(0, Math.min(1, zoom.p + (zoom.dir * dt) / ZOOM_SECONDS));
+      if (zoom.dir < 0 && zoom.p === 0) {
+        zoom.dir = 0;
+        zoom.room = null;
+      }
+    }
+    const q = zoom.room ? roomHits.find((h) => h.r === zoom.room) : null;
+    if (!q || zoom.p === 0) {
+      if (cam.zoom !== 1 || cam.scrollX || cam.scrollY) cam.setZoom(1).setScroll(0, 0);
+      return;
+    }
+    const e = zoom.p * zoom.p * (3 - 2 * zoom.p);
+    const Z = Math.min(Wd / (q.w * 1.12), Hd / (q.h * 1.12));
+    cam.setZoom(1 + (Z - 1) * e);
+    cam.centerOn(Wd / 2 + (q.x + q.w / 2 - Wd / 2) * e, Hd / 2 + (q.y + q.h / 2 - Hd / 2) * e);
   }
   draw() {
     const g = this.g;
@@ -955,6 +1105,7 @@ class HouseScene extends Phaser.Scene {
       R(hx0 + 18, top - 2, hx1 - hx0 - 36, 2, 0x5a4434);
     }
     deskHit = null;
+    atticHit = null;
     const cb = $('[data-b="computer"]');
     if (cb.hidden === attic) cb.hidden = !attic;
     if (attic) {
@@ -980,6 +1131,13 @@ class HouseScene extends Phaser.Scene {
         g.fillCircle(X(dx + 16), Y(top - 25), 16 * k);
       }
       deskHit = { x: X(dx), y: Y(top - 34), w: 30 * k, h: 34 * k };
+      atticHit = {
+        r: "dachboden",
+        x: X(hx0 + 18),
+        y: Y(top - L.roofH + 20),
+        w: (hx1 - hx0 - 36) * k,
+        h: (L.roofH - 20) * k,
+      };
     } else {
       g.lineStyle(3 * k, 0x2a1d16, 0.8);
       g.lineBetween(X(cx - 36), Y(top - 8), X(cx + 36), Y(top - 34));
@@ -1030,7 +1188,8 @@ class HouseScene extends Phaser.Scene {
         cat: pl.flight.cat,
       });
     }
-    roomHits = [];
+    roomHits = atticHit ? [atticHit] : [];
+    switchHits = [];
     for (const r of Object.keys(ROOMS) as Room[]) {
       if (r === "dachboden") continue;
       const rx = roomX(r);
@@ -1174,6 +1333,9 @@ class HouseScene extends Phaser.Scene {
     const sy = ry + Math.round(L.floorH * 0.48);
     F(sx, sy, 5, 7, 0xf2ead8);
     F(sx, sy + 6, 5, 1, 0x8a7a68);
+    // zum Antippen mindestens 28 Punkte groß
+    const hw = Math.max(28, 13 * k);
+    switchHits.push({ r, x: X(sx + 2.5) - hw / 2, y: Y(sy + 3.5) - hw / 2, w: hw, h: hw });
     F(sx + 1.5, on ? sy + 1 : sy + 4, 2, 2, on ? 0xe0a030 : 0x6a5a48);
   }
 
@@ -1222,15 +1384,26 @@ class HouseScene extends Phaser.Scene {
           F(t.x + 13, t.y - 15, 5, 3, 0xf6d55c);
           F(t.x + 15, t.y - 14, 1, 1, 0xe67e22);
         }
-        // Vorratsgläser im Schrank (je Fach fünf)
+        // Vorräte im Schrank, jeder an seinem Bild (je Fach fünf, WH-AK-34)
         const s = at("schrank");
-        const n = w ? foodCount(w) : 0;
-        for (let i = 0; i < n; i++) {
+        const items = w
+          ? (Object.keys(FOODS) as Food[]).flatMap((fd) => Array<Food>(w.food[fd] ?? 0).fill(fd))
+          : [];
+        items.slice(0, MAX_FOOD).forEach((fd, i) => {
           const jx = s.x + 4 + (i % 5) * 5;
           const jy = s.y + 9 + Math.floor(i / 5) * 12;
-          F(jx, jy, 4, 6, 0xf1c40f);
-          F(jx, jy, 4, 1, 0xc0392b);
-          F(jx, jy + 2, 1, 3, 0xfbe08a);
+          pantryItem(F, fd, jx, jy);
+        });
+        // Kochen: Topf auf dem Herd dampft sanft
+        if (w?.activity.kind === "essen" && arrivedFor === w.activity) {
+          const hd = at("herd");
+          const px = hd.x + hd.w / 2 - 6;
+          F(px, hd.y - 6, 12, 6, 0x5a5a66);
+          F(px - 2, hd.y - 6, 16, 1, 0x7a7a86);
+          for (let i = 0; i < 3; i++) {
+            const ph = (clock / (4 * slow) + i / 3) % 1;
+            F(px + 2 + i * 4, hd.y - 8 - ph * 14, 2, 2, 0xffffff, 0.5 * (1 - ph));
+          }
         }
         break;
       }
@@ -1439,11 +1612,18 @@ class HouseScene extends Phaser.Scene {
       .setTint(tint);
     // Sprechblase
     const show = bubble && clock < bubbleUntil;
+    // in der Raum-Ansicht bleibt die Blase gleich groß und im Bild (WH-AK-33)
+    const cam = this.cameras.main;
+    const z = cam.zoom;
+    const view = cam.worldView;
     this.bubble
       .setVisible(!!show)
       .setText(show ? bubble : "")
-      .setScale(1)
-      .setPosition(X(Math.max(110, Math.min(L.width - 110, x))), Y(y - 48));
+      .setScale(1 / z);
+    const half = this.bubble.displayWidth / 2 + 4 / z;
+    let bx = X(Math.max(110, Math.min(L.width - 110, x)));
+    if (z > 1 && view.width > 0) bx = Math.max(view.x + half, Math.min(view.right - half, bx));
+    this.bubble.setPosition(bx, Y(y) - (48 * k) / Math.max(1, z * 0.6));
     void BREATH_CYCLE;
     void DAY;
     void activityInfo;
@@ -1505,6 +1685,11 @@ if (debugEnabled) {
       walkerY: walker.y,
       desk: !!deskHit,
       board: !!boardView,
+      zoomRoom: zoom.dir >= 0 ? zoom.room : null,
+      zoom: mainCam?.zoom ?? 1,
+      pantry: world ? { ...world.food } : {},
+      wantsShopping: world?.wantsShopping ?? false,
+      glow: $('[data-b="shop"]').classList.contains("wh-glow"),
     }),
     setBoard: (r: BoardReply | null) => {
       boardStub = r;
@@ -1531,9 +1716,21 @@ if (debugEnabled) {
     },
     roomPoint: (r: string) => {
       const q = roomHits.find((h) => h.r === r);
-      if (!q) return null;
-      const c = document.querySelector("canvas")!.getBoundingClientRect();
-      return { x: c.left + q.x + q.w * 0.5, y: c.top + q.y + q.h * 0.6 };
+      return q ? toScreen(q.x + q.w * 0.5, q.y + q.h * 0.6) : null;
+    },
+    switchPoint: (r: string) => {
+      const q = switchHits.find((h) => h.r === r);
+      return q ? toScreen(q.x + q.w / 2, q.y + q.h / 2) : null;
+    },
+    setTime: (frac: number) => {
+      if (!world) return;
+      const day = Math.floor(world.t / DAY);
+      world.t = day * DAY + frac * DAY - 0.5;
+      world.lastMeal = mealDue(world.t);
+      world.pendingMeal = -1;
+    },
+    setFood: (f: Partial<Record<Food, number>>) => {
+      if (world) world.food = { ...f };
     },
     advance: (s: number) => {
       if (world) for (let i = 0; i < s; i++) step(world, 1);

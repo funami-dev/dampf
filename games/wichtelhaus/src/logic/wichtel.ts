@@ -52,7 +52,8 @@ export type ActivityKind =
   | "traurig"
   | "bummeln"
   | "sterne"
-  | "flugzeuge";
+  | "flugzeuge"
+  | "leer";
 export type Request =
   "musik" | "basteln" | "vorlesen" | "schlafen" | "spielen" | "baden" | "flugzeuge";
 
@@ -127,7 +128,41 @@ const ACT: Record<ActivityKind, { room: Room; seconds: number; text: string }> =
   sterne: { room: "dachboden", seconds: 20, text: "So viele Sterne heute!" },
   // Flugzeuge beobachten (WH-AK-23): oben am Fenster, mit Dachboden am Teleskop
   flugzeuge: { room: "schlafzimmer", seconds: 24, text: "Mal sehen, was da oben fliegt …" },
+  // Schrank leer zur Mahlzeit (WH-AK-34): kurz beschweren, dann etwas anderes
+  leer: { room: "kueche", seconds: 6, text: "Der Schrank ist leer!" },
 };
+
+/** Fünf Mahlzeiten am Tag zu festen Tageszeiten (Feedback fb_ktqr52mr, WH-AK-34) */
+export const MEALS = [
+  { at: 0.14, name: "Frühstück", icon: "🥣", say: "Zeit fürs Frühstück!" },
+  { at: 0.25, name: "zweites Frühstück", icon: "🍎", say: "Zeit fürs zweite Frühstück!" },
+  { at: 0.37, name: "Mittagessen", icon: "🍲", say: "Zeit fürs Mittagessen!" },
+  { at: 0.5, name: "Nachmittags-Kaffee", icon: "🍰", say: "Zeit für Kaffee und Kuchen!" },
+  { at: 0.64, name: "Abendbrot", icon: "🥪", say: "Zeit fürs Abendbrot!" },
+] as const;
+/** verpasst er eine Mahlzeit länger als so lange (Anteil am Tag), fällt sie aus */
+export const MEAL_LATE = 0.08;
+/** so lange wartet eine Mahlzeit, bis er mit seiner Tätigkeit fertig ist */
+export const MEAL_WAIT = 0.15;
+/** zwischen den Mahlzeiten isst er nur, wenn er sehr hungrig ist */
+export const SNACK_BELOW = 20;
+export const COMPLAINTS = [
+  "Der Schrank ist leer! Und ich hab gar keine Zeit, einkaufen zu gehen …",
+  "Nichts mehr da – kannst du für mich einkaufen?",
+  "Leerer Schrank … ich hab so viel zu tun, ich komm gar nicht zum Einkaufen!",
+  "Mein Bauch knurrt, aber der Schrank ist leer. Gehst du für mich einkaufen?",
+];
+export const CUPBOARD_FULL = "Der Schrank ist voll!";
+
+/** Nummer der zuletzt fälligen Mahlzeit (Tag × 5 + Mahlzeit) */
+export function mealDue(t: number): number {
+  const d = timeOfDay(t);
+  let i = -1;
+  MEALS.forEach((m, k) => {
+    if (d >= m.at) i = k;
+  });
+  return dayOf(t) * MEALS.length + i;
+}
 export const activityInfo = (k: ActivityKind) => ACT[k];
 
 export interface Activity {
@@ -137,6 +172,8 @@ export interface Activity {
   left: number;
   /** gewählter Vorrat beim Essen */
   food?: Food;
+  /** Mahlzeit (Index in MEALS), wenn er zur festen Zeit isst */
+  meal?: number;
 }
 
 export interface Letter {
@@ -175,6 +212,14 @@ export interface World {
   lights: Partial<Record<Room, boolean>>;
   /** schon gesehene Flugzeug-Sorten (Flugzeugbuch, WH-AK-28) */
   planesSeen: Category[];
+  /** zuletzt erledigte Mahlzeit (siehe mealDue, WH-AK-34) */
+  lastMeal: number;
+  /** Schrank war zur Mahlzeit leer → 🧺 leuchtet, bis eingekauft wird */
+  wantsShopping: boolean;
+  /** zuletzt gesagte Beschwerde (nie zweimal hintereinander dieselbe) */
+  lastComplaint: number;
+  /** Mahlzeit, die nach der aktuellen Tätigkeit dran ist (-1 = keine) */
+  pendingMeal: number;
 }
 
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
@@ -215,6 +260,10 @@ export function newWichtel(
     muted: false,
     lights: {},
     planesSeen: [],
+    lastMeal: mealDue(DAY * 0.2),
+    wantsShopping: false,
+    lastComplaint: -1,
+    pendingMeal: -1,
   };
 }
 
@@ -271,7 +320,7 @@ export function chooseActivity(w: World, rand: () => number = Math.random): Acti
   });
   const low = (Object.keys(n) as NeedKey[]).sort((a, b) => n[a] - n[b])[0]!;
   if (n[low] < 40 || (isNight(w.t) && n.energy < 90)) {
-    if (low === "hunger" && n.hunger < 40) {
+    if (low === "hunger" && n.hunger < SNACK_BELOW) {
       const f = bestFood(w);
       return f ? mk("essen", f) : mk("traurig");
     }
@@ -290,6 +339,21 @@ function funPick(w: World, rand: () => number): ActivityKind {
   // Vorliebe doppelt gewichtet
   const pool = opts.flatMap((o) => (o === fav ? [o, o] : [o]));
   return pool[Math.floor(rand() * pool.length)]!;
+}
+
+/** Mahlzeit beginnen: einen Vorrat nehmen und kochen – oder sich über den leeren Schrank beschweren */
+function startMeal(w: World, i: number, rand: () => number): string {
+  const f = i === 3 && (w.food.kuchen ?? 0) > 0 ? "kuchen" : bestFood(w);
+  if (f) {
+    w.activity = { kind: "essen", room: "kueche", left: ACT.essen.seconds, food: f, meal: i };
+    return `${MEALS[i]!.icon} ${MEALS[i]!.say}`;
+  }
+  const n = COMPLAINTS.length;
+  const k = w.lastComplaint < 0 ? 0 : (w.lastComplaint + 1 + Math.floor(rand() * (n - 1))) % n;
+  w.lastComplaint = k;
+  w.wantsShopping = true;
+  w.activity = { kind: "leer", room: "kueche", left: ACT.leer.seconds };
+  return COMPLAINTS[k]!;
 }
 
 function bestFood(w: World): Food | null {
@@ -341,6 +405,7 @@ function finish(w: World, a: Activity) {
       break;
     case "schreiben":
     case "traurig":
+    case "leer":
     case "bummeln":
     case "schlafen":
       break;
@@ -364,10 +429,26 @@ export function step(w: World, dt: number, rand: () => number = Math.random): st
   if (sleeping) n.energy = clamp(n.energy + (100 / 50) * dt);
   else n.energy = clamp(n.energy - DECAY.energy * dt * (isNight(w.t) ? 1.6 : 1));
   if (dayOf(w.t) !== before) newDay(w);
+  // feste Mahlzeiten (WH-AK-34): nur wach und nicht zu spät; schläft er, fällt sie aus
+  const due = mealDue(w.t);
+  if (due > w.lastMeal) {
+    w.lastMeal = due;
+    const i = due - dayOf(w.t) * MEALS.length;
+    const late = i >= 0 && timeOfDay(w.t) - MEALS[i]!.at > MEAL_LATE;
+    if (i >= 0 && !sleeping && !late) {
+      // beim Bummeln geht er gleich, sonst macht er erst fertig, was er gerade tut
+      if (a.kind === "bummeln" || a.kind === "traurig") return startMeal(w, i, rand);
+      w.pendingMeal = i;
+    }
+  }
   a.left -= dt;
   if (sleeping && n.energy >= 100 && !isNight(w.t)) a.left = 0;
   if (a.left > 0) return null;
   finish(w, a);
+  const pm = w.pendingMeal;
+  w.pendingMeal = -1;
+  if (pm >= 0 && timeOfDay(w.t) - MEALS[pm]!.at <= MEAL_WAIT && !isNight(w.t))
+    return startMeal(w, pm, rand);
   w.activity = chooseActivity(w, rand);
   return ACT[w.activity.kind].text;
 }
@@ -389,8 +470,9 @@ function newDay(w: World) {
 
 /** Einkaufen (WH-AK-03) */
 export function shop(w: World, f: Food): string {
-  if (foodCount(w) >= MAX_FOOD) return "Der Vorratsschrank ist voll.";
+  if (foodCount(w) >= MAX_FOOD) return CUPBOARD_FULL;
   w.food[f] = (w.food[f] ?? 0) + 1;
+  w.wantsShopping = false;
   befriend(w, 0.5);
   return `${FOODS[f].icon} ${FOODS[f].name} liegt im Schrank.`;
 }
@@ -545,6 +627,13 @@ export function load(s: Store): World | null {
             )
           : {},
       savedAt: num(d.savedAt) ? d.savedAt : Date.now(),
+      lastMeal: num(d.lastMeal) ? d.lastMeal : mealDue(d.t),
+      wantsShopping: d.wantsShopping === true,
+      lastComplaint: num(d.lastComplaint) ? d.lastComplaint : -1,
+      pendingMeal:
+        num(d.pendingMeal) && d.pendingMeal >= 0 && d.pendingMeal < MEALS.length
+          ? d.pendingMeal
+          : -1,
     };
   } catch {
     return null;

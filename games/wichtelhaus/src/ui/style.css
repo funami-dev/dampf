@@ -49,6 +49,7 @@
 }
 .wh-top[hidden],
 .wh-bar[hidden],
+.wh-zoombar[hidden],
 .wh-fab[hidden],
 .wh-dot[hidden],
 .wh-badge[hidden],
@@ -443,5 +444,33 @@
   }
   to {
     opacity: 1;
+  }
+}
+
+/* Raum-Ansicht (WH-AK-33): Knöpfe oben rechts */
+.wh-zoombar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 8px;
+}
+/* leerer Schrank (WH-AK-34): 🧺 leuchtet sanft, ein Zyklus 4 s */
+.wh-glow {
+  animation: wh-glow 4s ease-in-out infinite;
+}
+@keyframes wh-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 200, 80, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 10px 5px rgba(255, 200, 80, 0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wh-glow {
+    animation: none;
+    box-shadow: 0 0 8px 4px rgba(255, 200, 80, 0.7);
   }
 }

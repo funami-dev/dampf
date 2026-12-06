@@ -80,7 +80,7 @@ describe("WH-AK-02: Bedürfnisse und eigene Entscheidungen", () => {
   it("wählt bei niedrigem Wert die passende Tätigkeit; ohne Vorräte traurig", () => {
     const w = newWichtel({}, fixed(0.5));
     w.t = DAY * 0.3; // Tag
-    w.needs = { hunger: 20, energy: 90, fun: 90, clean: 90 };
+    w.needs = { hunger: 15, energy: 90, fun: 90, clean: 90 };
     expect(chooseActivity(w, fixed(0.5)).kind).toBe("essen");
     w.food = {};
     expect(chooseActivity(w, fixed(0.5)).kind).toBe("traurig");
@@ -112,7 +112,7 @@ describe("WH-AK-03/04: Einkaufen, Geschenke, Bitten", () => {
     w.food = {};
     for (let k = 0; k < 12; k++) shop(w, "brot");
     expect(foodCount(w)).toBe(MAX_FOOD);
-    expect(shop(w, "obst")).toBe("Der Vorratsschrank ist voll.");
+    expect(shop(w, "obst")).toBe("Der Schrank ist voll!");
   });
   it("19 Geschenke, jedes einmal pro Spieltag, mit Wirkung; Freundschaft sinkt je weiterem", () => {
     expect(Object.keys(GIFTS)).toHaveLength(19);
