@@ -68,6 +68,8 @@ interface WlState {
   burrow: { x: number; y: number };
   burrowTalk: boolean;
   desk: boolean;
+  ebenezer: { x: number; y: number } | null;
+  ebMumble: string;
   boardOpen: boolean;
   hutRockets: number;
   fireflyDots: number;
@@ -91,6 +93,7 @@ interface WlState {
   herds: { x: number; y: number; sheep: number }[];
 }
 interface Hooks {
+  ebenezerSpot(): [number, number] | null;
   board(reply: unknown): void;
   state(): WlState;
   teleport(x: number, y: number, fx?: number, fy?: number): void;
@@ -1966,5 +1969,47 @@ test("WL-AK-97: Computer des Wichtels zeigt die Flugtafel", async ({ page }) => 
   await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! - 1.5, y! + 0.5), [cx, cy]);
   await resume();
   await expect(page.getByRole("button", { name: "💻 Computer" })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-99: Ebenezer murmelt Humbug und will seine Ruhe", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page, "2026-12-05");
+  const near = async () => {
+    const spot = (await hooks(page, (h) => h.ebenezerSpot()))!;
+    expect(spot).not.toBeNull();
+    await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5), spot);
+  };
+  await near();
+  await resume();
+  await expect.poll(async () => (await state(page)).ebenezer).not.toBeNull();
+  await expect
+    .poll(async () => (await state(page)).ebMumble, { timeout: 15_000 })
+    .toMatch(/^(Humbug!|Bah!|Pah!)$/);
+  const start = (await state(page)).ebenezer!;
+  await near();
+  await tap("🎩 Reden");
+  const dialog = page.getByRole("heading", { name: "🎩 Ebenezer" });
+  await expect(dialog).toBeVisible();
+  await expect(page.locator(".wl-panel [data-c=text]")).toHaveText(/^🎩 „.+“$/);
+  await page.getByRole("button", { name: "Nochmal fragen" }).click();
+  await expect(dialog).toBeVisible();
+  await page.getByRole("button", { name: "Nochmal fragen" }).click();
+  await expect(page.getByText(/Jetzt reicht's! Ich will meine Ruhe!/)).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect
+    .poll(async () => {
+      const e = (await state(page)).ebenezer!;
+      return Math.hypot(e.x - start.x, e.y - start.y);
+    })
+    .toBeGreaterThan(4);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-99: ohne Weihnachtszeit kein Ebenezer", async ({ page }) => {
+  const { errors } = await startGame(page);
+  expect((await state(page)).ebenezer).toBeNull();
+  expect(await hooks(page, (h) => h.ebenezerSpot())).toBeNull();
+  await expect(page.getByRole("button", { name: "🎩 Reden" })).toBeHidden();
   expect(errors).toEqual([]);
 });
