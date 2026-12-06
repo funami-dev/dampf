@@ -1,6 +1,7 @@
 import { inside, type World } from "./world.ts";
 import { FIREWORK, STYLES, type Firework } from "./fireworks.ts";
 import { BASKET_KINDS, GHOST_ITEMS, type BasketKind } from "./visitors.ts";
+import { isFindable, sanitizeLook, type Look } from "./look.ts";
 import {
   ANIMALS,
   FLASK,
@@ -28,7 +29,8 @@ import {
 export const VERSION = 1;
 
 export type GuestMsg =
-  | { v: 1; k: "hello"; name: string; color: string }
+  | { v: 1; k: "hello"; name: string; color: string; look?: Look }
+  | { v: 1; k: "look"; look: Look }
   | {
       v: 1;
       k: "move";
@@ -79,6 +81,9 @@ export interface PlayerSnap {
   /** Trinkflasche und Hängematte (WL-AK-102/103; fehlen bei älteren Gastgebern) */
   flask?: number;
   hammock?: Hammock | null;
+  /** Aussehen und gefundene Kleidung (WL-AK-106/107; fehlen bei älteren Gastgebern) */
+  look?: Look;
+  found?: string[];
   wood: number;
   berries: number;
   /** Vorräte (fehlen bei älteren Gastgebern → 0) */
@@ -188,8 +193,17 @@ export function parseGuest(d: unknown): GuestMsg | null {
   switch (d.k) {
     case "hello":
       return str(d.name, 12) && isColor(d.color)
-        ? { v: 1, k: "hello", name: d.name, color: d.color }
+        ? {
+            v: 1,
+            k: "hello",
+            name: d.name,
+            color: d.color,
+            ...(d.look !== undefined ? { look: sanitizeLook(d.look) } : {}),
+          }
         : null;
+    case "look":
+      // Aussehen (WL-AK-106): ungültige Werte einzeln → Standard
+      return obj(d.look) ? { v: 1, k: "look", look: sanitizeLook(d.look) } : null;
     case "move":
       return num(d.x) && num(d.y) && num(d.fx) && num(d.fy) && bool(d.moving) && bool(d.running)
         ? {
@@ -510,6 +524,8 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       needs: p.needs,
       flask: p.flask,
       hammock: p.hammock,
+      look: p.look,
+      found: [...p.found],
       wood: p.wood,
       berries: p.berries,
       apples: p.apples,
@@ -607,6 +623,8 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
         rod: false,
         flask: FLASK.sips,
         hammock: null,
+        look: sanitizeLook(q.look),
+        found: [],
         hutSeen: true,
         burrowSeen: true,
         rockets: 0,
@@ -649,6 +667,8 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       tent: q.tent,
       flask: q.flask ?? FLASK.sips,
       hammock: q.hammock ?? null,
+      look: sanitizeLook(q.look),
+      found: Array.isArray(q.found) ? q.found.filter(isFindable) : [],
       needs: { ...q.needs, warmth: q.needs.warmth ?? 100, thirst: q.needs.thirst ?? 100 },
       wood: q.wood,
       berries: q.berries,

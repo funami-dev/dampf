@@ -1,3 +1,5 @@
+import { DEFAULT_LOOK, lookKey, type Look } from "../logic/look.ts";
+import { FIG_H, FIG_W, drawFigure } from "./figure.ts";
 import type Phaser from "phaser";
 import { T } from "../logic/world.ts";
 import { HS, TH, TW } from "./iso.ts";
@@ -740,30 +742,16 @@ function addWreck(tex: Phaser.Textures.TextureManager) {
   tex.addCanvas("bubble", bc);
 }
 
-export function addPlayerTex(tex: Phaser.Textures.TextureManager, color: string) {
-  const key = `player${color}`;
+export function addPlayerTex(
+  tex: Phaser.Textures.TextureManager,
+  color: string,
+  look: Look = DEFAULT_LOOK,
+) {
+  const key = `player${color}~${lookKey(look)}`;
   if (tex.exists(key)) return key;
-  const [c, g] = canvas(12, 22);
-  g.fillStyle = "#3b3b5c"; // Hose
-  g.fillRect(3, 15, 3, 6);
-  g.fillRect(7, 15, 3, 6);
-  g.fillStyle = "#2b2b2b";
-  g.fillRect(3, 20, 3, 2);
-  g.fillRect(7, 20, 3, 2);
-  g.fillStyle = color; // Jacke
-  g.fillRect(2, 8, 9, 8);
-  g.fillRect(1, 9, 1, 5);
-  g.fillRect(11, 9, 1, 5);
-  g.fillStyle = shade(color, 0.7);
-  g.fillRect(6, 8, 1, 8);
-  g.fillStyle = "#f2c9a0"; // Kopf
-  g.fillRect(3, 2, 7, 6);
-  g.fillStyle = "#6b4423"; // Haare
-  g.fillRect(3, 1, 7, 2);
-  g.fillRect(3, 3, 1, 2);
-  g.fillStyle = "#222";
-  g.fillRect(7, 4, 1, 1);
-  g.fillRect(9, 4, 1, 1);
+  const [c, g] = canvas(FIG_W, FIG_H);
+  // Figur mit Aussehen (WL-AK-108)
+  drawFigure(g, color, look);
   tex.addCanvas(key, c);
   return key;
 }

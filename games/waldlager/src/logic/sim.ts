@@ -3,6 +3,7 @@ import { BEAR, BEARS, SHEEP, SPECIES, UNICORN, speciesById } from "./species.ts"
 import { rng } from "./rng.ts";
 import { FIREWORK, STYLES, type Firework } from "./fireworks.ts";
 import { XMAS, xmasTreesFor, type XmasTree } from "./season.ts";
+import { COAT_COLD, DEFAULT_LOOK, foundText, type Look } from "./look.ts";
 import {
   EBENEZER,
   EB_ENOUGH,
@@ -190,6 +191,9 @@ export interface Player {
   /** Spielzeit der letzten eigenen Rakete (nicht gespeichert) */
   lastRocket?: number;
   tent: { x: number; y: number } | null;
+  /** Aussehen (WL-AK-106) und in dieser Welt gefundene Kleidung (WL-AK-107) */
+  look: Look;
+  found: string[];
   /** Trinkflasche (WL-AK-102): Schlucke 0–5 */
   flask: number;
   /** Hängematte (WL-AK-103): Feld und die beiden Bäume, an denen sie hängt; null = in der Tasche */
@@ -680,6 +684,8 @@ export function addPlayer(
     tent: null,
     flask: FLASK.sips,
     hammock: null,
+    look: { ...DEFAULT_LOOK },
+    found: [],
     sleeping: false,
     exhausted: false,
     moving: false,
@@ -914,6 +920,7 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       events.push({ player: p.id, text: STONES_FOUND });
     }
     const ca = w.castle;
+    let castleEv: GameEvent | null = null;
     if (
       ca &&
       !p.castleSeen &&
@@ -923,7 +930,15 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       // tagsüber gleich mit dem Hinweis aufs Gespenst, damit keine Meldung die andere verdrängt
       const hint = !isNight(s.total) && !ghostHappy(s);
       if (hint) p.ghostHintDay = dayOfTotal(s.total);
-      events.push({ player: p.id, text: hint ? `${CASTLE_FOUND} ${GHOST_DAY}` : CASTLE_FOUND });
+      castleEv = { player: p.id, text: hint ? `${CASTLE_FOUND} ${GHOST_DAY}` : CASTLE_FOUND };
+      events.push(castleEv);
+    }
+    // Dicke Jacke in der Schatztruhe der Burgruine (WL-AK-107)
+    // (gleich mit der Burg-Meldung, damit keine Meldung die andere verdrängt)
+    if (chestNear(w, s, p)?.where === "castle" && find(p, "dickjacke")) {
+      const t = `In der Schatztruhe liegt eine dicke Jacke! ${foundText("dickjacke")}`;
+      if (castleEv) castleEv.text += ` ${t}`;
+      else events.push({ player: p.id, text: t });
     }
     stepVisitors(w, s, p, events);
     if (!p.radio && nearPlane(w, p)) {
@@ -949,7 +964,7 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       sleeping: p.sleeping,
       atFire: atFire(s, p),
       cold: night || phaseOf(s.total) === "daemmerung",
-      coldFactor: night ? NIGHT_COLD : 1,
+      coldFactor: (night ? NIGHT_COLD : 1) * (p.look.top === "dickjacke" ? COAT_COLD : 1),
     });
     stepFlash(s, p, dt, events);
     if (p.handLanternUntil !== null && p.handLanternUntil <= s.total) p.handLanternUntil = null;
@@ -1261,8 +1276,11 @@ export function actionFor(
     const spot = nearOwnHammock(p) ? null : hangSpot(w, s, p);
     if (spot) {
       // schaut man in die Lücke (nicht auf einen der Bäume), geht Aufhängen vor Holzhacken
+      // und schaut auch nicht auf einen anderen Baum (dann bleibt es Holzhacken)
+      const ahead = buildSpot(p);
       const across =
-        spot.axis === "x" ? Math.abs(p.fy) > Math.abs(p.fx) : Math.abs(p.fx) > Math.abs(p.fy);
+        (spot.axis === "x" ? Math.abs(p.fy) > Math.abs(p.fx) : Math.abs(p.fx) > Math.abs(p.fy)) &&
+        standing(w, s, ahead.x, ahead.y) === null;
       opts.push({
         kind: "hang",
         label: "🪢 Hängematte aufhängen",
@@ -1350,7 +1368,7 @@ export function act(w: World, s: State, p: Player): string | null {
       return "Gute Nacht in der Hütte …";
     case "inspect": {
       const b = w.debris[a.target]!;
-      return debrisHint(w, b.x, b.y).text;
+      return withFind(p, "sonnenbrille", debrisHint(w, b.x, b.y).text);
     }
     case "fish": {
       if (p.fish >= LIMITS.food) return "Deine Taschen sind voll.";
@@ -1372,7 +1390,11 @@ export function act(w: World, s: State, p: Player): string | null {
       p.xmasFound++;
       p.sweets = Math.min(XMAS.pocket, p.sweets + t.gifts.length);
       const n = t.gifts.length;
-      return `🎁 ${n === 1 ? "1 Geschenk" : `${n} Geschenke`}: ${t.gifts.join(" ")}! Du hast schon ${p.xmasFound} von ${x.trees.length} Weihnachtsbäumen gefunden.`;
+      return withFind(
+        p,
+        "xmaspulli",
+        `🎁 ${n === 1 ? "1 Geschenk" : `${n} Geschenke`}: ${t.gifts.join(" ")}! Du hast schon ${p.xmasFound} von ${x.trees.length} Weihnachtsbäumen gefunden.`,
+      );
     }
     case "relic": {
       const it = GHOST_ITEMS[a.target]!;
@@ -1422,6 +1444,17 @@ export function eat(p: Player, kind?: FoodKind): string {
   p.needs = k === "berries" ? eatBerry(p.needs) : eatFood(p.needs, FOODS[k].hunger);
   return `${FOODS[k].icon} Lecker! +${FOODS[k].hunger} % Hunger`;
 }
+
+// --- Kleidung finden (WL-AK-107) ------------------------------------------------------
+const SHIRTS = ["dino", "ananas", "rakete"] as const;
+/** Teil finden; false, wenn man es schon hat */
+function find(p: Player, id: string): boolean {
+  if (p.found.includes(id)) return false;
+  p.found.push(id);
+  return true;
+}
+const withFind = (p: Player, id: string, text: string) =>
+  find(p, id) ? `${text} ${foundText(id)}` : text;
 
 // --- Durst und Trinkflasche (WL-AK-102) ----------------------------------------------
 export const FLASK = { sips: 5, drink: 25 };
@@ -1696,6 +1729,8 @@ export function giveWish(w: World, s: State, p: Player): string {
   p.wishDay = s.day;
   p.wishLast = wish.kind;
   p.wish = null;
+  if (p.wishesDone === 3 && find(p, "zipfelmuetze"))
+    return `🍵 Der Wichtel freut sich so sehr, dass er dir seine Zipfelmütze schenkt! ${foundText("zipfelmuetze")}`;
   return got > 0
     ? `🍵 Der Wichtel freut sich und schenkt dir ${got === 1 ? "einen Tee" : `${got} Tee`}!`
     : "🍵 Der Wichtel freut sich! (Mehr Tee passt nicht in deine Tasche.)";
@@ -1794,6 +1829,11 @@ export function talkEbenezer(w: World, s: State, p: Player): { text: string; gon
   if (tooMany(asks, s.total)) {
     p.ebAsks = [];
     moveEbenezer(w, s);
+    if (find(p, "zylinder"))
+      return {
+        text: `🎩 „${EB_ENOUGH} Nimm den und geh!“ Er wirft dir seinen alten Zylinder zu. ${foundText("zylinder")}`,
+        gone: true,
+      };
     return { text: `🎩 „${EB_ENOUGH}“`, gone: true };
   }
   p.ebAsks = asks;
@@ -2286,7 +2326,10 @@ function basketDown(s: State, p: Player): string {
   const g = pool[Math.floor(nextRand(s) * pool.length)]!;
   if (g === "battery") p.battery = 100;
   else p[g]++;
-  return `🧺 Der Korb kommt runter: ${thanks} Hier, ${GIFT_TEXT[g]}.`;
+  const shirt = SHIRTS.find((x) => !p.found.includes(x));
+  const extra =
+    shirt && find(p, shirt) ? ` Und ein T-Shirt liegt auch dabei! ${foundText(shirt)}` : "";
+  return `🧺 Der Korb kommt runter: ${thanks} Hier, ${GIFT_TEXT[g]}.${extra}`;
 }
 
 /** Sachen, die noch auf der Insel liegen: nicht zurückgegeben und von niemandem eingesteckt */

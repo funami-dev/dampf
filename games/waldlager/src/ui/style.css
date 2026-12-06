@@ -1010,3 +1010,91 @@
     overflow-x: visible;
   }
 }
+
+/* --- Editor „👕 Figur gestalten“ (WL-AK-108) --- */
+.wl-panel.wl-editor {
+  justify-content: flex-start;
+}
+.wl-ed-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.wl-ed-preview {
+  width: 96px;
+  height: 172px;
+  display: grid;
+  place-items: end center;
+  background: radial-gradient(circle at 50% 80%, rgba(255, 255, 255, 0.18), transparent 65%);
+  border-radius: 14px;
+}
+.wl-ed-figure {
+  width: 84px;
+  height: 168px;
+  image-rendering: pixelated;
+}
+.wl-ed-side {
+  display: grid;
+  gap: 8px;
+}
+.wl-ed-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.wl-ed-body {
+  width: min(560px, 100%);
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+.wl-ed-body fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.wl-ed-body legend {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 4px;
+  width: 100%;
+}
+.wl-ed-opt {
+  font:
+    600 13px/1.1 system-ui,
+    sans-serif;
+  color: #1f3b17;
+  background: #f4efe1;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  padding: 6px 9px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.wl-ed-opt[aria-pressed="true"] {
+  border-color: #f6c344;
+  box-shadow: 0 0 0 2px #1f3b17;
+}
+.wl-ed-opt:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.wl-ed-opt.sw {
+  padding: 3px;
+  border-radius: 50%;
+}
+.wl-ed-opt.sw i {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+.wl-new {
+  color: #c0392b;
+  font-size: 11px;
+}

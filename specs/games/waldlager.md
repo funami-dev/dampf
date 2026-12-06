@@ -306,7 +306,8 @@ bei Gefahr zu einer stacheligen Kugel zusammen.“).
   Alles gilt sofort auch in einer laufenden Welt und für Mitspieler.
 - **Im Spiel auffindbare Kleidung** (🔒 im Editor, bis gefunden; danach „Neu!“ beim ersten
   Öffnen). Beim Finden: „👕 Gefunden: … – im Editor kannst du es anziehen!“
-  - 🧥 **Dicke Jacke** – liegt in der Schatztruhe der Burgruine (beim ersten Öffnen dabei).
+  - 🧥 **Dicke Jacke** – liegt in der Schatztruhe der Burgruine (findet man, sobald man zum
+    ersten Mal an der Truhe steht).
     Angezogen sinkt die Wärme draußen **halb so schnell**.
   - 🎄 **Weihnachtspulli** – in der Weihnachtszeit unter dem ersten selbst geöffneten
     Weihnachtsbaum.
@@ -396,7 +397,8 @@ Drei Leisten von 0 bis 100 % stehen immer oben im Bild:
   auch „🪢 Tarp und Hängematte – zum Schlafen zwischen zwei Bäumen“ (kein Holz nötig).
   - Steht man auf einem freien Feld **genau zwischen zwei stehenden Bäumen** (links und rechts
     bzw. oben und unten direkt daneben), heißt die Aktion „🪢 Hängematte aufhängen“. Dann hängt
-    dort eine Hängematte mit Tarp darüber (nicht begehbar). Jede Figur hat **eine**; neu
+    dort eine Hängematte mit Tarp darüber (nicht begehbar). Schaut man dabei auf einen
+    (dritten) Baum, bleibt die Aktion „Holz hacken“. Jede Figur hat **eine**; neu
     aufhängen nimmt die alte ab.
   - **Schlafen:** An der eigenen Hängematte heißt die Aktion „In der Hängematte schlafen“ –
     erholt Müdigkeit und Wärme wie im Zelt. Ist die Müdigkeit 0, wacht man am Zelt auf, sonst an

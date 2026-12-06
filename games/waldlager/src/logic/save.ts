@@ -17,6 +17,7 @@ import { isChest, isRelics, isWish } from "./protocol.ts";
 import { BASKET_KINDS } from "./visitors.ts";
 import { FIREWORK } from "./fireworks.ts";
 import { XMAS } from "./season.ts";
+import { isFindable, sanitizeLook } from "./look.ts";
 
 /** Speicherstand (WL-AK-10), localStorage-Schlüssel dampf.waldlager.v1 */
 export const KEY = "dampf.waldlager.v1";
@@ -230,6 +231,9 @@ export function load(store: Store): { world: World; state: State; me: string } |
         // Durst (WL-AK-102): ältere Spielstände starten mit vollem Durst
         thirst: num(me.needs.thirst) ? Math.max(0, Math.min(100, me.needs.thirst)) : 100,
       },
+      // Aussehen und gefundene Kleidung (WL-AK-106/107); alte Spielstände → Standardfigur
+      look: sanitizeLook(me.look),
+      found: Array.isArray(me.found) ? [...new Set(me.found.filter(isFindable))] : [],
       flask: num(me.flask) ? Math.max(0, Math.min(FLASK.sips, Math.floor(me.flask))) : FLASK.sips,
       wood: me.wood,
       berries: me.berries,
