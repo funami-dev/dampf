@@ -28,7 +28,10 @@ interface WlState {
     color: string;
     x: number;
     y: number;
-    needs: { hunger: number; rest: number; fitness: number };
+    needs: { hunger: number; rest: number; fitness: number; thirst: number; warmth: number };
+    flask: number;
+    hammock: { x: number; y: number } | null;
+    sleeping: boolean;
     wood: number;
     berries: number;
     apples: number;
@@ -107,6 +110,8 @@ interface Hooks {
   riverSpot(): [number, number, number, number] | null;
   lakeSpot(): [number, number, number, number] | null;
   fishSpot(): [number, number, number, number] | null;
+  waterSpot(kind: "fresh" | "sea"): [number, number, number, number] | null;
+  hammockSpot(): [number, number, number, number] | null;
   give(items: Partial<Record<string, number>>): void;
   cell(x: number, y: number): { terrain: number; free: boolean; tree: number };
   finishLanding(): void;
@@ -1499,9 +1504,11 @@ test("WL-AK-84: Handy – Statusring um den Joystick", async ({ page }) => {
   expect(r.warmth).toBeNull();
   const svg = page.locator(".wl-rings");
   await expect(svg).toBeVisible();
-  await expect(svg.locator("path.fg")).toHaveCount(3);
+  // fünfteilig (WL-AK-102): Hunger, Durst, Müdigkeit, Fitness, Wärme (nur abends)
+  await expect(svg.locator("path.fg")).toHaveCount(4);
   await expect(svg.locator("path.low")).toHaveCount(1);
-  for (const e of ["🍗", "😴", "💪"]) await expect(svg).toContainText(e);
+  for (const e of ["🍗", "💧", "😴", "💪"]) await expect(svg).toContainText(e);
+  expect(r.thirst).toEqual({ fill: 1, low: false });
   // Leisten oben links weg, Anzeige flach
   await expect(page.locator('.wl-bar[data-n="hunger"]')).toBeHidden();
   expect((await page.locator(".wl-hud").boundingBox())!.height).toBeLessThanOrEqual(50);
@@ -2011,5 +2018,106 @@ test("WL-AK-99: ohne Weihnachtszeit kein Ebenezer", async ({ page }) => {
   expect((await state(page)).ebenezer).toBeNull();
   expect(await hooks(page, (h) => h.ebenezerSpot())).toBeNull();
   await expect(page.getByRole("button", { name: "🎩 Reden" })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-100: zu teure Sachen in der Bau-Leiste sind blasser", async ({ page }) => {
+  const { errors, tap } = await startGame(page);
+  await hooks(page, (h) => h.give({ wood: 5, fireflies: 0 }));
+  await tap("Bauen");
+  const tent = page.locator('.wl-buildbar [data-b="tent"]');
+  const fire = page.locator('.wl-buildbar [data-b="fire"]');
+  const opacity = (l: typeof tent) => l.evaluate((el) => Number(getComputedStyle(el).opacity));
+  await expect.poll(() => opacity(tent)).toBeLessThan(0.6);
+  expect(await opacity(fire)).toBeGreaterThan(0.9);
+  await tap("Zelt (8 Holz)");
+  await expect(page.getByText("Dafür brauchst du noch 3 Holz.")).toBeVisible();
+  // genug Holz: wieder kräftig, ohne die Leiste zu schließen
+  await hooks(page, (h) => h.give({ wood: 10 }));
+  await expect.poll(() => opacity(tent)).toBeGreaterThan(0.9);
+  await expect(tent).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-101: Nährwert in der Essen-Leiste, sortiert", async ({ page }) => {
+  const { errors, tap } = await startGame(page);
+  await hooks(page, (h) => {
+    h.give({ mushrooms: 1, apples: 1, cans: 1, berries: 0 });
+    h.setNeeds({ hunger: 30 });
+  });
+  await tap("Essen");
+  const bar = page.getByRole("group", { name: "Was möchtest du essen?" });
+  await expect(bar).toBeVisible();
+  const texts = await bar.locator("[data-food]:not([data-food=x])").allInnerTexts();
+  expect(texts.map((t) => t.match(/\+\d+ %/)?.[0])).toEqual(["+8 %", "+20 %", "+35 %"]);
+  await tap(/^Apfel essen/);
+  await expect(page.getByText(/\+20 % Hunger/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-102: Trinkflasche am See füllen, am Meer nur Salzwasser", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  await expect(page.locator('[data-h="flask"]')).toHaveText("🥤 5/5");
+  // trinken: Schluck aus der Essen-Leiste
+  await hooks(page, (h) => {
+    h.give({ flask: 2, berries: 0 });
+    h.setNeeds({ thirst: 40 });
+  });
+  await tap("Essen");
+  await expect.poll(async () => (await state(page)).me.flask).toBe(1);
+  expect((await state(page)).me.needs.thirst).toBeGreaterThan(60);
+  // am See/Fluss füllen
+  const go = async (kind: "fresh" | "sea") => {
+    const spot = (await hooks(page, (h) => h.waterSpot(kind as "fresh")))!;
+    expect(spot).not.toBeNull();
+    await page.evaluate(
+      ([x, y, fx, fy]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5, fx, fy),
+      spot,
+    );
+    await resume();
+    await expect.poll(async () => (await state(page)).action).toBe("fill");
+  };
+  await go("fresh");
+  await expect(page.getByRole("button", { name: "Aktion" })).toHaveText(/Flasche füllen/);
+  await tap("Aktion");
+  await expect(page.locator('[data-h="flask"]')).toHaveText("🥤 5/5");
+  await expect(page.getByText("Frisches Wasser! 🥤 5/5")).toBeVisible();
+  await hooks(page, (h) => h.give({ flask: 1 }));
+  await go("sea");
+  await tap("Aktion");
+  await expect(page.getByText(/Das ist Salzwasser!/)).toBeVisible();
+  expect((await state(page)).me.flask).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-103: Hängematte zwischen zwei Bäumen aufhängen und schlafen", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  const spot = (await hooks(page, (h) => h.hammockSpot()))!;
+  expect(spot).not.toBeNull();
+  await page.evaluate(
+    ([x, y, fx, fy]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5, fx, fy),
+    spot,
+  );
+  await resume();
+  await expect.poll(async () => (await state(page)).action).toBe("hang");
+  await expect(page.getByRole("button", { name: "Aktion" })).toHaveText(/Hängematte aufhängen/);
+  await tap("Aktion");
+  await expect
+    .poll(async () => (await state(page)).me.hammock)
+    .toEqual({
+      x: spot[0],
+      y: spot[1],
+      a: expect.any(Number),
+      b: expect.any(Number),
+    });
+  await expect.poll(async () => (await state(page)).action).toBe("hammock");
+  await expect(page.getByRole("button", { name: "🪢 Abnehmen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Aktion" })).toHaveText(
+    /In der Hängematte schlafen/,
+  );
+  await tap("Aktion");
+  await expect.poll(async () => (await state(page)).me.sleeping).toBe(true);
   expect(errors).toEqual([]);
 });

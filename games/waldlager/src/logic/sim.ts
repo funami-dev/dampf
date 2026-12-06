@@ -1,5 +1,5 @@
 import { DAY, START_TIME, isNight, phaseOf } from "./daytime.ts";
-import { SHEEP, SPECIES, UNICORN, speciesById } from "./species.ts";
+import { BEAR, BEARS, SHEEP, SPECIES, UNICORN, speciesById } from "./species.ts";
 import { rng } from "./rng.ts";
 import { FIREWORK, STYLES, type Firework } from "./fireworks.ts";
 import { XMAS, xmasTreesFor, type XmasTree } from "./season.ts";
@@ -40,6 +40,7 @@ import {
   FULL,
   RATES,
   FREEZE,
+  drink,
   eatBerry,
   eatFood,
   fitnessFactor,
@@ -82,14 +83,14 @@ export const FLASH_EMPTY =
   "🔦 Der Akku ist leer. Morgen lädt ihn die Sonne wieder auf – oder langsam am Feuer.";
 
 export const LIMITS = { wood: 30, berries: 20, food: 20 };
-/** Essen: Sorte → Hunger + Prozent, Anzeige (WL-AK-42) */
+/** Essen: Sorte → Hunger + Prozent, Anzeige (WL-AK-42); nach Nährwert sortiert (WL-AK-101) */
 export const FOODS = {
   mushrooms: { hunger: 8, icon: "🍄", one: "Pilz" },
   berries: { hunger: 12, icon: "🫐", one: "Beere" },
   apples: { hunger: 20, icon: "🍎", one: "Apfel" },
-  cans: { hunger: 35, icon: "🥫", one: "Dose" },
-  fish: { hunger: 30, icon: "🐟", one: "Fisch" },
   coconuts: { hunger: 25, icon: "🥥", one: "Kokosnuss" },
+  fish: { hunger: 30, icon: "🐟", one: "Fisch" },
+  cans: { hunger: 35, icon: "🥫", one: "Dose" },
 } as const;
 export type FoodKind = keyof typeof FOODS;
 export const FOOD_KINDS = Object.keys(FOODS) as FoodKind[];
@@ -189,6 +190,10 @@ export interface Player {
   /** Spielzeit der letzten eigenen Rakete (nicht gespeichert) */
   lastRocket?: number;
   tent: { x: number; y: number } | null;
+  /** Trinkflasche (WL-AK-102): Schlucke 0–5 */
+  flask: number;
+  /** Hängematte (WL-AK-103): Feld und die beiden Bäume, an denen sie hängt; null = in der Tasche */
+  hammock: Hammock | null;
   sleeping: boolean;
   exhausted: boolean;
   moving: boolean;
@@ -200,6 +205,14 @@ export interface Player {
   radio: boolean;
   /** Restzeit der Fallschirm-Landung in Sekunden */
   landing: number;
+}
+
+export interface Hammock {
+  x: number;
+  y: number;
+  /** Baum-Indizes der beiden Bäume */
+  a: number;
+  b: number;
 }
 
 export interface Fire {
@@ -456,7 +469,7 @@ export function createState(w: World): State {
   const awayFromStart = (x: number, y: number) => Math.hypot(x - w.start.x, y - w.start.y) >= 6;
   const scale = Math.max(1, Math.min(4, Math.round(w.size / 128)));
   for (const sp of SPECIES) {
-    if (sp.id === UNICORN || sp.id === SHEEP) continue;
+    if (sp.id === UNICORN || sp.id === SHEEP || sp.id === BEAR) continue;
     const n =
       sp.id === "hai"
         ? SHARK.max
@@ -473,7 +486,31 @@ export function createState(w: World): State {
   const shrooms = Math.max(4, Math.round(MUSHROOMS.per256 * (w.size / 256) ** 2));
   for (let k = 0; k < shrooms; k++) growMushroom(w, s);
   spawnHerds(w, s);
+  spawnBears(w, s, awayFromStart);
   return s;
+}
+
+/** Genau zwei Braunbären im Wald (WL-AK-104); eigener Zufall, damit alles andere gleich bleibt */
+function spawnBears(w: World, s: State, far: (x: number, y: number) => boolean) {
+  const r = rng(w.seed ^ 0xbea2);
+  let n = 0;
+  for (let tries = 0; tries < 20000 && n < BEARS; tries++) {
+    const x = Math.floor(r() * w.size);
+    const y = Math.floor(r() * w.size);
+    const strict = tries < 15000;
+    if (!free(w, s, x, y) || !habitatOk(w, BEAR, x, y, strict) || (strict && !far(x, y))) continue;
+    if (s.animals.some((a) => a.kind === BEAR && Math.hypot(a.x - x, a.y - y) < 20) && strict)
+      continue;
+    s.animals.push({
+      kind: BEAR,
+      x: x + 0.5,
+      y: y + 0.5,
+      tx: x + 0.5,
+      ty: y + 0.5,
+      fleeing: false,
+    });
+    n++;
+  }
 }
 
 export const HERDS = {
@@ -641,6 +678,8 @@ export function addPlayer(
     xmasYear: 0,
     snowballs: 0,
     tent: null,
+    flask: FLASK.sips,
+    hammock: null,
     sleeping: false,
     exhausted: false,
     moving: false,
@@ -685,6 +724,8 @@ export function growMushroom(w: World, s: State): boolean {
   return false;
 }
 const fireAt = (s: State, x: number, y: number) => s.fires.find((f) => f.x === x && f.y === y);
+const hammockAt = (s: State, x: number, y: number) =>
+  Object.values(s.players).some((p) => p.hammock && p.hammock.x === x && p.hammock.y === y);
 const tentAt = (s: State, x: number, y: number) =>
   Object.values(s.players).some((p) => p.tent && p.tent.x === x && p.tent.y === y);
 
@@ -701,7 +742,7 @@ export function free(w: World, s: State, x: number, y: number): boolean {
   const tree = w.treeAt[i]!;
   // umgeknickte Bäume der Absturz-Schneise sind begehbar (WL-AK-46)
   if (tree && !isStump(s, tree - 1) && !w.trees[tree - 1]!.fallen) return false;
-  return !tentAt(s, x, y) && !fireAt(s, x, y);
+  return !tentAt(s, x, y) && !fireAt(s, x, y) && !hammockAt(s, x, y);
 }
 
 function canStand(w: World, s: State, x: number, y: number): boolean {
@@ -892,6 +933,14 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
         text: "📻 Du hast ein Funkgerät gefunden – jetzt hast du eine Karte der Insel!",
       });
     }
+    // Hängematte fällt, wenn einer ihrer Bäume gefällt wurde (WL-AK-103)
+    if (p.hammock && (isStump(s, p.hammock.a) || isStump(s, p.hammock.b))) {
+      if (p.sleeping && Math.hypot(p.hammock.x + 0.5 - p.x, p.hammock.y + 0.5 - p.y) <= REACH + 0.3)
+        wake(p);
+      p.hammock = null;
+      events.push({ player: p.id, text: HAMMOCK_FELL });
+    }
+    const wasThirsty = (p.needs.thirst ?? 100) <= 0;
     const wasCold = p.needs.warmth < FREEZE;
     p.needs = stepNeeds(p.needs, dt, {
       night,
@@ -904,6 +953,7 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
     });
     stepFlash(s, p, dt, events);
     if (p.handLanternUntil !== null && p.handLanternUntil <= s.total) p.handLanternUntil = null;
+    if (!wasThirsty && p.needs.thirst <= 0) events.push({ player: p.id, text: THIRSTY });
     if (!wasCold && p.needs.warmth < FREEZE)
       events.push({ player: p.id, text: "🥶 Dir ist kalt – mach ein Feuer oder geh ins Zelt!" });
     if (p.needs.fitness <= 0) p.exhausted = true;
@@ -913,10 +963,12 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       events.push({ player: p.id, text: "Ausgeschlafen!" });
     }
     if (p.needs.rest <= 0 && !p.sleeping) {
-      // WL-AK-04: einschlafen, am Zelt bzw. Startpunkt aufwachen
+      // WL-AK-04: einschlafen, am Zelt, an der Hängematte (WL-AK-103) bzw. Startpunkt aufwachen
       const home = p.tent
         ? nearFree(w, s, p.tent.x, p.tent.y)
-        : nearFree(w, s, p.home.x, p.home.y, true);
+        : p.hammock
+          ? nearFree(w, s, p.hammock.x, p.hammock.y)
+          : nearFree(w, s, p.home.x, p.home.y, true);
       p.x = home.x + 0.5;
       p.y = home.y + 0.5;
       p.needs = { ...p.needs, rest: 50 };
@@ -1084,7 +1136,10 @@ export type ActionKind =
   | "presents"
   | "snow"
   | "coconut"
-  | "relic";
+  | "relic"
+  | "fill"
+  | "hang"
+  | "hammock";
 
 /** Fischstelle hat gerade Fische (sonst ruht sie nach einem Fang) */
 export const fishHere = (s: State, k: number) => !((s.fishRest[k] ?? 0) > s.total);
@@ -1179,6 +1234,41 @@ export function actionFor(
     const r = w.relics[k]!;
     const d = Math.hypot(r.x + 0.5 - p.x, r.y + 0.5 - p.y);
     if (d <= REACH + 0.3) opts.push({ kind: "relic", label: "✨ Aufheben", target: k, d: d - 0.5 });
+  }
+  // Trinkflasche füllen (WL-AK-102): Blick aufs Wasser; Angeln (Blick aufs Wasser) geht vor
+  if (p.flask < FLASK.sips) {
+    const ahead = buildSpot(p);
+    if (inside(w, ahead.x, ahead.y)) {
+      const t = w.terrain[idx(w, ahead.x, ahead.y)]!;
+      if (isFreshWater(t) || t === T.SEA)
+        opts.push({
+          kind: "fill",
+          label: "💧 Flasche füllen",
+          target: t === T.SEA ? 1 : 0,
+          d: -0.5,
+        });
+    }
+  }
+  // Hängematte (WL-AK-103): eigene → schlafen; zwischen zwei Bäumen → aufhängen
+  if (p.hammock) {
+    const h = p.hammock;
+    const d = Math.hypot(h.x + 0.5 - p.x, h.y + 0.5 - p.y);
+    if (d <= REACH + 0.3)
+      opts.push({ kind: "hammock", label: "In der Hängematte schlafen", target: -1, d: d - 0.8 });
+  }
+  {
+    const spot = hangSpot(w, s, p);
+    if (spot) {
+      // schaut man in die Lücke (nicht auf einen der Bäume), geht Aufhängen vor Holzhacken
+      const across =
+        spot.axis === "x" ? Math.abs(p.fy) > Math.abs(p.fx) : Math.abs(p.fx) > Math.abs(p.fy);
+      opts.push({
+        kind: "hang",
+        label: "🪢 Hängematte aufhängen",
+        target: -1,
+        d: across ? -0.25 : 9,
+      });
+    }
   }
   // Schnee nehmen (WL-AK-85): nur in der Weihnachtszeit, auf Schnee und wenn sonst nichts geht
   if (!opts.length && s.xmas && p.snowballs < SNOWBALL.pocket && snowAt(w, p.x, p.y))
@@ -1288,6 +1378,16 @@ export function act(w: World, s: State, p: Player): string | null {
       p.relics.push(a.target);
       return `✨ Du hast ${it.icon} ${it.name === "Brille" || it.name === "Krone" || it.name === "Socke" ? "eine" : "einen"} ${it.name} gefunden! Gehört das vielleicht jemandem in der Burgruine?`;
     }
+    case "fill":
+      if (a.target === 1) return SALT_WATER;
+      p.flask = FLASK.sips;
+      return `Frisches Wasser! 🥤 ${FLASK.sips}/${FLASK.sips}`;
+    case "hang":
+      return hang(w, s, p);
+    case "hammock":
+      p.sleeping = true;
+      p.chop = null;
+      return "Gute Nacht in der Hängematte …";
     case "snow":
       p.snowballs++;
       return `❄️ Schneeball geformt (${p.snowballs})`;
@@ -1319,8 +1419,75 @@ export function eat(p: Player, kind?: FoodKind): string {
   if (p[k] <= 0) return `Kein ${FOODS[k].one} dabei.`;
   p[k]--;
   p.needs = k === "berries" ? eatBerry(p.needs) : eatFood(p.needs, FOODS[k].hunger);
-  return "Lecker!";
+  return `${FOODS[k].icon} Lecker! +${FOODS[k].hunger} % Hunger`;
 }
+
+// --- Durst und Trinkflasche (WL-AK-102) ----------------------------------------------
+export const FLASK = { sips: 5, drink: 25 };
+export const FLASK_EMPTY = "Deine Flasche ist leer – füll sie an einem Fluss oder See!";
+export const SALT_WATER =
+  "Das ist Salzwasser! Davon bekommt man nur noch mehr Durst. Such lieber einen Fluss oder See.";
+export const THIRSTY = "Du hast Durst – füll deine Flasche an einem Fluss oder See!";
+
+/** Ein Schluck aus der Trinkflasche */
+export function drinkSip(p: Player): string {
+  if (p.flask <= 0) return FLASK_EMPTY;
+  p.flask--;
+  p.needs = drink(p.needs, FLASK.drink);
+  return `💧 Ahh, erfrischend! +${FLASK.drink} % Durst (🥤 ${p.flask}/${FLASK.sips})`;
+}
+
+// --- Tarp und Hängematte (WL-AK-103) -------------------------------------------------
+const standing = (w: World, s: State, x: number, y: number): number | null => {
+  if (!inside(w, x, y)) return null;
+  const t = w.treeAt[idx(w, x, y)]!;
+  if (!t || isStump(s, t - 1) || w.trees[t - 1]!.fallen) return null;
+  return t - 1;
+};
+
+/** Hängematten-Platz auf dem Feld der Figur: frei, zwischen zwei gegenüberliegenden Bäumen */
+export function hangSpot(
+  w: World,
+  s: State,
+  p: { x: number; y: number },
+): (Hammock & { axis: "x" | "y" }) | null {
+  const x = Math.floor(p.x);
+  const y = Math.floor(p.y);
+  if (!inside(w, x, y)) return null;
+  const i = idx(w, x, y);
+  if (!terrainWalkable(w.terrain[i]!) || w.terrain[i] === T.BRIDGE || w.treeAt[i]) return null;
+  if (isHut(w, x, y) || tentAt(s, x, y) || fireAt(s, x, y) || hammockAt(s, x, y)) return null;
+  for (const axis of ["x", "y"] as const) {
+    const [dx, dy] = axis === "x" ? [1, 0] : [0, 1];
+    const a = standing(w, s, x - dx, y - dy);
+    const b = standing(w, s, x + dx, y + dy);
+    if (a !== null && b !== null) return { x, y, a, b, axis };
+  }
+  return null;
+}
+
+function hang(w: World, s: State, p: Player): string {
+  const spot = hangSpot(w, s, p);
+  if (!spot) return "Die Hängematte braucht zwei Bäume, einen links und einen rechts von dir.";
+  p.hammock = { x: spot.x, y: spot.y, a: spot.a, b: spot.b };
+  // die Figur tritt aus der Hängematte heraus
+  const out = nearFree(w, s, spot.x, spot.y);
+  p.x = out.x + 0.5;
+  p.y = out.y + 0.5;
+  return "🪢 Deine Hängematte hängt!";
+}
+
+/** Hängematte abnehmen: sie kommt zurück in die Tasche */
+export function unhang(p: Player): string {
+  if (!p.hammock) return "Deine Hängematte ist in der Tasche.";
+  p.hammock = null;
+  p.sleeping = false;
+  return "🪢 Hängematte abgenommen – sie ist wieder in der Tasche.";
+}
+
+export const nearOwnHammock = (p: Player) =>
+  !!p.hammock && Math.hypot(p.hammock.x + 0.5 - p.x, p.hammock.y + 0.5 - p.y) <= REACH + 0.3;
+export const HAMMOCK_FELL = "Deine Hängematte ist heruntergefallen!";
 
 /** Feld vor der Figur, auf dem gebaut wird */
 export function buildSpot(p: Player) {
@@ -1356,13 +1523,32 @@ export function canBridgeAt(w: World, s: State, x: number, y: number): boolean {
 
 export type BuildKind = "tent" | "fire" | "bridge" | "rod" | "lantern" | "snowman" | "handlantern";
 
+/** Was Bauwerk `kind` kostet: Holz und Glühwürmchen (WL-AK-100) */
+export function buildCost(kind: BuildKind): { wood: number; fireflies: number } {
+  if (kind === "lantern") return { wood: LANTERN.wood, fireflies: LANTERN.fireflies };
+  if (kind === "handlantern") return { wood: 0, fireflies: HAND_LANTERN.fireflies };
+  if (kind === "snowman") return { wood: XMAS.snowmanWood, fireflies: 0 };
+  return { wood: COSTS[kind], fireflies: 0 };
+}
+
+/** Was fürs Bauen noch fehlt, z. B. „3 Holz“ oder „1 Holz und 2 ✨“; null = genug (WL-AK-100) */
+export function buildMissing(p: Player, kind: BuildKind): string | null {
+  const c = buildCost(kind);
+  const parts: string[] = [];
+  if (p.wood < c.wood) parts.push(`${c.wood - p.wood} Holz`);
+  if (p.fireflies < c.fireflies) parts.push(`${c.fireflies - p.fireflies} ✨`);
+  return parts.length ? parts.join(" und ") : null;
+}
+
 export function build(w: World, s: State, p: Player, kind: BuildKind): string {
+  if (kind === "rod" && p.rod) return "Du hast schon eine Angel.";
+  if (kind === "snowman" && !s.xmas) return "Schneemänner gibt es nur in der Weihnachtszeit.";
+  const missing = buildMissing(p, kind);
+  if (missing) return `Dafür brauchst du noch ${missing}.`;
   if (kind === "lantern") return buildLantern(w, s, p);
   if (kind === "snowman") return buildSnowman(w, s, p);
   if (kind === "handlantern") return buildHandLantern(s, p);
   const cost = COSTS[kind];
-  if (kind === "rod" && p.rod) return "Du hast schon eine Angel.";
-  if (p.wood < cost) return `Dafür brauchst du ${cost} Holz.`;
   if (kind === "rod") {
     p.wood -= cost;
     p.rod = true;
@@ -1476,7 +1662,7 @@ export const WISH_TEXT: Record<WishKind, (n: number) => string> = {
   wood: (n) => `${n} 🪵 Holz für meinen Ofen`,
   cans: () => "1 🥫 Dose – ich bin so neugierig, was drin ist",
 };
-export const TEA = { max: 3, warmth: 40, rest: 15, hunger: 5 };
+export const TEA = { max: 3, warmth: 40, rest: 15, hunger: 5, thirst: 30 };
 export const WISH_THANKS = "Danke! Komm morgen wieder, dann habe ich einen neuen Wunsch.";
 
 export const atBurrow = (w: World, p: { x: number; y: number }) =>
@@ -1523,6 +1709,7 @@ export function drinkTea(p: Player): string {
     warmth: Math.min(100, p.needs.warmth + TEA.warmth),
     rest: Math.min(100, p.needs.rest + TEA.rest),
     hunger: Math.min(100, p.needs.hunger + TEA.hunger),
+    thirst: Math.min(100, (p.needs.thirst ?? 100) + TEA.thirst),
   };
   return "🍵 Mmh, warmer Tee!";
 }

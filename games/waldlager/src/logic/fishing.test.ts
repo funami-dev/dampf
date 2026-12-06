@@ -49,7 +49,7 @@ describe("WL-AK-54: Werkzeuge und Angel", () => {
     expect(COSTS.rod).toBe(5);
     expect(p.rod).toBe(false);
     p.wood = 4;
-    expect(build(w, s, p, "rod")).toBe("Dafür brauchst du 5 Holz.");
+    expect(build(w, s, p, "rod")).toBe("Dafür brauchst du noch 1 Holz.");
     p.wood = 12;
     expect(build(w, s, p, "rod")).toMatch(/Angel ist fertig/);
     expect([p.rod, p.wood]).toEqual([true, 7]);
@@ -101,7 +101,7 @@ describe("WL-AK-54: Werkzeuge und Angel", () => {
     p.needs.hunger = 40;
     expect(FOODS.fish.hunger).toBe(30);
     expect(foodsOf(p)).toEqual(["fish"]);
-    expect(eat(p, "fish")).toBe("Lecker!");
+    expect(eat(p, "fish")).toMatch(/Lecker! \+\d+ % Hunger/);
     expect([p.fish, p.needs.hunger]).toEqual([1, 70]);
   });
 

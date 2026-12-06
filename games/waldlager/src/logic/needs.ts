@@ -1,16 +1,19 @@
-/** Hunger, Müdigkeit, Fitness, Wärme (WL-AK-03/04/48). 100 = gut, 0 = leer. */
+/** Hunger, Durst, Müdigkeit, Fitness, Wärme (WL-AK-03/04/48/102). 100 = gut, 0 = leer. */
 export interface Needs {
   hunger: number;
+  /** Durst (WL-AK-102): sinkt in ca. 10 Min., Trinkflasche füllt auf */
+  thirst: number;
   rest: number;
   fitness: number;
   /** Wärme: sinkt nachts draußen ohne Feuer (Feedback fb_gt0srcqv) */
   warmth: number;
 }
 
-export const FULL: Needs = { hunger: 100, rest: 100, fitness: 100, warmth: 100 };
+export const FULL: Needs = { hunger: 100, thirst: 100, rest: 100, fitness: 100, warmth: 100 };
 
 export const RATES = {
   hungerPerSec: 100 / 720, // voll → leer in 12 Min.
+  thirstPerSec: 100 / 600, // voll → leer in 10 Min., im Schlaf halb so schnell (WL-AK-102)
   restPerSec: 100 / 960, // tagsüber 16 Min., nachts doppelt so schnell
   sleepPerSec: 100 / 40, // Schlafen im Zelt
   firePerSec: 100 / 180, // am Feuer sitzen (Müdigkeit)
@@ -51,7 +54,7 @@ const clamp = (v: number) => Math.max(0, Math.min(100, v));
 /** Schwäche (WL-AK-34): Tempo-Faktor; die stärkere Bremse zählt */
 export function speedFactor(n: Needs): number {
   const fit = n.fitness < 10 ? 0.6 : n.fitness < 25 ? 0.8 : 1;
-  const food = n.hunger <= 0 ? 0.6 : 1;
+  const food = n.hunger <= 0 || (n.thirst ?? 100) <= 0 ? 0.6 : 1;
   return Math.min(fit, food);
 }
 
@@ -82,11 +85,18 @@ export function stepNeeds(n: Needs, dt: number, c: NeedsCtx): Needs {
   if ((n.warmth ?? 100) < FREEZE) fitness -= RATES.freezeFit * dt;
   return {
     hunger: clamp(n.hunger - RATES.hungerPerSec * dt),
+    thirst: clamp((n.thirst ?? 100) - RATES.thirstPerSec * (c.sleeping ? 0.5 : 1) * dt),
     rest: clamp(rest),
     fitness: clamp(fitness),
     warmth: clamp(warmth),
   };
 }
+
+/** Trinken (WL-AK-102): ein Schluck aus der Flasche bzw. Tee */
+export const drink = (n: Needs, amount: number): Needs => ({
+  ...n,
+  thirst: clamp((n.thirst ?? 100) + amount),
+});
 
 export const eatBerry = (n: Needs): Needs => ({ ...n, hunger: clamp(n.hunger + RATES.berry) });
 /** Essen gibt Hunger zurück (WL-AK-42) */
