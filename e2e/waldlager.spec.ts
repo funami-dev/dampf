@@ -741,7 +741,8 @@ test("WL-AK-30: Brücke bauen, über den Fluss laufen, Trümmer ansehen", async 
   await page.keyboard.press("e");
   await expect(
     page.getByText(
-      /^Ein Stück Flugzeug! Die Spur führt nach .+ – (ganz nah|nicht mehr weit|noch weit weg)\.$/,
+      // beim ersten Mal kommt der Fund der Sonnenbrille dazu (WL-AK-107)
+      /^Ein Stück Flugzeug! Die Spur führt nach .+ – (ganz nah|nicht mehr weit|noch weit weg)\.( 👕 Gefunden: .+)?$/,
     ),
   ).toBeVisible();
   await expectNoErrors(errors);
@@ -2168,4 +2169,55 @@ test("WL-AK-105: Handy – kein seitliches Scrollen in Fenstern", async ({ page 
   await expect(page.locator(".wl-count")).toBeVisible();
   expect(await tooWide()).toEqual([]);
   expect(errors.filter((e) => !/relay\.test|WebSocket/.test(e))).toEqual([]);
+});
+
+test("WL-AK-108: Figur gestalten im Editor", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  await open(page);
+  const tap = (name: string | RegExp) =>
+    isMobile(page)
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  await tap("👕 Figur gestalten");
+  await expect(page.getByRole("heading", { name: "👕 Figur gestalten" })).toBeVisible();
+  for (const t of ["Kopf", "Kleidung", "Extras"])
+    await expect(page.getByRole("tab", { name: t })).toBeVisible();
+  const preview = page.locator('[data-e="preview"]');
+  const look = async () => JSON.parse((await preview.getAttribute("data-look"))!);
+  await tap("Frisur: Afro");
+  await tap("Haarfarbe: Blau");
+  expect(await look()).toMatchObject({ hair: "afro", hairColor: "blau" });
+  await page.getByRole("tab", { name: "Extras" }).click();
+  await expect(page.getByRole("button", { name: /Brille: Sonnenbrille/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Sonnenbrille/ })).toContainText("🔒");
+  await tap("Kopf: Basecap");
+  // drehen
+  await tap("Figur drehen");
+  await expect(preview).toHaveAttribute("data-dir", "hinten");
+  // Zufall ändert die Vorschau (mehrmals würfeln, falls es zufällig gleich bleibt)
+  const before = JSON.stringify(await look());
+  for (let k = 0; k < 5 && JSON.stringify(await look()) === before; k++) await tap("🎲 Zufall");
+  expect(JSON.stringify(await look())).not.toBe(before);
+  await page.getByRole("tab", { name: "Kopf" }).click();
+  await tap("Frisur: Afro");
+  await tap("Fertig");
+  await expect(page.getByRole("heading", { name: "Die Gestrandeten" })).toBeVisible();
+  await tap("Los geht's");
+  await landed(page);
+  const me = async () => (await state(page)).me as unknown as { look: { hair: string } };
+  expect((await me()).look.hair).toBe("afro");
+  // im Spiel über das Menü ändern, ohne die Welt zu verlassen
+  await tap("Menü");
+  await tap("👕 Figur gestalten");
+  await tap("Frisur: Iro");
+  await tap("Fertig");
+  await expect.poll(async () => (await state(page)).screen).toBe("play");
+  expect((await me()).look.hair).toBe("iro");
+  // Neuladen behält das Aussehen
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await tap("Weiterspielen");
+  await expect.poll(async () => (await me()).look.hair).toBe("iro");
+  await expectNoErrors(errors);
 });

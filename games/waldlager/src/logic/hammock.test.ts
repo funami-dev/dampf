@@ -98,6 +98,22 @@ describe("WL-AK-103: Tarp und Hängematte", () => {
     expect(free(w, s, a.x, a.y)).toBe(true);
   });
 
+  it("Blick auf einen Baum: Holzhacken geht vor Aufhängen", () => {
+    const { w, s, p, all } = setup();
+    for (const sp of all) {
+      // seitlich (quer zur Lücke) steht ein dritter Baum
+      const [dx, dy] = sp.axis === "x" ? [0, 1] : [1, 0];
+      for (const sg of [1, -1]) {
+        const t = w.treeAt[(sp.y + dy * sg) * w.size + sp.x + dx * sg];
+        if (!t) continue;
+        Object.assign(p, { x: sp.x + 0.5, y: sp.y + 0.5, fx: dx * sg, fy: dy * sg });
+        expect(actionFor(w, s, p)?.kind).toBe("chop");
+        return;
+      }
+    }
+    throw new Error("kein Platz mit drittem Baum");
+  });
+
   it("Aufwachen nach Müdigkeit: Zelt → Hängematte → Start", () => {
     const { w, s, p, all } = setup();
     const a = all[0]!;

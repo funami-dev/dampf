@@ -11,8 +11,19 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.32.1",
+  "version": "1.33.0",
   "changelog": [
+    {
+      "version": "1.33.0",
+      "date": "2026-12-06",
+      "time": "14:30",
+      "items": [
+        "Neu: 👕 Figur gestalten – Hautfarbe, Augen, Frisur, Haarfarbe, Bart, Kleidung, Schuhe, Brille und Hut",
+        "Manche Kleidung findest du erst auf der Insel – sogar Ebenezers Zylinder 🎩",
+        "Die dicke Jacke hält dich nachts doppelt so lange warm 🧥",
+        "Fehler behoben: Zwischen zwei Bäumen kannst du wieder einen dritten Baum fällen"
+      ]
+    },
     {
       "version": "1.32.1",
       "date": "2026-12-06",

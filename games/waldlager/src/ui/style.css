@@ -1065,7 +1065,9 @@
   width: 100%;
 }
 .wl-ed-opt {
-  font: 600 13px/1.1 system-ui, sans-serif;
+  font:
+    600 13px/1.1 system-ui,
+    sans-serif;
   color: #1f3b17;
   background: #f4efe1;
   border: 2px solid transparent;

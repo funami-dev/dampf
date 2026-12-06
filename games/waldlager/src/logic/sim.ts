@@ -920,6 +920,7 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       events.push({ player: p.id, text: STONES_FOUND });
     }
     const ca = w.castle;
+    let castleEv: GameEvent | null = null;
     if (
       ca &&
       !p.castleSeen &&
@@ -929,14 +930,16 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       // tagsüber gleich mit dem Hinweis aufs Gespenst, damit keine Meldung die andere verdrängt
       const hint = !isNight(s.total) && !ghostHappy(s);
       if (hint) p.ghostHintDay = dayOfTotal(s.total);
-      events.push({ player: p.id, text: hint ? `${CASTLE_FOUND} ${GHOST_DAY}` : CASTLE_FOUND });
+      castleEv = { player: p.id, text: hint ? `${CASTLE_FOUND} ${GHOST_DAY}` : CASTLE_FOUND };
+      events.push(castleEv);
     }
     // Dicke Jacke in der Schatztruhe der Burgruine (WL-AK-107)
-    if (chestNear(w, s, p)?.where === "castle" && find(p, "dickjacke"))
-      events.push({
-        player: p.id,
-        text: `In der Schatztruhe liegt eine dicke Jacke! ${foundText("dickjacke")}`,
-      });
+    // (gleich mit der Burg-Meldung, damit keine Meldung die andere verdrängt)
+    if (chestNear(w, s, p)?.where === "castle" && find(p, "dickjacke")) {
+      const t = `In der Schatztruhe liegt eine dicke Jacke! ${foundText("dickjacke")}`;
+      if (castleEv) castleEv.text += ` ${t}`;
+      else events.push({ player: p.id, text: t });
+    }
     stepVisitors(w, s, p, events);
     if (!p.radio && nearPlane(w, p)) {
       p.radio = true;
@@ -1273,8 +1276,11 @@ export function actionFor(
     const spot = nearOwnHammock(p) ? null : hangSpot(w, s, p);
     if (spot) {
       // schaut man in die Lücke (nicht auf einen der Bäume), geht Aufhängen vor Holzhacken
+      // und schaut auch nicht auf einen anderen Baum (dann bleibt es Holzhacken)
+      const ahead = buildSpot(p);
       const across =
-        spot.axis === "x" ? Math.abs(p.fy) > Math.abs(p.fx) : Math.abs(p.fx) > Math.abs(p.fy);
+        (spot.axis === "x" ? Math.abs(p.fy) > Math.abs(p.fx) : Math.abs(p.fx) > Math.abs(p.fy)) &&
+        standing(w, s, ahead.x, ahead.y) === null;
       opts.push({
         kind: "hang",
         label: "🪢 Hängematte aufhängen",
