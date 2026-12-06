@@ -1709,6 +1709,54 @@ test("WL-AK-90: Handy – Tippen trifft auch direkt nach dem Laufen, genau einma
   expect(errors).toEqual([]);
 });
 
+test("WL-AK-90: Handy – Startbildschirm liegt über den Rad-Knöpfen", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobile");
+  test.setTimeout(120_000);
+  // Rad-Knöpfe, die an ihrer Mitte zu treffen sind (ein Fenster darüber verdeckt sie)
+  const onTop = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLButtonElement>(".wl-actions button, .wl-bottom button")]
+        .filter((b) => {
+          const r = b.getBoundingClientRect();
+          if (!r.width || !r.height) return false;
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return !!hit && b.contains(hit);
+        })
+        .map((b) => b.dataset.b ?? b.textContent),
+    );
+  // Startbildschirm
+  const errors0 = trackErrors(page);
+  await open(page);
+  await expect(page.getByRole("button", { name: "Los geht's" })).toBeVisible();
+  expect(await onTop()).toEqual([]);
+  expect(errors0).toEqual([]);
+});
+
+test("WL-AK-90: Handy – Karte liegt über den Rad-Knöpfen", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobile");
+  test.setTimeout(120_000);
+  const onTop = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLButtonElement>(".wl-actions button, .wl-bottom button")]
+        .filter((b) => {
+          const r = b.getBoundingClientRect();
+          if (!r.width || !r.height) return false;
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return !!hit && b.contains(hit);
+        })
+        .map((b) => b.dataset.b ?? b.textContent),
+    );
+  const { errors, tap, resume } = await startGame(page, "2026-12-05");
+  const [cx, cy] = (await state(page)).plane.cells[0]!;
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! - 1.5, y! + 0.5), [cx, cy]);
+  await expect.poll(async () => (await state(page)).me.radio).toBe(true);
+  await resume();
+  await tap("🗺️ Karte");
+  await expect(page.getByRole("list", { name: "Legende" })).toBeVisible();
+  expect(await onTop()).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test("WL-AK-90: Handy – kein Knopf verdeckt einen anderen, auch beim Laufen", async ({ page }) => {
   test.skip(!isMobile(page), "nur Mobile");
   test.setTimeout(120_000);
