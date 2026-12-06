@@ -42,6 +42,7 @@ interface WlState {
     rod: boolean;
     tent: { x: number; y: number } | null;
     radio: boolean;
+    islandMap: boolean;
     landing: number;
     home: { x: number; y: number };
   };
@@ -1929,6 +1930,27 @@ test("WL-AK-95: Orte auf der Karte mit Legende", async ({ page }) => {
   await resume();
   await tap("🗺️ Karte");
   await expect(legend.getByText("🍵 Hügelhöhle")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-110: Inselkarte vom Leuchtturmwärter", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  expect((await state(page)).me.radio).toBe(false);
+  await expect(page.getByRole("button", { name: "🗺️ Karte" })).toBeHidden();
+  const spot = (await hooks(page, (h) => h.lighthouseSpot()))!;
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5), spot);
+  await expect.poll(async () => (await state(page)).me.islandMap).toBe(true);
+  await expect(page.getByText(/Leuchtturmwärter schickt dir eine Inselkarte/)).toBeVisible();
+  expect((await state(page)).me.radio).toBe(false);
+  await resume();
+  await tap("🗺️ Karte");
+  await expect(
+    page.getByRole("list", { name: "Spieler" }).getByText(/X \d+ · Y \d+/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Legende" }).getByText("🗼 Leuchtturm"),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
 

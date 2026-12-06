@@ -124,6 +124,8 @@ export interface PlayerSnap {
   basketAt?: number | null;
   relics?: number[];
   radio: boolean;
+  /** fehlt bei älteren Gastgebern (WL-AK-110) */
+  islandMap?: boolean;
   landing: number;
 }
 
@@ -336,6 +338,7 @@ function playerSnap(p: unknown): p is PlayerSnap {
     (p.basketAt === undefined || p.basketAt === null || num(p.basketAt)) &&
     (p.relics === undefined || isRelics(p.relics)) &&
     bool(p.radio) &&
+    (p.islandMap === undefined || bool(p.islandMap)) &&
     num(p.landing)
   );
 }
@@ -556,6 +559,7 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       basketAt: p.basketAt,
       relics: [...p.relics],
       radio: p.radio,
+      islandMap: p.islandMap,
       landing: +p.landing.toFixed(2),
     })),
   };
@@ -614,6 +618,7 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       s.players[q.id] ??
       (s.players[q.id] = {
         ...q,
+        islandMap: q.islandMap === true,
         needs: { ...q.needs, warmth: q.needs.warmth ?? 100, thirst: q.needs.thirst ?? 100 },
         apples: 0,
         coconuts: 0,
@@ -700,6 +705,7 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       basketAt: q.basketAt ?? null,
       relics: q.relics ? [...q.relics] : [],
       radio: q.radio,
+      islandMap: q.islandMap === true,
       landing: q.landing,
       sleeping: local ? p.sleeping && q.sleeping : q.sleeping,
     });

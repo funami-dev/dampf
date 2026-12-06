@@ -64,6 +64,7 @@ import {
   drinkSip,
   unhang,
   nearOwnHammock,
+  hasMap,
   hangSpot,
   FLASK,
   giveWish,
@@ -1087,7 +1088,7 @@ window.addEventListener("keydown", (e) => {
     chopTimer = 0.45;
   }
   if (e.code === "KeyQ") doEat();
-  if (e.code === "KeyF" && screen === "play" && me().radio) openRadio();
+  if (e.code === "KeyF" && screen === "play" && hasMap(me())) openRadio();
   if (e.code === "KeyT" && screen === "play") {
     toggleBuild(false);
     openBook(() => resume());
@@ -1464,7 +1465,7 @@ function mapPois(): { icon: string; name: string; x: number; y: number; seen: bo
 /** Funkgerät: alle Spieler mit Koordinaten und Inselkarte (WL-AK-25) */
 let radioTimer: ReturnType<typeof setInterval> | null = null;
 function openRadio() {
-  if (screen !== "play" || !me().radio) return;
+  if (screen !== "play" || !hasMap(me())) return;
   toggleBuild(false);
   const el = panel(`<h2>🗺️ Karte</h2>
     <ul class="wl-radio" aria-label="Spieler"></ul>
@@ -3285,7 +3286,7 @@ function updateHud() {
     mode === "host"
       ? `Online · ${Object.keys(state.players).length}`
       : `Gast · ${Object.keys(state.players).length}`;
-  $<HTMLButtonElement>('[data-b="radio"]').hidden = !p.radio;
+  $<HTMLButtonElement>('[data-b="radio"]').hidden = !hasMap(p);
   $<HTMLButtonElement>('[data-b="chest"]').hidden = !chestNear(world, state, p);
   $<HTMLButtonElement>('[data-b="give"]').hidden =
     !nearbyPlayer(state, p) || foodsOf(p).length === 0;
@@ -3443,6 +3444,7 @@ if (debugEnabled) {
           sleeping: p.sleeping,
           inHammock: p.sleeping && nearOwnHammock(p),
           radio: p.radio,
+          islandMap: p.islandMap,
           landing: p.landing,
           home: p.home,
           burrowSeen: p.burrowSeen,

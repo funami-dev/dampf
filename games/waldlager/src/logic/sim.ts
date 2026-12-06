@@ -207,6 +207,8 @@ export interface Player {
   home: { x: number; y: number };
   /** Funkgerät aus dem Flugzeug (pro Welt) */
   radio: boolean;
+  /** Inselkarte vom Leuchtturmwärter oder Hügel-Wichtel (WL-AK-110) */
+  islandMap: boolean;
   /** Restzeit der Fallschirm-Landung in Sekunden */
   landing: number;
 }
@@ -693,6 +695,7 @@ export function addPlayer(
     chop: null,
     home,
     radio: false,
+    islandMap: false,
     landing: LANDING.seconds,
   };
   s.players[id] = p;
@@ -971,10 +974,14 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
       w.burrow &&
       w.burrow.x >= 0 &&
       Math.hypot(w.burrow.x + 0.5 - p.x, w.burrow.y + 0.5 - p.y) <= BURROW.see;
-    if (atBurrow && (!p.burrowSeen || !p.ring)) {
+    if (atBurrow && (!p.burrowSeen || !p.ring || !hasMap(p))) {
       const parts: string[] = [];
       if (!p.burrowSeen) parts.push(BURROW_FOUND);
       if (!p.ring) parts.push(RING_GIFT);
+      if (!hasMap(p)) {
+        parts.push(MAP_FROM_BURROW);
+        p.islandMap = true;
+      }
       p.burrowSeen = true;
       p.ring = true;
       events.push({ player: p.id, text: parts.join(" ") });
@@ -2182,6 +2189,12 @@ export function landmarkCells(w: World): Set<number> {
 export const SCENT = { every: 120, minDist: 15 };
 
 export const BURROW_FOUND = "🍵 Du hast die versteckte Hügelhöhle gefunden!";
+/** Karte der Insel: Funkgerät oder geschenkte Inselkarte (WL-AK-110) */
+export const hasMap = (p: { radio: boolean; islandMap?: boolean }) => p.radio || !!p.islandMap;
+export const MAP_FROM_LIGHTHOUSE =
+  "🗺️ Der Leuchtturmwärter schickt dir eine Inselkarte im Korb – jetzt hast du eine Karte der Insel!";
+export const MAP_FROM_BURROW =
+  "🗺️ Der Hügel-Wichtel schenkt dir eine Inselkarte – jetzt hast du eine Karte der Insel!";
 export const RING_GIFT =
   "💍 Der Hügel-Wichtel schenkt dir einen Wichtelring! Steck ihn an, dann sehen dich die Tiere nicht.";
 export const RING = { wear: 60, rest: 300 };
@@ -2472,10 +2485,18 @@ export function returnRelic(w: World, s: State, p: Player): string {
 function stepVisitors(w: World, s: State, p: Player, events: GameEvent[]) {
   pushFromEbenezer(w, s, p);
   const lh = w.lighthouse;
-  if (lh && !p.lighthouseSeen && Math.hypot(lh.x + 0.5 - p.x, lh.y + 0.5 - p.y) <= LANDMARK_SEE) {
+  const lhDist = lh ? Math.hypot(lh.x + 0.5 - p.x, lh.y + 0.5 - p.y) : Infinity;
+  const parts: string[] = [];
+  if (lh && !p.lighthouseSeen && lhDist <= LANDMARK_SEE) {
     p.lighthouseSeen = true;
-    events.push({ player: p.id, text: LIGHTHOUSE_FOUND });
+    parts.push(LIGHTHOUSE_FOUND);
   }
+  // Inselkarte im Korb (WL-AK-110): wie das Funkgerät am Flugzeug, zählt nicht als Korb des Tages
+  if (lh && !hasMap(p) && lhDist <= LIGHTHOUSE.see) {
+    p.islandMap = true;
+    parts.push(MAP_FROM_LIGHTHOUSE);
+  }
+  if (parts.length) events.push({ player: p.id, text: parts.join(" ") });
   if (p.basketAt !== null && p.basketAt <= s.total)
     events.push({ player: p.id, text: basketDown(s, p) });
   const ca = w.castle;
