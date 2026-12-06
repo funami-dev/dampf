@@ -19,6 +19,10 @@ function shade(hex: string, f: number) {
 }
 
 /** Zeichnet die Figur in `g` (Leinwand mindestens FIG_W × FIG_H, Maßstab 1) */
+/** Farbe des Oberteils (Lieblingsfarbe; Dicke Jacke und Weihnachtspulli haben eigene) */
+export const topColor = (color: string, look: Look) =>
+  look.top === "dickjacke" ? "#6e5a3a" : look.top === "xmaspulli" ? "#c0392b" : color;
+
 export function drawFigure(
   g: CanvasRenderingContext2D,
   color: string,
@@ -73,7 +77,7 @@ export function drawFigure(
 
   // --- Oberteil ---
   const top = look.top;
-  const body = top === "dickjacke" ? "#6e5a3a" : top === "xmaspulli" ? "#c0392b" : color;
+  const body = topColor(color, look);
   const tee = top === "tshirt" || top === "dino" || top === "ananas" || top === "rakete";
   if (legs === "rock") {
     R(3, 15, 7, 1, legsC);

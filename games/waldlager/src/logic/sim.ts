@@ -788,7 +788,7 @@ export function movePlayer(w: World, s: State, p: Player, input: Input, dt: numb
     return;
   }
   p.moving = len > 0.15 && !p.sleeping;
-  if (len > 0.15 && p.sleeping) wake(p);
+  if (len > 0.15 && p.sleeping) wakeUp(w, s, p);
   if (!p.moving) {
     p.running = false;
     return;
@@ -811,8 +811,90 @@ export const atFire = (s: State, p: { x: number; y: number }) =>
     (f) => f.until > s.total && Math.hypot(f.x + 0.5 - p.x, f.y + 0.5 - p.y) <= FIRE.warm,
   );
 
-function wake(p: Player) {
+/** Aufstehen: aus der Hängematte aufs Ausstiegsfeld; eingeschlossen → befreien (WL-AK-109) */
+export function wakeUp(w: World, s: State, p: Player) {
+  if (p.sleeping && p.hammock && nearOwnHammock(p)) {
+    const h = p.hammock;
+    const out = exitSpot(w, s, h, p);
+    p.x = out.x + 0.5;
+    p.y = out.y + 0.5;
+    p.fx = out.x - h.x;
+    p.fy = out.y - h.y;
+  }
   p.sleeping = false;
+  unstick(w, s, p);
+}
+
+/** Kommt man von Feld (x, y) mindestens `far` Felder weit? (WL-AK-109) */
+export function canEscape(w: World, s: State, x: number, y: number, far = 10): boolean {
+  if (!free(w, s, x, y)) return false;
+  const seen = new Set<number>([y * w.size + x]);
+  let front: [number, number][] = [[x, y]];
+  for (let d = 0; d < far; d++) {
+    const next: [number, number][] = [];
+    for (const [cx, cy] of front)
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        const k = ny * w.size + nx;
+        if (seen.has(k) || !free(w, s, nx, ny)) continue;
+        seen.add(k);
+        next.push([nx, ny]);
+      }
+    if (!next.length) return false;
+    if (seen.size > 2000) return true;
+    front = next;
+  }
+  return true;
+}
+
+/** Nächstes freies Feld mit Weg nach draußen */
+function nearEscape(w: World, s: State, x: number, y: number) {
+  for (let r = 0; r < 30; r++) {
+    let best: { x: number; y: number } | null = null;
+    let bd = Infinity;
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const d = Math.hypot(dx, dy);
+        if (d < bd && canEscape(w, s, x + dx, y + dy)) {
+          bd = d;
+          best = { x: x + dx, y: y + dy };
+        }
+      }
+    if (best) return best;
+  }
+  return { x: w.start.x, y: w.start.y };
+}
+
+/** Steht die Figur eingeschlossen, kommt sie aufs nächste Feld mit Weg nach draußen */
+export function unstick(w: World, s: State, p: { x: number; y: number }) {
+  const x = Math.floor(p.x);
+  const y = Math.floor(p.y);
+  if (canEscape(w, s, x, y)) return;
+  const o = nearEscape(w, s, x, y);
+  p.x = o.x + 0.5;
+  p.y = o.y + 0.5;
+}
+
+/** Ausstiegsfeld der Hängematte: quer zur Lücke, nie schräg, mit Weg nach draußen */
+export function exitSpot(w: World, s: State, h: Hammock, near: { x: number; y: number }) {
+  const yAxis = w.trees[h.a]?.x === h.x; // Bäume oben und unten → seitlich aussteigen
+  const cand = (
+    yAxis
+      ? [h.x - 1, h.x + 1].map((x) => ({ x, y: h.y }))
+      : [h.y - 1, h.y + 1].map((y) => ({ x: h.x, y }))
+  ).sort(
+    (a, b) =>
+      Math.hypot(a.x + 0.5 - near.x, a.y + 0.5 - near.y) -
+      Math.hypot(b.x + 0.5 - near.x, b.y + 0.5 - near.y),
+  );
+  return cand.find((c) => canEscape(w, s, c.x, c.y)) ?? nearEscape(w, s, h.x, h.y);
 }
 
 export interface GameEvent {
@@ -951,7 +1033,7 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
     // Hängematte fällt, wenn einer ihrer Bäume gefällt wurde (WL-AK-103)
     if (p.hammock && (isStump(s, p.hammock.a) || isStump(s, p.hammock.b))) {
       if (p.sleeping && Math.hypot(p.hammock.x + 0.5 - p.x, p.hammock.y + 0.5 - p.y) <= REACH + 0.3)
-        wake(p);
+        wakeUp(w, s, p);
       p.hammock = null;
       events.push({ player: p.id, text: HAMMOCK_FELL });
     }
@@ -974,7 +1056,7 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
     if (p.needs.fitness <= 0) p.exhausted = true;
     if (p.exhausted && p.needs.fitness >= 20) p.exhausted = false;
     if (p.sleeping && p.needs.rest >= 100) {
-      wake(p);
+      wakeUp(w, s, p);
       events.push({ player: p.id, text: "Ausgeschlafen!" });
     }
     if (p.needs.rest <= 0 && !p.sleeping) {
@@ -1268,8 +1350,16 @@ export function actionFor(
   if (p.hammock) {
     const h = p.hammock;
     const d = Math.hypot(h.x + 0.5 - p.x, h.y + 0.5 - p.y);
+    // schaut man auf die eigene Hängematte, geht Schlafen vor (z. B. vor Beeren pflücken)
+    const ahead = buildSpot(p);
+    const facing = ahead.x === h.x && ahead.y === h.y;
     if (d <= REACH + 0.3)
-      opts.push({ kind: "hammock", label: "In der Hängematte schlafen", target: -1, d: d - 0.8 });
+      opts.push({
+        kind: "hammock",
+        label: "In der Hängematte schlafen",
+        target: -1,
+        d: facing ? -1 : d - 0.8,
+      });
   }
   {
     // neben der eigenen Hängematte geht Schlafen vor (kein erneutes Aufhängen)
@@ -1303,7 +1393,7 @@ export function act(w: World, s: State, p: Player): string | null {
   if (!a) return null;
   switch (a.kind) {
     case "wake":
-      wake(p);
+      wakeUp(w, s, p);
       return "Guten Morgen!";
     case "sleep":
       p.sleeping = true;
@@ -1504,10 +1594,12 @@ function hang(w: World, s: State, p: Player): string {
   const spot = hangSpot(w, s, p);
   if (!spot) return "Die Hängematte braucht zwei Bäume, einen links und einen rechts von dir.";
   p.hammock = { x: spot.x, y: spot.y, a: spot.a, b: spot.b };
-  // die Figur tritt aus der Hängematte heraus
-  const out = nearFree(w, s, spot.x, spot.y);
+  // die Figur tritt quer zur Lücke zurück, dorthin, wo sie herkam (WL-AK-109)
+  const out = exitSpot(w, s, p.hammock, { x: p.x - p.fx, y: p.y - p.fy });
   p.x = out.x + 0.5;
   p.y = out.y + 0.5;
+  p.fx = spot.x - out.x;
+  p.fy = spot.y - out.y;
   return "🪢 Deine Hängematte hängt!";
 }
 

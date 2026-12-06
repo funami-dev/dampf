@@ -6,12 +6,14 @@ import {
   act,
   actionFor,
   addPlayer,
+  canEscape,
   createState,
   free,
   hangSpot,
   nearOwnHammock,
   stepWorld,
   unhang,
+  wakeUp,
   type Player,
   type State,
 } from "./sim.ts";
@@ -163,5 +165,62 @@ describe("WL-AK-103: Tarp und Hängematte", () => {
     applySnap(gs, snap, "gast", true, w);
     expect(gs.players.me!.hammock).toEqual(h);
     expect(parseGuest({ v: 1, k: "unhang" })).toEqual({ v: 1, k: "unhang" });
+  });
+});
+
+describe("WL-AK-109: Hängematte ohne Festhängen", () => {
+  const cell = (p: Player) => ({ x: Math.floor(p.x), y: Math.floor(p.y) });
+  it("nach Aufhängen und Aufstehen: direkt daneben (nicht schräg) und mit Weg nach draußen", () => {
+    const { w, all } = setup();
+    for (const sp of all.slice(0, 80)) {
+      const s = createState(w);
+      const p = addPlayer(w, s, "me", "Lea", "#3498db");
+      p.landing = 0;
+      stand(p, sp);
+      if (actionFor(w, s, p)?.kind !== "hang") continue;
+      act(w, s, p);
+      for (const phase of ["hang", "wake"]) {
+        const c = cell(p);
+        // zu Fuß kommt man nur quer zur Lücke heran; ist dort alles zu, gilt nur „Weg nach draußen“
+        const side = (
+          sp.axis === "x"
+            ? [
+                [0, 1],
+                [0, -1],
+              ]
+            : [
+                [1, 0],
+                [-1, 0],
+              ]
+        ).some(([dx, dy]) => canEscape(w, s, sp.x + dx!, sp.y + dy!));
+        if (side) expect(Math.abs(c.x - sp.x) + Math.abs(c.y - sp.y), phase).toBe(1);
+        expect(canEscape(w, s, c.x, c.y), phase).toBe(true);
+        if (phase === "hang") {
+          p.needs.rest = 20;
+          expect(actionFor(w, s, p)?.kind).toBe("hammock");
+          act(w, s, p);
+          expect(p.sleeping).toBe(true);
+          wakeUp(w, s, p);
+          expect(p.sleeping).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("eingeschlossen gespeicherte Figur kommt beim Laden frei", () => {
+    const { w, s, p } = setup();
+    // ein Feld finden, das rundum zu ist (z. B. zwischen Bäumen)
+    let stuck: { x: number; y: number } | null = null;
+    for (let y = 2; y < w.size - 2 && !stuck; y++)
+      for (let x = 2; x < w.size - 2 && !stuck; x++)
+        if (free(w, s, x, y) && !canEscape(w, s, x, y)) stuck = { x, y };
+    expect(stuck).not.toBeNull();
+    Object.assign(p, { x: stuck!.x + 0.5, y: stuck!.y + 0.5 });
+    const store = memory();
+    save(store, 42, s, "me");
+    const q = load(store)!;
+    const me = q.state.players.me!;
+    expect(canEscape(q.world, q.state, Math.floor(me.x), Math.floor(me.y))).toBe(true);
+    expect(Math.hypot(me.x - p.x, me.y - p.y)).toBeLessThan(15);
   });
 });

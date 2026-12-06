@@ -142,6 +142,22 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
     Gespenster-Sachen und Weihnachtsbäume wie bisher.
   - Koordinaten sind die Feldnummern: X und Y von 0 bis 255.
 - Ohne Funkgerät gibt es keine Koordinaten und keine Karte. Man muss sich am Gelände orientieren.
+  Ausnahme: Inselkarten vom Hügel-Wichtel und vom Leuchtturmwärter (siehe unten).
+- **Inselkarte als Geschenk** (Feedback `fb_fp7llmcc`, Version 1.34): Wie das Funkgerät am
+  Flugzeug gibt es die Karte auch am **Leuchtturm** und an der **Hügelhöhle** – einfach durchs
+  Hinkommen, ohne Knopf:
+  - Kommt man zum ersten Mal auf 3 Felder an den Leuchtturm, lässt der Wärter den Korb herunter:
+    „🗺️ Der Leuchtturmwärter schickt dir eine Inselkarte im Korb – jetzt hast du eine Karte der
+    Insel!“ (zählt nicht als Korb des Tages).
+  - Kommt man zum ersten Mal auf 3 Felder an die Hügelhöhle: „🗺️ Der Hügel-Wichtel schenkt dir
+    eine Inselkarte – jetzt hast du eine Karte der Insel!“ (zusätzlich zur Fund-Meldung der Höhle).
+  - Die Inselkarte ist **dieselbe Karte wie mit dem Funkgerät** (Knopf „🗺️ Karte“, Taste F, mit
+    Spielerliste, Koordinaten, Orten und Legende). Die Kompass-Nadel 🏠 zur Hütte gibt es weiter
+    nur mit Funkgerät.
+  - Hat man schon eine Karte (Funkgerät oder die andere Inselkarte), gibt es keine zweite und
+    keine Meldung.
+  - Die Karte gilt **pro Welt und Figur** (wie das Funkgerät), wird gespeichert und geht im
+    Mehrspieler an die Gäste.
 - **Kompass** (Feedback `fb_nqi67r2h`): oben neben der Uhr, immer sichtbar, mit N/O/S/W (Norden =
   oben im Spielbild). **Mit Funkgerät** zeigt zusätzlich eine Nadel 🏠 die Richtung zur Hütte.
   **Nach der Fallschirm-Landung** zeigt eine rote Nadel ✈️ 4 Sekunden lang die Richtung zum
@@ -407,6 +423,18 @@ Drei Leisten von 0 bis 100 % stehen immer oben im Bild:
     Tasche). Wird einer der beiden Bäume gefällt, fällt sie herunter und ist wieder in der Tasche
     („Deine Hängematte ist heruntergefallen!“).
   - Keine Truhe in der Hängematte. Alle sehen sie; sie wird gespeichert.
+  - **Nie festhängen** (Feedback `fb_wle5bspi`, Version 1.33.1): Beim Aufhängen tritt die Figur
+    auf das freie Feld **quer zur Lücke** zurück, von dem sie gekommen ist (zuerst das Feld hinter
+    ihr), **nie schräg**. Von diesem Feld führt immer ein Weg weg. Gibt es keins, kommt sie auf das
+    nächste freie Feld, von dem aus man mindestens 10 Felder weit laufen kann.
+  - **In der Hängematte liegen** (Version 1.33.1): Beim Schlafen liegt die eigene Figur **sichtbar
+    in der Hängematte**, mit ihrem Aussehen (Haut, Haare, Kopfbedeckung) unter einer Decke in der
+    Farbe ihres Oberteils; leise „z“ steigen auf. Auch die anderen Spieler sehen das.
+  - **Aufstehen** (Knopf „Aufstehen“, Joystick, Pfeiltasten oder Ausgeschlafen) setzt die Figur
+    wieder auf ihr Ausstiegsfeld neben der Hängematte, mit Blick von ihr weg.
+  - **Alte Spielstände:** Steht eine Figur beim Laden oder beim Aufstehen auf einem Feld, von dem
+    aus sie keine 10 Felder weit kommt (eingeschlossen), kommt sie auf das nächste freie Feld, von
+    dem aus das geht.
 - **Truhe im Zelt** (Feedback `fb_7fx13soz`): Jedes Zelt hat eine Truhe mit 10 Plätzen. Wer am
   Zelt steht (auch an fremden), sieht „📦 Truhe“ und kann hineinlegen und **herausnehmen** – das
   gilt für alle Spieler. Die Truhe zieht mit, wenn man sein Zelt neu aufbaut.
@@ -1444,6 +1472,18 @@ Figur steht.
   Kopf/Kleidung/Extras; Frisur „Afro“, Haarfarbe „Blau“, Sonnenbrille ist 🔒; „🎲 Zufall“ ändert
   die Vorschau; „Fertig“ → im Spiel zeigt der Test-Hook das gewählte Aussehen; Neuladen behält es.
   Über das Menü im Spiel lässt es sich ändern, ohne die Welt zu verlassen.
+- **WL-AK-109** (Vitest) Hängematte ohne Festhängen: Für alle Hängematten-Plätze einer Testwelt
+  steht die Figur nach dem Aufhängen auf einem freien Feld direkt (nicht schräg) neben der
+  Hängematte und kann von dort mindestens 10 Felder weit laufen; nach Schlafen und Aufstehen
+  ebenso. Eine eingeschlossen gespeicherte Figur kommt beim Laden auf ein Feld mit Weg nach
+  draußen. (E2E Desktop + Mobile) Aufhängen, schlafen: die Figur liegt in der Hängematte
+  (Test-Hook); Aufstehen über Knopf bzw. Joystick, dann 3 Sekunden laufen → die Figur ist
+  mindestens 2 Felder weiter.
+- **WL-AK-110** (Vitest) Inselkarte als Geschenk: Erstes Herankommen (3 Felder) an Leuchtturm
+  bzw. Hügelhöhle gibt die Karte mit Meldung, nur einmal und nicht, wenn man schon eine Karte
+  (Funkgerät) hat; der Korb des Tages bleibt frei; übersteht Speichern/Laden und Schnappschuss;
+  Kompass-Nadel 🏠 nur mit Funkgerät. (E2E) Ohne Funkgerät zum Leuchtturm teleportieren →
+  Meldung, Knopf „🗺️ Karte“ erscheint, die Karte zeigt Spielerliste mit Koordinaten und 🗼.
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte

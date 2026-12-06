@@ -88,7 +88,9 @@ Das Spiel macht **keine Gesundheitsversprechen**.
     oben nicht viel leerer Himmel bleibt (Feedback `fb_96pg9w7f`).
 - **Licht in jedem Raum** (Version 1.7, Wunsch im Chat): Jeder der 6 Räume hat eine Deckenlampe und
   an der Wand zum Treppenhaus einen kleinen Lichtschalter.
-  - **Antippen eines Raums** schaltet sein Licht an oder aus (leiser Klick).
+  - **Licht schalten** (ab Version 1.13): Antippen des **Lichtschalters** an der Wand schaltet das
+    Licht an oder aus (leiser Klick), ebenso der Knopf „💡“ in der Raum-Ansicht (siehe unten).
+    Antippen des übrigen Raums öffnet die Raum-Ansicht.
   - Nachts sind Räume ohne Licht dunkel, mit Licht warm erleuchtet; die Lampe hat einen weichen
     Lichtschein. Tagsüber glimmt nur die Lampe.
   - **Der Wichtel schaltet selbst:** Kommt er nachts wach in einen dunklen Raum, macht er Licht an
@@ -100,8 +102,34 @@ Das Spiel macht **keine Gesundheitsversprechen**.
   - **Licht im Treppenhaus** (Version 1.8): Im Treppenhaus hängt je Etage eine kleine Wandlampe.
     Nachts geht sie weich an (1 s), sobald der Wichtel ins Treppenhaus kommt, und 4 s nachdem er
     es verlassen hat weich wieder aus. Tagsüber bleibt sie aus.
-- **Musikzimmer:** ein großes Klavier mit Tasten und Hocker; spielt der Wichtel, sitzt er davor
-  und kleine Noten steigen auf.
+- **Raum-Ansicht** (Feedback `fb_or7jv764`, Version 1.13): **Antippen eines Raums** (auch des
+  offenen Dachbodens) zoomt die Ansicht weich (etwa 0,8 s) auf diesen Raum, bis er den Bildschirm
+  füllt (Seitenverhältnis bleibt, Rand ringsum). Alles läuft **live** weiter: Ist der Wichtel
+  dort, sieht man ihn groß; geht er hinaus, bleibt die Ansicht beim Raum.
+  - Oben in der Ecke: „✕“ (zurück) und „💡“ (Licht an/aus, nicht auf dem Dachboden). Esc, „✕“
+    oder ein Tipp auf den Rand zoomen weich zurück aufs ganze Haus.
+  - Während der Raum-Ansicht bleiben die Aktionsknöpfe benutzbar; Flugzeuge sieht man nur, wenn
+    sie im Fenster des Raums vorbeifliegen.
+  - Wird der Raum gerade geöffnet und der Wichtel ist dort, sagt er etwas Passendes („Oh, hallo!
+    Schaust du mir zu?“), höchstens einmal je Minute.
+  - Bei `prefers-reduced-motion` springt die Ansicht ohne Zoom-Bewegung.
+- **Küchenschrank und Mahlzeiten** (Feedback `fb_ktqr52mr`, Version 1.13):
+  - Der **Vorratsschrank steht in der Küche** und zeigt jeden Vorrat einzeln an seinem Bild
+    (🍞 Brot, 🥕 Gemüse, 🍎 Obst, 🍰 Kuchen, 🍲 Suppe), höchstens **10**. **Voll ist voll:** Im
+    Einkaufen-Fenster steht „Schrank: 7 von 10“; ist er voll, sind die Sachen ausgegraut und es
+    steht „Der Schrank ist voll!“ da.
+  - **Fünf Mahlzeiten am Tag** zu festen Tageszeiten (nur wenn er wach ist): 🥣 Frühstück,
+    🍎 zweites Frühstück, 🍲 Mittagessen, 🍰 Nachmittags-Kaffee und 🥪 Abendbrot. Dann geht er in
+    die Küche („Zeit fürs Mittagessen!“), nimmt **einen** Vorrat aus dem Schrank (den, der am
+    besten satt macht; nachmittags lieber Kuchen, wenn da), kocht kurz am Herd (Topf dampft
+    sanft) und isst am Tisch. Verpasst er eine Mahlzeit (z. B. schlafend), fällt sie aus.
+  - Zwischen den Mahlzeiten isst er nur, wenn er sehr hungrig ist (unter 20 %).
+  - **Schrank leer:** Ist zur Mahlzeit nichts da, beschwert er sich freundlich, abwechselnd z. B.
+    „Der Schrank ist leer! Und ich hab gar keine Zeit, einkaufen zu gehen …“ oder „Nichts mehr
+    da – kannst du für mich einkaufen?“; dabei leuchtet der Knopf 🧺 sanft (ein Zyklus 4 s,
+    bis eingekauft wurde). Er bleibt nicht traurig sitzen, sondern macht danach etwas anderes.
+    mit Tasten und Hocker; spielt der Wichtel, sitzt er davor
+    und kleine Noten steigen auf.
 - Eine Tätigkeit beginnt erst, wenn er im Raum angekommen ist (der Weg zählt nicht mit).
 - Er läuft sichtbar durch die Räume und nutzt das Treppenhaus; das Haustier folgt ihm oder schläft.
 - **Tag und Nacht** im Spiel: ein Spieltag dauert 6 Minuten; nachts ist das Haus dunkel, Fenster
@@ -258,7 +286,7 @@ Flugverkehr** vorbei – live, aber ruhig.
   rechts**; er öffnet die fünf Aktionen als kleine Liste darüber, ein ungelesener Brief zeigt sich
   als Punkt am Menü-Knopf. Esc, ein Tipp daneben oder eine gewählte Aktion schließt die Liste
   (Feedback `fb_96pg9w7f`).
-  Antippen eines Raums schaltet dort das Licht an oder aus; Ruhe-Tätigkeiten durch Antippen und
+  Antippen eines Raums öffnet die Raum-Ansicht, der Lichtschalter schaltet das Licht; Ruhe-Tätigkeiten durch Antippen und
   Halten.
 - Tastatur: 1–4 für die Knöpfe, Esc schließt Menüs. Pause bei Fokusverlust. Kein Doppeltipp-Zoom.
 
@@ -330,7 +358,7 @@ Flugverkehr** vorbei – live, aber ruhig.
 - **WH-AK-26** (E2E) Die Aktionen zeigen nur Bilder (kein Text im Knopf, Name als Tooltip); der
   Menü-Knopf zeigt ein Wichtel-Bild; die Statusanzeige liegt unten links (untere Bildhälfte, linkes
   Drittel) und ist höchstens 160 Punkte breit.
-- **WH-AK-25** (E2E) Nachts einen Raum antippen schaltet sein Licht an, noch einmal antippen aus;
+- **WH-AK-25** (E2E) Nachts den Lichtschalter eines Raums antippen schaltet sein Licht an, noch einmal aus;
   nach Neuladen ist es so geblieben; der Wichtel läuft durchs Treppenhaus in eine andere Etage;
   nachts sind Flugzeuge zu sehen und antippbar; keine Fehler.
 - **WH-AK-27** (Vitest) Treppenhaus-Licht: nachts im Treppenhaus geht es in 1 s an, bleibt nach
@@ -356,6 +384,17 @@ Flugverkehr** vorbei – live, aber ruhig.
   Seite je Flug Zeit, Abzeichen, Flug und Status in der ersten und Stadt und Flugzeug in der
   zweiten Zeile; alle Teile liegen ganz im Bild, die Tafel ist nicht breiter als der Bildschirm.
   (E2E Desktop) weiter einzeilig mit Spaltenköpfen.
+- **WH-AK-33** (E2E Desktop + Mobile) Raum-Ansicht: Küche antippen → die Ansicht zoomt auf die
+  Küche (Test-Hook: Raum und Zoom > 1,5), „✕“ und „💡“ sind da; „💡“ schaltet das Licht der Küche;
+  „✕“ bzw. Esc zoomt zurück (Zoom 1); der Wichtel läuft dabei weiter; kein Querscrollen auf dem
+  Handy. Antippen des Lichtschalters schaltet weiter direkt.
+- **WH-AK-34** (Vitest) Mahlzeiten: an einem Spieltag genau fünf Mahlzeiten zu den festen
+  Zeiten, solange er wach ist; jede nimmt genau einen Vorrat; mehr als 10 Vorräte geht nicht;
+  leerer Schrank zur Mahlzeit → Beschwerde-Satz und Hinweis zum Einkaufen, nie zweimal derselbe
+  Satz hintereinander; Hunger bleibt zwischen 0 und 100; die Abwesenheit (höchstens ein Tag)
+  verbraucht höchstens fünf Vorräte. (E2E) Leerer Schrank, Zeit auf eine Mahlzeit stellen →
+  Sprechblase mit der Beschwerde, 🧺 leuchtet; einkaufen → das Leuchten ist weg, der Schrank zeigt
+  den Vorrat; bei vollem Schrank zeigt „Einkaufen“ „Der Schrank ist voll!“.
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;

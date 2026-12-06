@@ -11,8 +11,18 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.33.0",
+  "version": "1.33.1",
   "changelog": [
+    {
+      "version": "1.33.1",
+      "date": "2026-12-06",
+      "time": "20:45",
+      "items": [
+        "Fehler behoben: Neben der Hängematte steckst du nicht mehr fest 🪢",
+        "Wer schon feststeckt, kommt beim nächsten Laden wieder frei",
+        "Beim Schlafen liegst du jetzt sichtbar in deiner Hängematte 😴"
+      ]
+    },
     {
       "version": "1.33.0",
       "date": "2026-12-06",
