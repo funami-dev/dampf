@@ -2133,3 +2133,39 @@ test("WL-AK-103: Hängematte zwischen zwei Bäumen aufhängen und schlafen", asy
   await expect.poll(async () => (await state(page)).me.sleeping).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test("WL-AK-105: Handy – kein seitliches Scrollen in Fenstern", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobile");
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  // offene Welten mit langen Namen vom (gestellten) Raum-Server
+  await page.route("https://relay.test/rooms", (r) =>
+    r.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify(
+        [1, 2, 3].map((k) => ({
+          code: `ABC${k}`,
+          host: "Maximilianaa",
+          players: ["Maximilianaa", "Bartholomäus", "Konstantinee", "Wilhelminaaa"],
+          count: 4,
+          max: 6,
+        })),
+      ),
+    }),
+  );
+  const tooWide = () =>
+    page.evaluate(() => {
+      const els = [document.documentElement, ...document.querySelectorAll(".wl-panel")];
+      return els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className);
+    });
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    await open(page, "wss://relay.test");
+    await expect(page.getByText("Maximilianaas Welt").first()).toBeVisible();
+    expect(await tooWide()).toEqual([]);
+  }
+  await page.getByRole("button", { name: "Tierbuch" }).tap();
+  await expect(page.locator(".wl-count")).toBeVisible();
+  expect(await tooWide()).toEqual([]);
+  expect(errors.filter((e) => !/relay\.test|WebSocket/.test(e))).toEqual([]);
+});

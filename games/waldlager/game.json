@@ -11,8 +11,16 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.32.0",
+  "version": "1.32.1",
   "changelog": [
+    {
+      "version": "1.32.1",
+      "date": "2026-12-06",
+      "time": "13:30",
+      "items": [
+        "Fehler behoben: Auf dem iPhone ließ sich der Startbildschirm seitlich verschieben 📱"
+      ]
+    },
     {
       "version": "1.32.0",
       "date": "2026-12-06",

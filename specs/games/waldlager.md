@@ -286,6 +286,44 @@ bei Gefahr zu einer stacheligen Kugel zusammen.“).
     Mehrspieler-Nachrichten ab (Spielstand: dann erste Jacken-Farbe).
 - Die Figur läuft in 8 Richtungen. **Rennen** ist schneller und kostet Fitness.
 
+### Figur gestalten (Feedback `fb_w5y6329x`, Version 1.33)
+
+- **Eigener Editor „👕 Figur gestalten“:** im Startbildschirm unter dem Namen und im Menü (☰)
+  während des Spiels. Oben eine **große Vorschau** der Figur (etwa 6-fach vergrößert, dreht sich
+  per Knopf „↻“ in alle Richtungen), darunter drei Reiter:
+  - **Kopf:** Hautfarbe (8 Töne von sehr hell bis sehr dunkel), Augenfarbe (Braun, Blau, Grün,
+    Grau, Haselnuss), **Frisur** (Kurz, Stoppeln, Seitenscheitel, Lang, Pferdeschwanz, Zöpfe,
+    Dutt, Locken, Afro, Iro, Glatze), **Haarfarbe** (Schwarz, Dunkelbraun, Braun, Rotblond,
+    Blond, Grau, Weiß und bunt: Pink, Blau, Grün, Lila), **Bart** (keiner, Stoppeln, Schnurrbart,
+    Kinnbart, Vollbart; in Haarfarbe).
+  - **Kleidung:** **Oberteil** (Jacke, Kapuzenpulli, T-Shirt, Hemd, Kleid) in der
+    **Lieblingsfarbe** (6 Farben + 🎨 eigene, wie bisher – sie bleibt die Farbe von Zelt,
+    Hängematte und Schneemann), **Hose** (lange Hose, kurze Hose, Rock) in 6 Farben,
+    **Schuhe** (Turnschuhe, Stiefel, Sandalen, Gummistiefel) in 6 Farben.
+  - **Extras:** **Brille** (keine, runde Brille, eckige Brille, Sonnenbrille), **Kopf** (nichts,
+    Basecap, Strickmütze, Stirnband, Sonnenhut, Haarschleife), **Halstuch** (ja/nein).
+- **„🎲 Zufall“** würfelt eine ganze Figur (nur aus Freigeschaltetem), **„Fertig“** übernimmt.
+  Alles gilt sofort auch in einer laufenden Welt und für Mitspieler.
+- **Im Spiel auffindbare Kleidung** (🔒 im Editor, bis gefunden; danach „Neu!“ beim ersten
+  Öffnen). Beim Finden: „👕 Gefunden: … – im Editor kannst du es anziehen!“
+  - 🧥 **Dicke Jacke** – liegt in der Schatztruhe der Burgruine (beim ersten Öffnen dabei).
+    Angezogen sinkt die Wärme draußen **halb so schnell**.
+  - 🎄 **Weihnachtspulli** – in der Weihnachtszeit unter dem ersten selbst geöffneten
+    Weihnachtsbaum.
+  - 😎 **Sonnenbrille** – beim ersten „Trümmer ansehen“ am Flugzeugwrack.
+  - 👕 **Spaß-T-Shirts** (🦖 Dino, 🍍 Ananas, 🚀 Rakete) – je eins bekommt man vom Leuchtturm-Korb
+    an drei verschiedenen Tagen dazu.
+  - 🧣 **Zipfelmütze** – schenkt der Hügel-Wichtel nach dem dritten erfüllten Wunsch.
+  - 🎩 **Zylinder** – in der Weihnachtszeit grummelt Ebenezer beim dritten Gespräch an einem Tag
+    „Nimm den und geh!“ und wirft einem seinen alten Zylinder zu (einmal).
+  - Gefundenes gilt **für alle Welten** (wie das Tierbuch); Neue Welt nimmt nichts weg.
+- **Aussehen in der Welt:** Die Figur bleibt etwa so groß wie bisher (12 × 22 Pixel), alle Teile
+  sind als Pixel erkennbar (Frisur, Bart, Brille, Hut, Oberteil, Hose, Schuhe).
+- **Speichern und Mehrspieler:** Aussehen und Freigeschaltetes stehen im Profil (localStorage,
+  mit Name und Farbe). Gäste schicken ihr Aussehen beim Beitreten und nach „Fertig“ mit; ungültige
+  Werte werden durch die Standardfigur ersetzt. Ältere Spielstände und ältere Mitspieler ohne
+  Aussehen: Standardfigur wie bisher (helle Haut, braune Kurzhaare, Jacke, blaue Hose).
+
 ## Zustand („Health-Leiste“)
 
 Drei Leisten von 0 bis 100 % stehen immer oben im Bild:
@@ -874,6 +912,13 @@ Bedienung wie bisher.
   ist sie doch einmal vergrößert, springt sie beim nächsten Tippen auf 100 % zurück und bleibt
   dort.
 
+#### Startbildschirm scrollt nicht seitlich (Feedback `fb_db4vzetq`, Version 1.32.1)
+
+- Fehler: Auf dem iPhone ließ sich der Startbildschirm seitlich hin- und herschieben.
+- Kein Fenster des Spiels (Startbildschirm, Menü, Tierbuch, Karte, Dialoge) und die Seite selbst
+  sind **breiter als der Bildschirm**; sie scrollen höchstens nach oben und unten. Lange Namen,
+  die Farbauswahl, die Liste „Offene Welten“ und die Tasten-Hilfe brechen um bzw. werden gekürzt.
+
 ### Statusringe um den Joystick (Feedback `fb_z528p6cb`)
 
 - Auf dem Handy stehen Hunger, Müdigkeit, Fitness und (nachts bzw. wenn nicht voll) Wärme **als
@@ -1381,6 +1426,22 @@ Figur steht.
   „In der Hängematte schlafen“ ist die Aktion.
 - **WL-AK-104** (Vitest) Braunbären (`fb_wbxe4gk3`): Für mehrere Seeds genau zwei, im Wald,
   tagaktiv, entdeckbar; Tierbuch mit 35 Arten; alle bisherigen Tiere bleiben gleich.
+- **WL-AK-105** (E2E Mobile, 320 und 390 px breit) Kein seitliches Scrollen (`fb_db4vzetq`):
+  Startbildschirm (auch mit mehreren offenen Welten mit langen Namen), Menü, Tierbuch und Karte
+  sind nicht breiter als der Bildschirm (`scrollWidth` ≤ `clientWidth` für Fenster und Seite);
+  seitliches Wischen verschiebt nichts.
+- **WL-AK-106** (Vitest) Aussehen (`fb_w5y6329x`): Standardfigur; Prüfen ersetzt ungültige Werte
+  einzeln; nur Freigeschaltetes ist erlaubt (gesperrtes → Standard); Zufall nutzt nur
+  Freigeschaltetes; Profil speichern/laden, alter Stand ohne Aussehen → Standardfigur;
+  Schnappschuss und „hello“/„look“-Nachricht mit Aussehen, ältere ohne → Standard.
+- **WL-AK-107** (Vitest) Fundstücke: Burgtruhe → Dicke Jacke (einmal, Meldung); dicke Jacke an →
+  Wärme sinkt halb so schnell; erster geöffneter Weihnachtsbaum → Weihnachtspulli; erstes
+  „Trümmer ansehen“ → Sonnenbrille; Korb an drei Tagen → drei T-Shirts; dritter Wunsch →
+  Zipfelmütze; Ebenezer drittes Gespräch → Zylinder; Freigeschaltetes gilt in neuer Welt weiter.
+- **WL-AK-108** (E2E Desktop + Mobile) Editor: Startbildschirm → „👕 Figur gestalten“ → Reiter
+  Kopf/Kleidung/Extras; Frisur „Afro“, Haarfarbe „Blau“, Sonnenbrille ist 🔒; „🎲 Zufall“ ändert
+  die Vorschau; „Fertig“ → im Spiel zeigt der Test-Hook das gewählte Aussehen; Neuladen behält es.
+  Über das Menü im Spiel lässt es sich ändern, ohne die Welt zu verlassen.
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte
