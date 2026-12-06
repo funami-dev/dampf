@@ -2317,7 +2317,7 @@ class WorldScene extends Phaser.Scene {
       const yAxis = world.trees[h.a]?.x === h.x;
       place(
         `hammock:${q.id}`,
-        addHammock(this.textures, q.color, busy),
+        addHammock(this.textures, q.color, busy, q.look),
         h.x + 0.5,
         h.y + 0.5,
         0.85,
@@ -3441,6 +3441,7 @@ if (debugEnabled) {
           found: p.found,
           wardrobe,
           sleeping: p.sleeping,
+          inHammock: p.sleeping && nearOwnHammock(p),
           radio: p.radio,
           landing: p.landing,
           home: p.home,

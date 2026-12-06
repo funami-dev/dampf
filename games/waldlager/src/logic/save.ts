@@ -3,6 +3,7 @@ import {
   FLASK,
   SNOWBALL,
   hangSpot,
+  unstick,
   TEA,
   WISHES,
   addPlayer,
@@ -304,6 +305,8 @@ export function load(store: Store): { world: World; state: State; me: string } |
       const onIt = spot && Math.floor(p.x) === spot.x && Math.floor(p.y) === spot.y;
       if (spot && !onIt) p.hammock = { x: spot.x, y: spot.y, a: spot.a, b: spot.b };
     }
+    // eingeschlossen gespeichert (z. B. neben der Hängematte) → befreien (WL-AK-109)
+    unstick(world, state, p);
     if (onLake(world, p.home.x, p.home.y)) p.home = { x: Math.floor(p.x), y: Math.floor(p.y) };
     return { world, state, me: me.id };
   } catch {

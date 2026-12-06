@@ -1,5 +1,5 @@
-import { DEFAULT_LOOK, lookKey, type Look } from "../logic/look.ts";
-import { FIG_H, FIG_W, drawFigure } from "./figure.ts";
+import { DEFAULT_LOOK, hexOf, lookKey, type Look } from "../logic/look.ts";
+import { FIG_H, FIG_W, drawFigure, topColor } from "./figure.ts";
 import type Phaser from "phaser";
 import { T } from "../logic/world.ts";
 import { HS, TH, TW } from "./iso.ts";
@@ -501,8 +501,13 @@ export function addTent(tex: Phaser.Textures.TextureManager, color: string) {
  * Tarp und Hängematte zwischen zwei Bäumen (WL-AK-103). Gezeichnet für Bäume links oben und
  * rechts unten (x-Achse); für die y-Achse wird das Bild gespiegelt. Bodenmitte bei (20, 34).
  */
-export function addHammock(tex: Phaser.Textures.TextureManager, color: string, busy: boolean) {
-  const key = `hammock${color}${busy ? "z" : ""}`;
+export function addHammock(
+  tex: Phaser.Textures.TextureManager,
+  color: string,
+  busy: boolean,
+  look: Look = DEFAULT_LOOK,
+) {
+  const key = `hammock${color}${busy ? `z~${lookKey(look)}` : ""}`;
   if (tex.exists(key)) return key;
   const [c, g] = canvas(40, 40);
   // Seile und Tuch der Hängematte (hängt durch)
@@ -521,11 +526,23 @@ export function addHammock(tex: Phaser.Textures.TextureManager, color: string, b
   g.fillStyle = shade(color, 0.7);
   g.fillRect(19, 27, 3, 2);
   if (busy) {
-    // jemand schläft darin
-    g.fillStyle = "#f1c27d";
+    // die Figur liegt darin (WL-AK-109): Kopf mit Haut, Haaren und Mütze, Decke in Oberteil-Farbe
+    g.fillStyle = hexOf("skin", look.skin);
     g.fillRect(11, 19, 4, 4);
-    g.fillStyle = shade(color, 0.55);
-    g.fillRect(15, 22, 12, 4);
+    g.fillStyle = hexOf("eyes", look.eyes);
+    g.fillRect(13, 20, 1, 1);
+    if (look.hat !== "nichts") {
+      g.fillStyle = look.hat === "zylinder" ? "#222222" : shade(color, 0.8);
+      g.fillRect(10, 17, 5, 3);
+    } else if (look.hair !== "glatze") {
+      g.fillStyle = hexOf("hairColor", look.hairColor);
+      g.fillRect(10, 18, 5, 2);
+      g.fillRect(10, 18, 1, 4);
+    }
+    g.fillStyle = topColor(color, look);
+    g.fillRect(15, 21, 13, 5);
+    g.fillStyle = shade(topColor(color, look), 0.75);
+    g.fillRect(15, 21, 13, 1);
   }
   // Tarp: grüne Plane als Dach über der Hängematte
   const ridge: [number, number][] = [
