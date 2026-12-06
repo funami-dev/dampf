@@ -142,23 +142,22 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
     Gespenster-Sachen und Weihnachtsbäume wie bisher.
   - Koordinaten sind die Feldnummern: X und Y von 0 bis 255.
 - Ohne Funkgerät gibt es keine Koordinaten und keine Karte. Man muss sich am Gelände orientieren.
-  Ausnahme: Papierkarten (siehe unten).
-- **Papierkarten** (Feedback `fb_fp7llmcc`, Version 1.34): Der Hügel-Wichtel und der
-  Leuchtturmwärter schenken je **eine 🗺️ Papierkarte** ihrer Gegend.
-  - **Hügel-Wichtel:** Beim ersten Öffnen von „🍵 Wichtel“ steht oben „🗺️ Hier, eine Karte von
-    meiner Gegend – damit du wieder herfindest!“ und man hat die Karte.
-  - **Leuchtturmwärter:** Beim ersten „🗼 Rufen“ lässt er den Korb sofort mit der Karte herunter:
-    „🧺 Der Korb kommt runter: Eine Karte von hier oben gezeichnet!“ Das zählt nicht als Korb des
-    Tages.
-  - Jede Papierkarte deckt einen **Kreis von 40 Feldern** um ihren Ort (Höhle bzw. Leuchtturm) auf.
-  - **Ohne Funkgerät** gibt es den Knopf „🗺️ Karte“ (Taste F), sobald man eine Papierkarte hat. Die
-    Karte sieht aus wie Papier: Nur die aufgedeckten Kreise zeigen Küste, Seen und die Orte darin
-    (gleiche Symbole und Legende wie sonst), der Rest ist leeres Papier. Ein Punkt „Du bist hier“
-    erscheint nur, wenn man in einem aufgedeckten Kreis steht. **Keine** Spielerliste, keine
-    Koordinaten und keine Kompass-Nadel zur Hütte – das bleibt beim Funkgerät.
-  - **Mit Funkgerät** bleibt die Karte wie bisher (die ganze Insel).
-  - Papierkarten gelten **pro Welt und Figur** (wie das Funkgerät), werden gespeichert und gehen im
-    Mehrspieler an die Gäste. In der Ausrüstung bzw. Tasche steht „🗺️ 1 Papierkarte“ bzw. „2“.
+  Ausnahme: Inselkarten vom Hügel-Wichtel und vom Leuchtturmwärter (siehe unten).
+- **Inselkarte als Geschenk** (Feedback `fb_fp7llmcc`, Version 1.34): Wie das Funkgerät am
+  Flugzeug gibt es die Karte auch am **Leuchtturm** und an der **Hügelhöhle** – einfach durchs
+  Hinkommen, ohne Knopf:
+  - Kommt man zum ersten Mal auf 3 Felder an den Leuchtturm, lässt der Wärter den Korb herunter:
+    „🗺️ Der Leuchtturmwärter schickt dir eine Inselkarte im Korb – jetzt hast du eine Karte der
+    Insel!“ (zählt nicht als Korb des Tages).
+  - Kommt man zum ersten Mal auf 3 Felder an die Hügelhöhle: „🗺️ Der Hügel-Wichtel schenkt dir
+    eine Inselkarte – jetzt hast du eine Karte der Insel!“ (zusätzlich zur Fund-Meldung der Höhle).
+  - Die Inselkarte ist **dieselbe Karte wie mit dem Funkgerät** (Knopf „🗺️ Karte“, Taste F, mit
+    Spielerliste, Koordinaten, Orten und Legende). Die Kompass-Nadel 🏠 zur Hütte gibt es weiter
+    nur mit Funkgerät.
+  - Hat man schon eine Karte (Funkgerät oder die andere Inselkarte), gibt es keine zweite und
+    keine Meldung.
+  - Die Karte gilt **pro Welt und Figur** (wie das Funkgerät), wird gespeichert und geht im
+    Mehrspieler an die Gäste.
 - **Kompass** (Feedback `fb_nqi67r2h`): oben neben der Uhr, immer sichtbar, mit N/O/S/W (Norden =
   oben im Spielbild). **Mit Funkgerät** zeigt zusätzlich eine Nadel 🏠 die Richtung zur Hütte.
   **Nach der Fallschirm-Landung** zeigt eine rote Nadel ✈️ 4 Sekunden lang die Richtung zum
@@ -1480,11 +1479,11 @@ Figur steht.
   draußen. (E2E Desktop + Mobile) Aufhängen, schlafen: die Figur liegt in der Hängematte
   (Test-Hook); Aufstehen über Knopf bzw. Joystick, dann 3 Sekunden laufen → die Figur ist
   mindestens 2 Felder weiter.
-- **WL-AK-110** (Vitest) Papierkarten: Erstes Gespräch mit dem Hügel-Wichtel bzw. erstes Rufen
-  am Leuchtturm gibt je eine (nur einmal; das Rufen verbraucht keinen Korb des Tages); aufgedeckt
-  ist genau der Kreis von 40 Feldern; übersteht Speichern/Laden und Schnappschuss. (E2E) Ohne
-  Funkgerät zum Leuchtturm teleportieren, „🗼 Rufen“ → Meldung, Knopf „🗺️ Karte“ erscheint, die
-  Karte zeigt 🗼 in der Legende, aber keine Spielerliste und keine Koordinaten.
+- **WL-AK-110** (Vitest) Inselkarte als Geschenk: Erstes Herankommen (3 Felder) an Leuchtturm
+  bzw. Hügelhöhle gibt die Karte mit Meldung, nur einmal und nicht, wenn man schon eine Karte
+  (Funkgerät) hat; der Korb des Tages bleibt frei; übersteht Speichern/Laden und Schnappschuss;
+  Kompass-Nadel 🏠 nur mit Funkgerät. (E2E) Ohne Funkgerät zum Leuchtturm teleportieren →
+  Meldung, Knopf „🗺️ Karte“ erscheint, die Karte zeigt Spielerliste mit Koordinaten und 🗼.
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte
