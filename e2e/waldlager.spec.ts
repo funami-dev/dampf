@@ -1709,6 +1709,26 @@ test("WL-AK-90: Handy – Tippen trifft auch direkt nach dem Laufen, genau einma
   expect(errors).toEqual([]);
 });
 
+test("WL-AK-90: Handy – Startbildschirm liegt über den Rad-Knöpfen", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobile");
+  const errors = trackErrors(page);
+  await open(page);
+  await expect(page.getByRole("button", { name: "Los geht's" })).toBeVisible();
+  // kein Knopf des Aktionsrads ist an seiner Mitte zu treffen (der Startbildschirm liegt darüber)
+  const onTop = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLButtonElement>(".wl-actions button, .wl-bottom button")]
+      .filter((b) => {
+        const r = b.getBoundingClientRect();
+        if (!r.width || !r.height) return false;
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!hit && b.contains(hit);
+      })
+      .map((b) => b.dataset.b ?? b.textContent),
+  );
+  expect(onTop).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test("WL-AK-90: Handy – kein Knopf verdeckt einen anderen, auch beim Laufen", async ({ page }) => {
   test.skip(!isMobile(page), "nur Mobile");
   test.setTimeout(120_000);
