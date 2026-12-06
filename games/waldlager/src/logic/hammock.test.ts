@@ -11,6 +11,7 @@ import {
   free,
   hangSpot,
   nearOwnHammock,
+  setSeason,
   stepWorld,
   unhang,
   wakeUp,
@@ -114,6 +115,16 @@ describe("WL-AK-103: Tarp und Hängematte", () => {
       }
     }
     throw new Error("kein Platz mit drittem Baum");
+  });
+
+  it("Blick auf einen Weihnachtsbaum: Geschenke öffnen geht vor Aufhängen", () => {
+    const { w, s, p, all } = setup();
+    setSeason(w, s, 2026);
+    const sp = all[0]!;
+    stand(p, sp);
+    const ahead = { x: sp.x + (sp.axis === "x" ? 0 : 1), y: sp.y + (sp.axis === "x" ? 1 : 0) };
+    s.xmas!.trees.push({ ...s.xmas!.trees[0]!, x: ahead.x, y: ahead.y });
+    expect(actionFor(w, s, p)?.kind).toBe("presents");
   });
 
   it("Aufwachen nach Müdigkeit: Zelt → Hängematte → Start", () => {

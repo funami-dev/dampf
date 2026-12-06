@@ -1373,11 +1373,11 @@ export function actionFor(
     const spot = nearOwnHammock(p) ? null : hangSpot(w, s, p);
     if (spot) {
       // schaut man in die Lücke (nicht auf einen der Bäume), geht Aufhängen vor Holzhacken
-      // und schaut auch nicht auf einen anderen Baum (dann bleibt es Holzhacken)
+      // und vor sich ein freies Feld hat – kein Baum, Weihnachtsbaum, Schneemann … (dann gilt das)
       const ahead = buildSpot(p);
       const across =
         (spot.axis === "x" ? Math.abs(p.fy) > Math.abs(p.fx) : Math.abs(p.fx) > Math.abs(p.fy)) &&
-        standing(w, s, ahead.x, ahead.y) === null;
+        free(w, s, ahead.x, ahead.y);
       opts.push({
         kind: "hang",
         label: "🪢 Hängematte aufhängen",
