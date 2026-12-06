@@ -120,6 +120,8 @@ import {
 } from "./render/textures.ts";
 import { debugEnabled } from "./debug.ts";
 import { createBoard, type BoardReply, type BoardView } from "./ui/board.ts";
+import { mountEditor } from "./ui/editor.ts";
+import { DEFAULT_LOOK, loadWardrobe, saveWardrobe, type Look } from "./logic/look.ts";
 
 const store = browserStore();
 /** Online-Server (WL-AK-16): ohne Adresse nur Einzelspieler */
@@ -282,7 +284,46 @@ let seeTimer = 0;
 let wasLanding = false;
 const me = (): Player => state.players[meId]!;
 
-let profile = { name: "", color: COLORS[1] as string };
+let profile = { name: "", color: COLORS[1] as string, look: { ...DEFAULT_LOOK } as Look };
+/** Kleiderschrank: gefundene Kleidung für alle Welten (WL-AK-107) und was seit dem letzten Öffnen neu ist */
+let wardrobe = loadWardrobe((k) => store.get(k));
+let freshFound: string[] = [];
+function syncWardrobe() {
+  const p = state.players[meId];
+  if (!p) return;
+  const add = p.found.filter((id) => !wardrobe.includes(id));
+  if (!add.length) return;
+  wardrobe = [...wardrobe, ...add];
+  freshFound = [...freshFound, ...add];
+  saveWardrobe((k, v) => store.set(k, v), wardrobe);
+}
+/** Editor „👕 Figur gestalten“ (WL-AK-108); `back` öffnet danach das vorige Fenster */
+function openEditor(back: () => void) {
+  syncWardrobe();
+  const inGame = screen === "play";
+  const el = panel("");
+  mountEditor(el, {
+    color: profile.color,
+    look: profile.look,
+    found: wardrobe,
+    fresh: freshFound,
+    // Gäste behalten die Farbe, die der Gastgeber kennt
+    colors: inGame && mode === "guest" ? null : [...COLORS],
+    onDone(look, color) {
+      freshFound = [];
+      profile.look = look;
+      profile.color = color;
+      if (inGame) {
+        const p = me();
+        p.look = look;
+        if (mode !== "guest") p.color = color;
+        else guestSend({ v: 1, k: "look", look });
+        persist();
+      }
+      back();
+    },
+  });
+}
 let saved: ReturnType<typeof load> = null;
 
 /** Große Insel erzeugen dauert einen Moment: erst Hinweis zeigen, dann rechnen */
@@ -1182,6 +1223,7 @@ function openStart() {
     <p>Hack Holz, bau dein Zelt und ein Lagerfeuer, such Beeren – und entdecke alle Tiere des Waldes. Die Tiere tun dir nichts, und du ihnen auch nicht.</p>
     <label class="wl-field">Dein Name <input type="text" maxlength="12" value="${escapeHtml(profile.name)}" placeholder="Wanderer" autocomplete="off" /></label>
     ${RELAY_URL ? `<p class="wl-hint">Dein Name ist für alle sichtbar – nimm einen Spitznamen.</p>` : ""}
+    <button class="wl-btn" type="button" data-a="look">👕 Figur gestalten</button>
     <div class="wl-colors" role="group" aria-label="Farbe">${COLORS.map(
       (c) =>
         `<button type="button" class="wl-color" data-c="${c}" style="background:${c}" aria-label="Farbe ${c}" aria-pressed="${c === profile.color}"></button>`,
@@ -1227,12 +1269,19 @@ function openStart() {
     const p = me();
     p.name = profile.name;
     p.color = profile.color;
+    p.look = profile.look;
+    // schon Gefundenes gilt in jeder Welt (WL-AK-107)
+    p.found = [...new Set([...p.found, ...wardrobe])];
     persist();
     resume();
     if (p.landing <= 0)
       toast(`Hallo ${p.name}! Irgendwo auf der Insel liegt ein abgestürztes Flugzeug.`, 4);
   };
   el.querySelector('[data-a="play"]')!.addEventListener("click", () => start(false));
+  el.querySelector('[data-a="look"]')!.addEventListener("click", () => {
+    takeName();
+    openEditor(() => openStart());
+  });
   el.querySelector('[data-a="new"]')?.addEventListener("click", () => start(true));
   el.querySelector('[data-a="book"]')!.addEventListener("click", () => {
     takeName();
@@ -1514,6 +1563,7 @@ function openMenu() {
     <button class="wl-btn primary" type="button" data-a="resume">Weiterspielen</button>
     <button class="wl-btn" type="button" data-a="book">Tierbuch</button>
     <button class="wl-btn" type="button" data-a="kit">🎒 Ausrüstung</button>
+    <button class="wl-btn" type="button" data-a="look">👕 Figur gestalten</button>
     ${mode === "guest" ? `<button class="wl-btn" type="button" data-a="leave">Welt verlassen</button>` : ""}
     ${mode !== "guest" ? `<button class="wl-btn" type="button" data-a="new">Neue Welt</button>` : ""}
     <button class="wl-btn" type="button" data-a="main">Hauptmenü</button>
@@ -1521,6 +1571,7 @@ function openMenu() {
   el.querySelector('[data-a="resume"]')!.addEventListener("click", () => resume());
   el.querySelector('[data-a="book"]')!.addEventListener("click", () => openBook(() => openMenu()));
   el.querySelector('[data-a="kit"]')!.addEventListener("click", () => openKit(() => openMenu()));
+  el.querySelector('[data-a="look"]')!.addEventListener("click", () => openEditor(() => resume()));
   el.querySelector('[data-a="new"]')?.addEventListener("click", () =>
     confirmLeave(() => {
       closeWorld();
@@ -1742,6 +1793,7 @@ function onGuestMsg(id: string, d: unknown) {
     if (!state.players[id]) {
       if (Object.keys(state.players).length >= 6) return;
       addPlayer(world, state, id, g.name, g.color);
+      if (g.look) state.players[id]!.look = g.look;
       toast(`${state.players[id]!.name} ist in deine Welt gekommen!`, 3);
       sendMeta();
     }
@@ -1766,6 +1818,9 @@ function onGuestMsg(id: string, d: unknown) {
         p.sleeping = false;
         p.chop = null;
       }
+      break;
+    case "look":
+      p.look = g.look;
       break;
     case "act":
       say(act(world, state, p));
@@ -1855,7 +1910,13 @@ function guestSocket(code: string) {
         if (lost) toast("Wieder verbunden!", 2);
         lost = null;
         joinedId = m.id;
-        guestSend({ v: 1, k: "hello", name: profile.name || "Wanderer", color: profile.color });
+        guestSend({
+          v: 1,
+          k: "hello",
+          name: profile.name || "Wanderer",
+          color: profile.color,
+          look: profile.look,
+        });
       } else if (m.t === "error") {
         leaveGuest(
           lost
@@ -2349,7 +2410,7 @@ class WorldScene extends Phaser.Scene {
     });
     for (const q of Object.values(state.players)) {
       if (q.sleeping) continue;
-      const s = place(`p:${q.id}`, addPlayerTex(this.textures, q.color), q.x, q.y);
+      const s = place(`p:${q.id}`, addPlayerTex(this.textures, q.color, q.look), q.x, q.y);
       if (q.landing > 0) {
         // Fallschirm: schwebt von oben herab
         s.y -= Math.round((q.landing / 3) * 100);
@@ -3156,6 +3217,7 @@ function updateHud() {
     el.classList.toggle("low", v <= 20);
     el.title = `${v} %`;
   }
+  syncWardrobe();
   hud("wood").textContent = `🪵 ${p.wood}`;
   hud("flask").textContent = `🥤 ${p.flask}/${FLASK.sips}`;
   $<HTMLButtonElement>('[data-b="unhang"]').hidden = !nearOwnHammock(p);
@@ -3244,7 +3306,7 @@ if (saved) {
   world = saved.world;
   state = saved.state;
   meId = saved.me;
-  profile = { name: me().name, color: me().color };
+  profile = { name: me().name, color: me().color, look: me().look };
   checkSeason();
 } else newWorld();
 const game = new Phaser.Game({
@@ -3375,6 +3437,9 @@ if (debugEnabled) {
           tent: p.tent,
           flask: p.flask,
           hammock: p.hammock,
+          look: p.look,
+          found: p.found,
+          wardrobe,
           sleeping: p.sleeping,
           radio: p.radio,
           landing: p.landing,
