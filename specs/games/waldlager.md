@@ -79,8 +79,8 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
 
 - **Erklärung nach der Landung:** Beim ersten Landen in einer Welt erscheint eine kurze Karte
   „🎒 Am Fallschirm hing deine Notfall-Ausrüstung“ mit drei Zeilen: „🪓 Axt – zum Holzhacken“,
-  „🔦 Taschenlampe – für die Nacht“, „☀️ Solarpanel – lädt die Lampe auf“ und dem Knopf „Los
-  geht's“. Im Menü lässt sie sich unter „🎒 Ausrüstung“ wieder öffnen. (Im Testmodus `?e2e`
+  „🔦 Taschenlampe – für die Nacht“, „☀️ Solarpanel – lädt die Lampe auf“ (ab Version 1.32
+  dazu „🥤 Trinkflasche“ und „🪢 Tarp und Hängematte“) und dem Knopf „Los geht's“. Im Menü lässt sie sich unter „🎒 Ausrüstung“ wieder öffnen. (Im Testmodus `?e2e`
   erscheint sie nur mit `&ausruestung`, damit andere Tests nicht gestört werden.)
 - **Taschenlampe:** Knopf „🔦“ bzw. Taste **L** schaltet sie an und aus. An: ein **Lichtkegel**
   in Blickrichtung (etwa **7 Felder** lang, 50° breit), der die Dunkelheit aufhellt. Im
@@ -219,6 +219,16 @@ Mal sieht, trägt es ins **Tierbuch** ein.
 | Hai             | Meer       | Tag   | sehr selten |
 | Einhorn         | Wiese      | Tag   | sehr selten |
 | Hausschaf       | Wiese      | Tag   | in Herden   |
+| Braunbär        | Wald       | Tag   | genau zwei  |
+
+### Braunbären (Feedback `fb_wbxe4gk3`, Version 1.32)
+
+- Auf jeder Insel leben **genau zwei friedliche Braunbären** – groß, braun, gemütlich. Sie
+  streifen tagsüber langsam durch den Wald, nachts schlafen sie (wie andere tagaktive Tiere).
+  Wie alle Tiere tun sie niemandem etwas und weichen einem höchstens aus.
+- Entdecken wie bei anderen Tieren („Neu entdeckt: Braunbär!“); Tierbuch-Satz: „Ein großer,
+  friedlicher Brummbär – er sucht Beeren und Honig.“ Das Tierbuch hat damit 35 Arten.
+- Bestehende Tiere, Bäume und Orte der Insel bleiben gleich (eigener Zufall für die Bären).
 
 ### Schafherden (Feedback `fb_8p7mu8rb`)
 
@@ -248,7 +258,7 @@ bei Gefahr zu einer stacheligen Kugel zusammen.“).
 - **Beim ersten Mal** je Art erscheint die Meldung „Neu entdeckt: Igel!“, beim Einhorn
   „✨ Ein Einhorn! ✨“. Danach kommt für diese Art keine Meldung mehr.
 - **Tierbuch** (Menüpunkt „Tierbuch“, Taste T):
-  - Liste aller 34 Arten mit Zähler, z. B. „12 / 34 entdeckt“.
+  - Liste aller 35 Arten mit Zähler, z. B. „12 / 35 entdeckt“ (34 bis Version 1.31).
   - **Entdeckte Arten:** Bild, Name, Lebensraum, Tageszeit und der kurze Satz.
   - **Unentdeckte Arten:** dunkle Silhouette und „???“, dazu nur ein Hinweis auf Lebensraum und
     Tageszeit (z. B. „Nachts im Wald“). Beim Einhorn steht nur „Sehr selten …“.
@@ -303,6 +313,27 @@ Drei Leisten von 0 bis 100 % stehen immer oben im Bild:
 - **Hunger zehrt an der Fitness:** Ist Hunger unter 25 %, kosten Rennen und Holzhacken doppelt so
   viel Fitness, und Fitness erholt sich nur halb so schnell.
 
+### Durst und Trinkflasche (Feedback `fb_w37p7zh4`, Version 1.32)
+
+- **Neue Leiste 💧 Durst** (0–100 %): sinkt mit der Zeit (voll → leer in ca. 10 Min., im Schlaf
+  halb so schnell). Am Computer steht sie als fünfte Leiste oben links, auf dem Handy wird der
+  Statusring **fünfteilig**: 🍗 Hunger, 💧 Durst, 😴 Müdigkeit, 💪 Fitness, 🔥 Wärme.
+- **Trinkflasche** 🥤 aus der Notfall-Ausrüstung (neue Zeile „🥤 Trinkflasche – fürs Wasser aus
+  Fluss und See“): fasst **5 Schlucke**, anfangs voll; in der Vorratszeile „🥤 3/5“.
+- **Trinken:** In der Essen-Leiste gibt es „💧 Schluck (3) +25 %“ (Taste wie die anderen Sorten);
+  ein Schluck gibt +25 % Durst. Leere Flasche: „Deine Flasche ist leer – füll sie an einem Fluss
+  oder See!“. Tee vom Wichtel löscht auch Durst (+30 %).
+- **Auffüllen:** Schaut man am Ufer auf **Fluss oder See**, heißt die Aktion „💧 Flasche füllen“
+  → wieder 5/5 („Frisches Wasser! 🥤 5/5“). (Angeln, Brücke usw. kommen vorher, wenn sie
+  möglich sind.)
+- **Meer:** Am Meer heißt die Aktion ebenfalls „💧 Flasche füllen“, füllt aber nicht, sondern sagt:
+  „Das ist Salzwasser! Davon bekommt man nur noch mehr Durst. Such lieber einen Fluss oder See.“
+- **Kein Sterben:** Durst 0 → man läuft nur noch langsam (60 %, wie Hunger 0; es zählt die
+  stärkere Bremse), Hinweis „Du hast Durst – füll deine Flasche an einem Fluss oder See!“.
+- **Speichern und Mehrspieler:** Durst und Flasche werden gespeichert; alte Spielstände starten
+  mit vollem Durst und voller Flasche. Gäste haben ihre eigene Flasche.
+- Ersetzt das Nicht-Ziel „kein Wasser trinken“.
+
 ## Tätigkeiten
 
 - **Holz hacken:** An einem Baum die Aktionstaste mehrmals drücken bzw. halten. Nach 4 Schlägen
@@ -323,6 +354,19 @@ Drei Leisten von 0 bis 100 % stehen immer oben im Bild:
   - Im Bau-Menü steht „Brücke (3 Holz)“, Taste 3.
 - **Lagerfeuer bauen:** kostet 3 Holz. Es brennt 3 Minuten, jedes nachgelegte Holz gibt
   +2 Minuten. Am Feuer sitzen erholt Fitness und Müdigkeit. Das Feuer **leuchtet nachts**.
+- **Tarp und Hängematte** (Feedback `fb_s7yw1cl0`, Version 1.32): In der Notfall-Ausrüstung ist
+  auch „🪢 Tarp und Hängematte – zum Schlafen zwischen zwei Bäumen“ (kein Holz nötig).
+  - Steht man auf einem freien Feld **genau zwischen zwei stehenden Bäumen** (links und rechts
+    bzw. oben und unten direkt daneben), heißt die Aktion „🪢 Hängematte aufhängen“. Dann hängt
+    dort eine Hängematte mit Tarp darüber (nicht begehbar). Jede Figur hat **eine**; neu
+    aufhängen nimmt die alte ab.
+  - **Schlafen:** An der eigenen Hängematte heißt die Aktion „In der Hängematte schlafen“ –
+    erholt Müdigkeit und Wärme wie im Zelt. Ist die Müdigkeit 0, wacht man am Zelt auf, sonst an
+    der Hängematte, sonst am Startpunkt.
+  - **Abnehmen:** An der eigenen Hängematte gibt es auch „🪢 Abnehmen“ (sie kommt zurück in die
+    Tasche). Wird einer der beiden Bäume gefällt, fällt sie herunter und ist wieder in der Tasche
+    („Deine Hängematte ist heruntergefallen!“).
+  - Keine Truhe in der Hängematte. Alle sehen sie; sie wird gespeichert.
 - **Truhe im Zelt** (Feedback `fb_7fx13soz`): Jedes Zelt hat eine Truhe mit 10 Plätzen. Wer am
   Zelt steht (auch an fremden), sieht „📦 Truhe“ und kann hineinlegen und **herausnehmen** – das
   gilt für alle Spieler. Die Truhe zieht mit, wenn man sein Zelt neu aufbaut.
@@ -362,6 +406,12 @@ Drei Leisten von 0 bis 100 % stehen immer oben im Bild:
 - **Essen:** Hat man nur eine Sorte dabei, isst „Essen“ (Taste Q) sie direkt. Bei mehreren Sorten
   erscheint eine Leiste mit den Sorten und ihrer Anzahl (z. B. „🍎 Apfel (2)“, Tasten 1–4);
   „✕“ schließt sie. Ohne Essen: „Nichts zu essen dabei – such Beeren, Äpfel oder Pilze!“
+- **Nährwert sichtbar** (Feedback `fb_i27re7pj`, Version 1.32): Jedes Essen stillt den Hunger
+  schon unterschiedlich stark (siehe Tabelle „Zustand“). Damit man das sieht, steht in der
+  Essen-Leiste hinter jeder Sorte, wie viel sie bringt, z. B. „🍄 Pilz (3) +8 %“, „🫐 Beere (5)
+  +12 %“, „🍎 Apfel (2) +20 %“, „🐟 Fisch (1) +30 %“, „🥫 Dose (1) +35 %“, „🍬 Süßigkeit +10 %“;
+  die Sorten stehen nach Nährwert sortiert (wenig → viel). Beim Essen sagt die Meldung es auch:
+  „🍎 Lecker! +20 % Hunger“.
 - **Anzeige oben:** 🪵 Holz und 🫐 Beeren wie bisher, dazu 🍎, 🍄 und 🥫, sobald man davon etwas hat.
 - **Mehrspieler und Speichern:** Hütte, Äpfel und Pilze sehen alle; Gäste essen ihre eigenen
   Vorräte. Inventar, Kiste, Äpfel und Pilze werden gespeichert.
@@ -861,6 +911,13 @@ Bedienung wie bisher.
   damit sie auf Gras, Sand und Schnee gut zu sehen ist. Innen ist sie nur leicht gefärbt, der
   Rahmen pulsiert sanft. Darüber schwebt ein kleines 🔨.
 
+### Zu teure Sachen sind blasser (Feedback `fb_wq2ldfpl`, Version 1.31.1)
+
+- In der Bau-Leiste ist jeder Knopf **blasser (halb durchsichtig)**, für den gerade Holz,
+  Glühwürmchen oder etwas anderes fehlt (z. B. Zelt mit 5 von 8 Holz). Sobald man genug hat, ist
+  er wieder kräftig – die Leiste aktualisiert sich, während sie offen ist.
+- Antippen geht weiter und sagt, was fehlt: „Dafür brauchst du noch 3 Holz.“ (bzw. „… noch 2 ✨“).
+
 ## Online-Server (WebSocket)
 
 - Ein kleiner **Raum-Server** liegt im Repo unter `services/relay` und wird auf **Cloudflare
@@ -1306,6 +1363,24 @@ Figur steht.
   „Humbug!“ (bzw. „Bah!“/„Pah!“) erscheint, „🎩 Reden“ öffnet „🎩 Ebenezer“ mit einer Antwort,
   dreimal fragen → „Jetzt reicht's!“ und er steht woanders. Ohne Weihnachtszeit kein Ebenezer
   und kein Knopf.
+- **WL-AK-100** (E2E) Bau-Leiste (`fb_wq2ldfpl`): Mit 5 Holz ist „Zelt (8 Holz)“ blass
+  (Deckkraft unter 0,6) und „Lagerfeuer (3 Holz)“ kräftig; Antippen von Zelt → „Dafür brauchst
+  du noch 3 Holz.“; Holz auf 10 setzen → Zelt kräftig, ohne die Leiste zu schließen.
+- **WL-AK-101** (E2E) Nährwert (`fb_i27re7pj`): Mit Pilz, Apfel und Dose zeigt die Essen-Leiste
+  „+8 %“, „+20 %“, „+35 %“ in dieser Reihenfolge; Apfel essen → Meldung mit „+20 % Hunger“.
+- **WL-AK-102** (Vitest) Durst (`fb_w37p7zh4`): sinkt in ca. 10 Min. von 100 auf 0, im Schlaf
+  halb so schnell; Schluck +25 % und Flasche −1, leere Flasche → Meldung; am Fluss/See füllt
+  „Flasche füllen“ auf 5, am Meer nicht (Salzwasser-Meldung); Durst 0 → 60 % Tempo; Tee +30 %;
+  Speichern/Laden, alte Spielstände → 100 % und 5/5; Schnappschuss. (E2E Desktop + Mobile) Ans
+  Seeufer → „💧 Flasche füllen“ → 🥤 5/5; ans Meer → Salzwasser-Meldung; auf dem Handy hat der
+  Statusring fünf Teile mit 💧.
+- **WL-AK-103** (Vitest) Hängematte (`fb_s7yw1cl0`): nur zwischen zwei stehenden Bäumen
+  (gegenüber), eine je Figur, nicht begehbar; Schlafen erholt wie im Zelt; Aufwachen-Reihenfolge
+  Zelt → Hängematte → Start; Baum fällen → herunter + Meldung; Abnehmen; Speichern/Laden und
+  Schnappschuss. (E2E) Zwischen zwei Bäumen (Test-Hook) → „🪢 Hängematte aufhängen“ →
+  „In der Hängematte schlafen“ ist die Aktion.
+- **WL-AK-104** (Vitest) Braunbären (`fb_wbxe4gk3`): Für mehrere Seeds genau zwei, im Wald,
+  tagaktiv, entdeckbar; Tierbuch mit 35 Arten; alle bisherigen Tiere bleiben gleich.
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte
@@ -1335,8 +1410,7 @@ Figur steht.
 
 - **Tiere:** Keine Tiere jagen, fangen, füttern oder zähmen, keine Fotos und keine Tier-Sounds.
 - **Spielinhalte:** Kein Kampf, keine weiteren Rohstoffe oder Werkzeuge (Stein, Erz), kein
-  Kochen, kein Wetter oder Regen (Ausnahme: Schnee als Schmuck in der Weihnachtszeit), kein
-  Wasser trinken.
+  Kochen, kein Wetter oder Regen (Ausnahme: Schnee als Schmuck in der Weihnachtszeit).
 - **Online:** Keine Konten, kein Chat (höchstens kurze Emote-Symbole später), keine dauerhaft
   gespeicherten Online-Welten. Die Welt existiert nur, solange der Gastgeber online ist.
 - **Sonstiges:** Kein Sound.
