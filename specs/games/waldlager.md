@@ -1235,7 +1235,7 @@ Figur steht.
   dazwischen aufgeht, zählt genau einmal (Essen-Leiste geht auf, nicht wieder zu).
   Auf iPhone 13 und iPhone SE ist jeder sichtbare Knopf im Stehen und beim Laufen an seiner Mitte
   und vier inneren Punkten selbst antippbar (nichts liegt darüber). Fenster und der
-  Startbildschirm liegen über den Rad-Knöpfen: Auf dem Startbildschirm ist kein Rad-Knopf
+  Startbildschirm liegen über den Rad-Knöpfen: Auf dem Startbildschirm und auf der Karte ist kein Rad-Knopf
   sichtbar antippbar (Fehlerbericht im Chat).
 - **WL-AK-89** (E2E Mobile) Beutel (`fb_wxcplk9w`): Oben links ist ein 🎒-Knopf, die Vorräte sind
   zugeklappt, 🔦 Akku ist sichtbar; Antippen → Vorräte (z. B. 🪵) sichtbar; nochmal → zu.
