@@ -874,11 +874,11 @@ $('[data-b="zoomlight"]').addEventListener("click", (e) => {
   sound.click();
   save(store, world);
 });
-let scene: Phaser.Scene | null = null;
+let mainCam: Phaser.Cameras.Scene2D.Camera | null = null;
 /** Hausbild → Bildschirmpunkt (berücksichtigt die Raum-Ansicht) */
 function toScreen(x: number, y: number) {
   const c = document.querySelector("canvas")!.getBoundingClientRect();
-  const cam = scene?.cameras.main;
+  const cam = mainCam;
   if (!cam) return { x: c.left + x, y: c.top + y };
   return {
     x: c.left + (x - cam.worldView.x) * cam.zoom,
@@ -900,7 +900,7 @@ class HouseScene extends Phaser.Scene {
     super("house");
   }
   create() {
-    scene = this;
+    mainCam = this.cameras.main;
     this.g = this.add.graphics().setDepth(0);
     this.fg = this.add.graphics().setDepth(2.5);
     this.fx = this.add.graphics().setDepth(3.5);
@@ -1686,7 +1686,7 @@ if (debugEnabled) {
       desk: !!deskHit,
       board: !!boardView,
       zoomRoom: zoom.dir >= 0 ? zoom.room : null,
-      zoom: scene?.cameras.main.zoom ?? 1,
+      zoom: mainCam?.zoom ?? 1,
       pantry: world ? { ...world.food } : {},
       wantsShopping: world?.wantsShopping ?? false,
       glow: $('[data-b="shop"]').classList.contains("wh-glow"),
