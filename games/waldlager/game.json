@@ -11,8 +11,17 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.36.0",
+  "version": "1.37.0",
   "changelog": [
+    {
+      "version": "1.37.0",
+      "date": "2026-12-11",
+      "time": "22:00",
+      "items": [
+        "Neue Einstellung: 💀 Überleben (Hardcore) – wer verhungert, verdurstet oder erfriert, hat verloren",
+        "Bei Gefahr zählt ein roter Countdown 60 Sekunden runter – schnell essen, trinken oder aufwärmen!"
+      ]
+    },
     {
       "version": "1.36.0",
       "date": "2026-12-11",

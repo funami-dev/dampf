@@ -88,7 +88,7 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
   - **Aus:** wie bisher – die Höhle erscheint erst auf der Karte, wenn man sie selbst gefunden hat.
   - **Vorauswahl:** aus (die Höhle bleibt ein Geheimnis).
   - Ältere Welten ohne diese Einstellung: aus.
-- **Dritte Einstellung: „💀 Überleben (Hardcore)“** (Version 1.37, Entwurf) – „Wer verhungert,
+- **Dritte Einstellung: „💀 Überleben (Hardcore)“** (Version 1.37) – „Wer verhungert,
   verdurstet oder erfriert, für den ist das Spiel vorbei.“
   - **An:** Sinkt **Hunger**, **Durst** oder **Wärme** auf 0, erscheint eine rote Warnung mit
     Grund und Countdown, z. B. „💀 Du verhungerst! Iss schnell etwas – noch 60 s“. Der Countdown
@@ -1551,7 +1551,8 @@ Figur steht.
 - **WL-AK-114** (Vitest) Hardcore: an → bei Hunger, Durst oder Wärme 0 ein Ereignis mit Grund,
   nach 60 s Spielzeit „tot“ mit Grund und Tagen; Essen/Trinken/Wärme vor Ablauf setzt den
   Countdown zurück; aus bzw. alte Welt → nie tot; Vorauswahl aus; übersteht Speichern/Laden und
-  Schnappschuss; ein toter Gast wird entfernt, der Gastgeber beendet die Welt. (E2E) Mit
+  Schnappschuss (auch Gefahr und Tod); wer tot ist, bewegt sich nicht mehr, die anderen bekommen
+  die Meldung; ein toter Spielstand lädt nicht mehr. (E2E) Mit
   `&einstellungen` Hardcore an → Hunger per Test-Hook auf 0 → Warnung „Du verhungerst“ → Zeit
   vorspulen → „💀 Spiel vorbei“ mit „verhungert“ und Tagen → „Hauptmenü“ zeigt kein
   „Weiterspielen“.

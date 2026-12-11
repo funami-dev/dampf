@@ -1,4 +1,5 @@
 import {
+  HARDCORE,
   COLORS,
   FLASK,
   SNOWBALL,
@@ -116,6 +117,8 @@ export function load(store: Store): { world: World; state: State; me: string } |
     if (!s || !num(s.total) || !Array.isArray(s.berries) || !Array.isArray(s.fires)) return null;
     const me = s.players?.[d.me];
     if (!validPlayer(me)) return null;
+    // Hardcore (WL-AK-114): wer gestorben ist, kann nicht weiterspielen
+    if (me.dead) return null;
     const world = generateWorld(d.seed, d.size);
     if (s.berries.length !== world.bushes.length) return null;
     // Nur die eigene Figur übernehmen (Gäste gehören nicht zur gespeicherten Welt)
@@ -293,6 +296,14 @@ export function load(store: Store): { world: World; state: State; me: string } |
         : 0,
       rockets: num(me.rockets) ? Math.max(0, Math.min(FIREWORK.pocket, Math.floor(me.rockets))) : 0,
       landing: 0,
+      // Hardcore (WL-AK-114): laufende Gefahr bleibt; Tote haben keinen Spielstand
+      doom:
+        me.doom &&
+        (["hunger", "thirst", "cold"] as unknown[]).includes(me.doom.cause) &&
+        num(me.doom.left)
+          ? { cause: me.doom.cause, left: Math.max(0, Math.min(HARDCORE.grace, me.doom.left)) }
+          : null,
+      dead: null,
     });
     // ältere Spielstände: Wer jetzt in einem neuen See steht, kommt ans Ufer (WL-AK-52)
     if (!free(world, state, Math.floor(p.x), Math.floor(p.y))) {
@@ -308,9 +319,12 @@ export function load(store: Store): { world: World; state: State; me: string } |
       if (spot && !onIt) p.hammock = { x: spot.x, y: spot.y, a: spot.a, b: spot.b };
     }
     // Welt-Einstellungen (WL-AK-111); alte Welten ohne → wie bisher
-    const set = (s as { settings?: { ebenezer?: unknown; burrowMap?: unknown } }).settings;
+    const set = (
+      s as { settings?: { ebenezer?: unknown; burrowMap?: unknown; hardcore?: unknown } }
+    ).settings;
     const ebenezer = typeof set?.ebenezer === "boolean" ? set.ebenezer : undefined;
     const burrowMap = set?.burrowMap === true;
+    const hardcore = set?.hardcore === true;
     const all = (s as { ebAll?: { eb?: { x?: unknown; y?: unknown } | null; ebMoves?: unknown } })
       .ebAll;
     const cell = all?.eb;
@@ -330,6 +344,7 @@ export function load(store: Store): { world: World; state: State; me: string } |
     applySettings(world, state, {
       ...(ebenezer === undefined ? {} : { ebenezer }),
       ...(burrowMap ? { burrowMap } : {}),
+      ...(hardcore ? { hardcore } : {}),
     });
     // eingeschlossen gespeichert (z. B. neben der Hängematte) → befreien (WL-AK-109)
     unstick(world, state, p);

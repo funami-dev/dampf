@@ -20,6 +20,7 @@ import {
   type ItemKind,
   type Fire,
   type Hammock,
+  type DoomCause,
   type FoodKind,
   type Player,
   type State,
@@ -127,7 +128,12 @@ export interface PlayerSnap {
   /** fehlt bei älteren Gastgebern (WL-AK-110) */
   islandMap?: boolean;
   landing: number;
+  /** Hardcore (WL-AK-114); fehlt bei älteren Gastgebern */
+  doom?: { cause: DoomCause; left: number } | null;
+  dead?: { cause: DoomCause; days: number } | null;
 }
+
+const isCause = (c: unknown): c is DoomCause => c === "hunger" || c === "thirst" || c === "cold";
 
 /** Nur was in der Nähe der Gäste liegt wird geschickt (große Insel, max. 16 KB je Nachricht) */
 export const SNAP_RADIUS = 30;
@@ -180,7 +186,7 @@ export interface Snap {
   /** dem Schlossgespenst zurückgegebene Sachen (WL-AK-94) */
   ghostBack?: number[];
   /** Welt-Einstellungen und ganzjähriger Ebenezer (WL-AK-111; fehlen bei älteren Gastgebern) */
-  settings?: { ebenezer?: boolean; burrowMap?: boolean };
+  settings?: { ebenezer?: boolean; burrowMap?: boolean; hardcore?: boolean };
   ebAll?: [number, number, number] | null;
 }
 
@@ -342,7 +348,13 @@ function playerSnap(p: unknown): p is PlayerSnap {
     (p.relics === undefined || isRelics(p.relics)) &&
     bool(p.radio) &&
     (p.islandMap === undefined || bool(p.islandMap)) &&
-    num(p.landing)
+    num(p.landing) &&
+    (p.doom === undefined ||
+      p.doom === null ||
+      (obj(p.doom) && isCause(p.doom.cause) && num(p.doom.left))) &&
+    (p.dead === undefined ||
+      p.dead === null ||
+      (obj(p.dead) && isCause(p.dead.cause) && num(p.dead.days)))
   );
 }
 
@@ -442,7 +454,8 @@ export function parseHost(d: unknown): HostMsg | null {
     (d.settings !== undefined &&
       (!obj(d.settings) ||
         (d.settings.ebenezer !== undefined && typeof d.settings.ebenezer !== "boolean") ||
-        (d.settings.burrowMap !== undefined && typeof d.settings.burrowMap !== "boolean"))) ||
+        (d.settings.burrowMap !== undefined && typeof d.settings.burrowMap !== "boolean") ||
+        (d.settings.hardcore !== undefined && typeof d.settings.hardcore !== "boolean"))) ||
     (d.ebAll !== undefined &&
       d.ebAll !== null &&
       (!Array.isArray(d.ebAll) ||
@@ -575,6 +588,8 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       radio: p.radio,
       islandMap: p.islandMap,
       landing: +p.landing.toFixed(2),
+      doom: p.doom ? { cause: p.doom.cause, left: Math.ceil(p.doom.left) } : null,
+      dead: p.dead ?? null,
     })),
   };
 }
@@ -735,6 +750,8 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       radio: q.radio,
       islandMap: q.islandMap === true,
       landing: q.landing,
+      doom: q.doom ?? null,
+      dead: q.dead ?? null,
       sleeping: local ? p.sleeping && q.sleeping : q.sleeping,
     });
     if (!local) Object.assign(p, { x: q.x, y: q.y, fx: q.fx, fy: q.fy, moving: q.moving });
