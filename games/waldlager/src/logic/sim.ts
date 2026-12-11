@@ -211,7 +211,29 @@ export interface Player {
   islandMap: boolean;
   /** Restzeit der Fallschirm-Landung in Sekunden */
   landing: number;
+  /** Hardcore (WL-AK-114): Gefahr mit Grund und Restzeit; null = keine Gefahr */
+  doom?: { cause: DoomCause; left: number } | null;
+  /** Hardcore: Spiel vorbei mit Grund und überlebten Tagen */
+  dead?: { cause: DoomCause; days: number } | null;
 }
+
+/** Hardcore (WL-AK-114): woran man stirbt */
+export type DoomCause = "hunger" | "thirst" | "cold";
+export const HARDCORE = { grace: 60 };
+export const DOOM_WARN: Record<DoomCause, string> = {
+  hunger: "💀 Du verhungerst! Iss schnell etwas – noch 60 s",
+  thirst: "💀 Du verdurstest! Trink schnell etwas – noch 60 s",
+  cold: "💀 Du erfrierst! Schnell ans Feuer oder ins Zelt – noch 60 s",
+};
+export const DOOM_DEAD: Record<DoomCause, string> = {
+  hunger: "Du bist verhungert.",
+  thirst: "Du bist verdurstet.",
+  cold: "Du bist erfroren.",
+};
+export const DOOM_SAFE = "Puh, gerettet!";
+export const doomCause = (n: Needs): DoomCause | null =>
+  n.hunger <= 0 ? "hunger" : (n.thirst ?? 100) <= 0 ? "thirst" : n.warmth <= 0 ? "cold" : null;
+export const hardcore = (s: State) => s.settings?.hardcore === true;
 
 export interface Hammock {
   x: number;
@@ -320,6 +342,8 @@ export interface WorldSettings {
   ebenezer?: boolean;
   /** Hügelhöhle von Anfang an auf der Karte (Version 1.36, WL-AK-113) */
   burrowMap?: boolean;
+  /** Hardcore (WL-AK-114): verhungern, verdursten, erfrieren beendet das Spiel */
+  hardcore?: boolean;
 }
 
 /** Ebenezers Stelle: in der Weihnachtszeit im Xmas-Teil, ganzjährig in `ebAll` */
@@ -718,6 +742,8 @@ export function addPlayer(
     radio: false,
     islandMap: false,
     landing: LANDING.seconds,
+    doom: null,
+    dead: null,
   };
   s.players[id] = p;
   return p;
@@ -806,7 +832,7 @@ export function screenToTile(sx: number, sy: number): [number, number] {
 
 export function movePlayer(w: World, s: State, p: Player, input: Input, dt: number) {
   const len = Math.hypot(input.x, input.y);
-  if (p.landing > 0) {
+  if (p.landing > 0 || p.dead) {
     p.moving = false;
     p.running = false;
     return;
@@ -968,6 +994,7 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
   }
   stepAnimals(w, s, dt, night);
   for (const p of players) {
+    if (p.dead) continue;
     if (p.landing > 0) p.landing = Math.max(0, p.landing - dt);
     // Funkgerät im Flugzeug (WL-AK-24)
     // Einhorn wiehern hören (Feedback fb_7rnu4uip, WL-AK-49)
@@ -1081,6 +1108,7 @@ export function stepWorld(w: World, s: State, dt: number): GameEvent[] {
     if (!wasThirsty && p.needs.thirst <= 0) events.push({ player: p.id, text: THIRSTY });
     if (!wasCold && p.needs.warmth < FREEZE)
       events.push({ player: p.id, text: "🥶 Dir ist kalt – mach ein Feuer oder geh ins Zelt!" });
+    if (stepDoom(s, p, dt, events)) continue;
     if (p.needs.fitness <= 0) p.exhausted = true;
     if (p.exhausted && p.needs.fitness >= 20) p.exhausted = false;
     if (p.sleeping && p.needs.rest >= 100) {
@@ -1942,6 +1970,7 @@ export function ebenezerAt(w: World, s: State) {
 export const defaultSettings = (xmasYear: number | null): WorldSettings => ({
   ebenezer: xmasYear !== null,
   burrowMap: false,
+  hardcore: false,
 });
 
 /** Steht die Hügelhöhle auf der Karte? Nach dem Fund – oder per Einstellung von Anfang an */
@@ -2567,4 +2596,33 @@ function stepVisitors(w: World, s: State, p: Player, events: GameEvent[]) {
     p.ghostHintDay = day;
     events.push({ player: p.id, text: GHOST_DAY });
   }
+}
+
+/** Hardcore (WL-AK-114): bei Hunger, Durst oder Wärme 0 läuft ein Countdown; true = gestorben */
+export function stepDoom(s: State, p: Player, dt: number, events: GameEvent[]): boolean {
+  if (!hardcore(s)) {
+    p.doom = null;
+    return false;
+  }
+  const cause = doomCause(p.needs);
+  if (!cause) {
+    if (p.doom) events.push({ player: p.id, text: DOOM_SAFE });
+    p.doom = null;
+    return false;
+  }
+  if (!p.doom || p.doom.cause !== cause) {
+    p.doom = { cause, left: p.doom?.left ?? HARDCORE.grace };
+    if (p.doom.left >= HARDCORE.grace) events.push({ player: p.id, text: DOOM_WARN[cause] });
+    return false;
+  }
+  p.doom.left = Math.max(0, p.doom.left - dt);
+  if (p.doom.left > 0) return false;
+  p.dead = { cause, days: dayOfTotal(s.total) + 1 };
+  p.doom = null;
+  p.sleeping = false;
+  p.moving = false;
+  p.running = false;
+  for (const q of Object.values(s.players))
+    if (q.id !== p.id) events.push({ player: q.id, text: `💀 ${p.name} hat es nicht geschafft.` });
+  return true;
 }

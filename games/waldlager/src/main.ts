@@ -67,6 +67,8 @@ import {
   applySettings,
   defaultSettings,
   burrowOnMap,
+  DOOM_DEAD,
+  hardcore,
   type WorldSettings,
   hasMap,
   hangSpot,
@@ -105,7 +107,7 @@ import {
 } from "./logic/visitors.ts";
 import { FIREWORK, particleAt, particlesFor, type Particle } from "./logic/fireworks.ts";
 import { NO_TRACKS, TRACKS, Tracks, XMAS, dayOf, seasonYear } from "./logic/season.ts";
-import { browserStore, load, save } from "./logic/save.ts";
+import { KEY, browserStore, load, save } from "./logic/save.ts";
 import { applySnap, parseGuest, parseHost, toSnap, type GuestMsg } from "./logic/protocol.ts";
 import { HABITAT_TEXT, SPECIES, TIME_TEXT, UNICORN, speciesById } from "./logic/species.ts";
 import { discover, loadBook, saveBook } from "./logic/tierbuch.ts";
@@ -161,6 +163,7 @@ layer.innerHTML = `
       <div class="wl-bar" data-n="rest"><span><em aria-hidden="true">😴</em><u>Müdigkeit</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="fitness"><span><em aria-hidden="true">💪</em><u>Fitness</u></span><i><b></b></i></div>
       <div class="wl-bar" data-n="warmth" hidden><span><em aria-hidden="true">🔥</em><u>Wärme</u></span><i><b></b></i></div>
+      <div class="wl-doom" data-h="doom" hidden></div>
       <div class="wl-inv"><span data-h="wood">🪵 0</span> <span data-h="berries">🫐 0</span> <span data-h="flask">🥤 5/5</span> <span data-h="apples" hidden></span> <span data-h="mushrooms" hidden></span> <span data-h="cans" hidden></span> <span data-h="fish" hidden></span> <span data-h="coconuts" hidden></span> <span data-h="rockets" hidden></span> <span data-h="tea" hidden></span> <span data-h="fireflies" hidden></span> <span data-h="sweets" hidden></span> <span data-h="snowballs" hidden></span> <span data-h="relics" hidden></span></div>
       <div class="wl-inv wl-tools" aria-label="Werkzeuge"><button class="wl-bag" type="button" data-b="bag" aria-label="🎒 Vorräte" aria-expanded="false">🎒</button> <span data-h="axe" title="Axt">🪓</span> <span data-h="rod" title="Angel" hidden>🎣</span> <span data-h="hand" hidden title="Handlaterne">🏮</span> <span data-h="battery" title="Akku der Taschenlampe">🔦 100%</span></div>
     </div>
@@ -1014,6 +1017,12 @@ const SETTINGS: { key: keyof WorldSettings; icon: string; name: string; text: st
     name: "Hügelhöhle auf der Karte",
     text: "Die versteckte Höhle des Hügel-Wichtels ist von Anfang an auf der Karte.",
   },
+  {
+    key: "hardcore",
+    icon: "💀",
+    name: "Überleben (Hardcore)",
+    text: "Wer verhungert, verdurstet oder erfriert, für den ist das Spiel vorbei.",
+  },
 ];
 function openWorldSettings(go: (s: WorldSettings) => void, back: () => void) {
   const set: WorldSettings = defaultSettings(seasonNow());
@@ -1312,7 +1321,8 @@ function openStart() {
     go(false);
   };
   const go = (fresh: boolean, set?: WorldSettings) => {
-    if (fresh) {
+    // nach „Spiel vorbei“ (WL-AK-114) gibt es nur eine neue Welt
+    if (fresh || state.players[meId]?.dead) {
       newWorld();
       saved = null;
     }
@@ -1735,7 +1745,7 @@ function hostSocket(path: string) {
       } else if (m.t === "from" && typeof m.id === "string") onGuestMsg(m.id, m.d);
       else if (m.t === "peer-leave" && typeof m.id === "string") {
         const p = state.players[m.id];
-        if (p) toast(`${p.name} ist gegangen.`);
+        if (p && !p.dead) toast(`${p.name} ist gegangen.`);
         delete state.players[m.id];
         sendMeta();
       } else if (m.t === "peer-away" && typeof m.id === "string") {
@@ -2023,6 +2033,65 @@ function guestSocket(code: string) {
       startReconnect(code);
     },
   );
+}
+
+/** Hardcore (WL-AK-114): „Spiel vorbei“; Gastgeber: Welt endet für alle, Spielstand weg */
+function gameOver(dead: { cause: keyof typeof DOOM_DEAD; days: number }) {
+  keys.clear();
+  if (mode === "guest") {
+    // als Gast: die fremde Welt verlassen, zurück in die eigene
+    const s = ws;
+    mode = "solo";
+    lost = null;
+    hostAway = false;
+    ws = null;
+    if (s?.readyState === WebSocket.OPEN) s.send(JSON.stringify({ t: "bye" }));
+    s?.close();
+    const own = load(store);
+    if (own) {
+      world = own.world;
+      state = own.state;
+      meId = own.me;
+      bushAt = null;
+      checkSeason();
+    } else newWorld();
+    minimap = null;
+  } else {
+    // die tote Figur bleibt bis zur neuen Welt; so ein Spielstand lädt nicht (WL-AK-114)
+    closeWorld();
+    store.set(KEY, "");
+    saved = null;
+  }
+  showGameOver(dead);
+}
+
+function showGameOver(dead: { cause: keyof typeof DOOM_DEAD; days: number }) {
+  screen = "menu";
+  const days = dead.days === 1 ? "1 Tag" : `${dead.days} Tage`;
+  const el = panel(`<h2>💀 Spiel vorbei</h2>
+    <p role="alert">${DOOM_DEAD[dead.cause]}</p>
+    <p>Du hast <b>${days}</b> auf der Insel überlebt.</p>
+    <button class="wl-btn primary" type="button" data-a="new">🌍 Neue Welt</button>
+    <button class="wl-btn" type="button" data-a="main">Hauptmenü</button>`);
+  el.classList.add("wl-gameover");
+  el.querySelector('[data-a="main"]')!.addEventListener("click", () => openStart());
+  el.querySelector('[data-a="new"]')!.addEventListener("click", () => {
+    const make = (set?: WorldSettings) =>
+      withLoading(() => {
+        newWorld();
+        if (set) applySettings(world, state, set);
+        const p = me();
+        p.name = profile.name;
+        p.color = profile.color;
+        p.look = profile.look;
+        p.found = [...new Set([...p.found, ...wardrobe])];
+        persist();
+        saved = load(store);
+        resume();
+      });
+    if (askSettings()) openWorldSettings(make, () => showGameOver(dead));
+    else make();
+  });
 }
 
 function leaveGuest(reason: string | null) {
@@ -3223,6 +3292,8 @@ function tick(dt: number) {
     nextOpenTry = now() + 30_000;
     openWorld();
   }
+  // Hardcore (WL-AK-114): Spiel vorbei
+  if (screen === "play" && state.players[meId]?.dead) gameOver(me().dead!);
   // Nach der Fallschirm-Landung
   if (screen === "play" && state.players[meId]) {
     const landing = me().landing > 0;
@@ -3274,6 +3345,11 @@ function updateHud() {
     el.classList.toggle("low", v <= 20);
     el.title = `${v} %`;
   }
+  // Hardcore (WL-AK-114): 💀 und Countdown neben den Balken
+  const doom = hud("doom");
+  doom.hidden = !hardcore(state);
+  doom.classList.toggle("danger", !!p.doom);
+  doom.textContent = p.doom ? `💀 noch ${Math.ceil(p.doom.left)} s` : "💀 Hardcore";
   syncWardrobe();
   hud("wood").textContent = `🪵 ${p.wood}`;
   hud("flask").textContent = `🥤 ${p.flask}/${FLASK.sips}`;
@@ -3498,6 +3574,8 @@ if (debugEnabled) {
           found: p.found,
           wardrobe,
           sleeping: p.sleeping,
+          doom: p.doom ?? null,
+          dead: p.dead ?? null,
           inHammock: p.sleeping && nearOwnHammock(p),
           radio: p.radio,
           islandMap: p.islandMap,
@@ -3728,6 +3806,10 @@ if (debugEnabled) {
     },
     setTime: (t) => {
       state.total = t;
+    },
+    setDoomLeft: (sec) => {
+      const d = me().doom;
+      if (d) d.left = sec;
     },
     setNeeds: (n) => {
       Object.assign(me().needs, n);

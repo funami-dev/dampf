@@ -53,6 +53,8 @@ export interface DebugHooks {
   /** Weltzeit setzen (Sekunden, 600 = ein Tag) */
   setTime(total: number): void;
   /** Leisten setzen */
+  /** Hardcore (WL-AK-114): Restzeit des Countdowns setzen */
+  setDoomLeft(sec: number): void;
   setNeeds(n: {
     hunger?: number;
     thirst?: number;

@@ -88,6 +88,23 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
   - **Aus:** wie bisher – die Höhle erscheint erst auf der Karte, wenn man sie selbst gefunden hat.
   - **Vorauswahl:** aus (die Höhle bleibt ein Geheimnis).
   - Ältere Welten ohne diese Einstellung: aus.
+- **Dritte Einstellung: „💀 Überleben (Hardcore)“** (Version 1.37) – „Wer verhungert,
+  verdurstet oder erfriert, für den ist das Spiel vorbei.“
+  - **An:** Sinkt **Hunger**, **Durst** oder **Wärme** auf 0, erscheint eine rote Warnung mit
+    Grund und Countdown, z. B. „💀 Du verhungerst! Iss schnell etwas – noch 60 s“. Der Countdown
+    läuft in Spielzeit (60 s), auch im Schlaf.
+    Steigt der Wert wieder über 0 (essen, trinken, ans Feuer, Tee …), ist die Gefahr vorbei und der
+    Countdown beginnt beim nächsten Mal wieder bei 60 s.
+  - Läuft der Countdown ab, kommt ein **vollflächiges Fenster „💀 Spiel vorbei“** mit Grund
+    („Du bist verhungert / verdurstet / erfroren.“), den **überlebten Tagen** und den Knöpfen
+    „🌍 Neue Welt“ (zu den Einstellungen) und „Hauptmenü“. Der Spielstand dieser Welt wird
+    gelöscht, „Weiterspielen“ gibt es danach nicht mehr. Das Tierbuch und die Figur bleiben.
+  - Im Spiel zeigt ein kleines 💀 neben den Balken, dass Hardcore an ist.
+  - **Mehrspieler:** Stirbt ein **Gast**, sieht er „Spiel vorbei“ und verlässt die Welt; die
+    anderen sehen „<Name> hat es nicht geschafft“. Stirbt der **Gastgeber**, ist die Welt für alle
+    vorbei: Gäste sehen den Hinweis wie beim Verlassen des Gastgebers.
+  - **Aus:** wie bisher – bei 0 wird man nur langsamer und müde, aber nie ist das Spiel vorbei.
+  - **Vorauswahl:** aus. Ältere Welten ohne diese Einstellung: aus.
 - Die Einstellungen gehören **zur Welt**: Sie werden mit ihr gespeichert und gelten für alle
   Mitspieler (gehen im Schnappschuss an die Gäste). **Ältere Welten** ohne Einstellung bleiben wie
   bisher (Ebenezer nur in der Weihnachtszeit).
@@ -1531,6 +1548,14 @@ Figur steht.
   übersteht Speichern/Laden und Schnappschuss. (E2E) Mit `&einstellungen`: „🍵 Hügelhöhle auf der
   Karte“ ist aus, anschalten → „Los geht's“ → zum Flugzeug (Funkgerät) → die Karte zeigt
   „🍵 Hügelhöhle“ in der Legende, blasser.
+- **WL-AK-114** (Vitest) Hardcore: an → bei Hunger, Durst oder Wärme 0 ein Ereignis mit Grund,
+  nach 60 s Spielzeit „tot“ mit Grund und Tagen; Essen/Trinken/Wärme vor Ablauf setzt den
+  Countdown zurück; aus bzw. alte Welt → nie tot; Vorauswahl aus; übersteht Speichern/Laden und
+  Schnappschuss (auch Gefahr und Tod); wer tot ist, bewegt sich nicht mehr, die anderen bekommen
+  die Meldung; ein toter Spielstand lädt nicht mehr. (E2E) Mit
+  `&einstellungen` Hardcore an → Hunger per Test-Hook auf 0 → Warnung „Du verhungerst“ → Zeit
+  vorspulen → „💀 Spiel vorbei“ mit „verhungert“ und Tagen → „Hauptmenü“ zeigt kein
+  „Weiterspielen“.
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte

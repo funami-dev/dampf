@@ -105,6 +105,7 @@ interface Hooks {
   dropNet(): void;
   setTime(t: number): void;
   setNeeds(n: Partial<WlState["me"]["needs"]>): void;
+  setDoomLeft(sec: number): void;
   nearestTree(): [number, number, number, number] | null;
   nearestBush(): [number, number] | null;
   buildSpot(): [number, number, number, number] | null;
@@ -2400,5 +2401,38 @@ test("WL-AK-113: Einstellung – Hügelhöhle von Anfang an auf der Karte", asyn
   const legend = page.getByRole("list", { name: "Legende" });
   await expect(legend.getByText("🍵 Hügelhöhle")).toBeVisible();
   await expect(legend.getByText("🍵 Hügelhöhle")).toHaveClass("new");
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-114: Hardcore – verhungern beendet das Spiel", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  await open(page, "", 0, "", "&einstellungen");
+  await tap("Los geht's");
+  const sw = page.getByRole("switch", { name: "💀 Überleben (Hardcore)" });
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await (mobile ? sw.tap() : sw.click());
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await tap("Los geht's");
+  await landed(page);
+  const doom = page.locator(".wl-doom");
+  await expect(doom).toHaveText("💀 Hardcore");
+  await hooks(page, (h) => h.setNeeds({ hunger: 0 }));
+  await expect(doom).toHaveText(/💀 noch \d+ s/);
+  const me = async () =>
+    ((await state(page)) as unknown as { me: { doom: { cause: string } | null } }).me;
+  expect((await me()).doom?.cause).toBe("hunger");
+  await hooks(page, (h) => h.setDoomLeft(0.5));
+  await expect(page.getByRole("heading", { name: "💀 Spiel vorbei" })).toBeVisible();
+  await expect(page.getByText("Du bist verhungert.")).toBeVisible();
+  await expect(page.getByText(/auf der Insel überlebt/)).toBeVisible();
+  await tap("Hauptmenü");
+  await expect(page.getByRole("button", { name: "Los geht's" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Weiterspielen" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
