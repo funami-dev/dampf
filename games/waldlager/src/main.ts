@@ -66,6 +66,7 @@ import {
   nearOwnHammock,
   applySettings,
   defaultSettings,
+  burrowOnMap,
   type WorldSettings,
   hasMap,
   hangSpot,
@@ -1007,6 +1008,12 @@ const SETTINGS: { key: keyof WorldSettings; icon: string; name: string; text: st
     name: "Ebenezer",
     text: "Ein grummeliger Herr im Zylinder schlendert über die Insel.",
   },
+  {
+    key: "burrowMap",
+    icon: "🍵",
+    name: "Hügelhöhle auf der Karte",
+    text: "Die versteckte Höhle des Hügel-Wichtels ist von Anfang an auf der Karte.",
+  },
 ];
 function openWorldSettings(go: (s: WorldSettings) => void, back: () => void) {
   const set: WorldSettings = defaultSettings(seasonNow());
@@ -1500,8 +1507,9 @@ function mapPois(): { icon: string; name: string; x: number; y: number; seen: bo
       y: world.stoneCircle.y,
       seen: p.stonesSeen,
     });
-  if (p.burrowSeen && world.burrow.x >= 0)
-    out.push({ icon: "🍵", name: "Hügelhöhle", ...world.burrow, seen: true });
+  // per Welt-Einstellung schon vor dem Fund, dann blasser (WL-AK-113)
+  if (burrowOnMap(state, p) && world.burrow.x >= 0)
+    out.push({ icon: "🍵", name: "Hügelhöhle", ...world.burrow, seen: p.burrowSeen });
   return out;
 }
 

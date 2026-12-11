@@ -80,6 +80,14 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
   - **Aus:** Ebenezer ist **nie** da, auch nicht in der Weihnachtszeit (kein Knopf „🎩 Reden“).
     Den Zylinder kann man dann in dieser Welt nicht finden.
   - **Vorauswahl:** In der Weihnachtszeit an, sonst aus.
+- **Zweite Einstellung: „🍵 Hügelhöhle auf der Karte“** (Version 1.36) – „Die versteckte Höhle
+  des Hügel-Wichtels ist von Anfang an auf der Karte.“
+  - **An:** Auf der 🗺️ Karte (mit Funkgerät oder Inselkarte) steht 🍵 Hügelhöhle **von Anfang an**,
+    blasser, solange man sie noch nicht besucht hat (wie die anderen Orte), mit Eintrag in der
+    Legende. Finden, Duft-Hinweis, Ring und Geschenke bleiben wie bisher.
+  - **Aus:** wie bisher – die Höhle erscheint erst auf der Karte, wenn man sie selbst gefunden hat.
+  - **Vorauswahl:** aus (die Höhle bleibt ein Geheimnis).
+  - Ältere Welten ohne diese Einstellung: aus.
 - Die Einstellungen gehören **zur Welt**: Sie werden mit ihr gespeichert und gelten für alle
   Mitspieler (gehen im Schnappschuss an die Gäste). **Ältere Welten** ohne Einstellung bleiben wie
   bisher (Ebenezer nur in der Weihnachtszeit).
@@ -1518,6 +1526,11 @@ Figur steht.
   an, ausschalten → „Los geht's“ → kein Ebenezer (Test-Hook) und kein „🎩 Reden“; neue Welt mit
   `datum=2026-07-01`, Schalter an → Ebenezer ist da. „Zurück“ führt ohne neue Welt zurück. Kein
   seitliches Scrollen auf dem Handy. „Weiterspielen“ zeigt das Fenster nicht.
+- **WL-AK-113** (Vitest) Einstellung Hügelhöhle: an → die Orte der Karte enthalten 🍵 schon vor
+  dem Fund (noch nicht besucht), aus bzw. alte Welt → erst nach dem Fund; Vorauswahl aus;
+  übersteht Speichern/Laden und Schnappschuss. (E2E) Mit `&einstellungen`: „🍵 Hügelhöhle auf der
+  Karte“ ist aus, anschalten → „Los geht's“ → zum Flugzeug (Funkgerät) → die Karte zeigt
+  „🍵 Hügelhöhle“ in der Legende, blasser.
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte
