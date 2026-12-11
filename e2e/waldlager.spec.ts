@@ -2351,7 +2351,9 @@ test("WL-AK-112: Welt-Einstellungen – Ebenezer an und aus", async ({ page }) =
   await expect(sw).toHaveAttribute("aria-checked", "false");
   await tap("Los geht's");
   await landed(page);
-  expect(((await state(page)) as unknown as { me: { settings: unknown } }).me.settings).toEqual({
+  expect(
+    ((await state(page)) as unknown as { me: { settings: unknown } }).me.settings,
+  ).toMatchObject({
     ebenezer: false,
   });
   expect(await hooks(page, (h) => h.ebenezerSpot())).toBeNull();
@@ -2369,5 +2371,34 @@ test("WL-AK-112: Welt-Einstellungen – Ebenezer an und aus", async ({ page }) =
   await tap("Los geht's");
   await landed(page);
   await expect.poll(async () => await hooks(page, (h) => h.ebenezerSpot())).not.toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-113: Einstellung – Hügelhöhle von Anfang an auf der Karte", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  await open(page, "", 0, "", "&einstellungen");
+  await tap("Los geht's");
+  const sw = page.getByRole("switch", { name: "🍵 Hügelhöhle auf der Karte" });
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await (mobile ? sw.tap() : sw.click());
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await tap("Los geht's");
+  await landed(page);
+  const [cx, cy] = (await state(page)).plane.cells[0]!;
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! - 1.5, y! + 0.5), [cx, cy]);
+  await expect.poll(async () => (await state(page)).me.radio).toBe(true);
+  if ((await state(page)).screen === "paused") await tap("Weiterspielen");
+  const pois = (await state(page)).mapPois;
+  expect(pois.find((o) => o.icon === "🍵")).toEqual({ icon: "🍵", seen: false });
+  await tap("🗺️ Karte");
+  const legend = page.getByRole("list", { name: "Legende" });
+  await expect(legend.getByText("🍵 Hügelhöhle")).toBeVisible();
+  await expect(legend.getByText("🍵 Hügelhöhle")).toHaveClass("new");
   expect(errors).toEqual([]);
 });

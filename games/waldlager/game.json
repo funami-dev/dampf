@@ -11,8 +11,16 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.35.0",
+  "version": "1.36.0",
   "changelog": [
+    {
+      "version": "1.36.0",
+      "date": "2026-12-11",
+      "time": "09:30",
+      "items": [
+        "Neue Einstellung: Die 🍵 Höhle des Hügel-Wichtels kann gleich auf der Karte stehen"
+      ]
+    },
     {
       "version": "1.35.0",
       "date": "2026-12-11",

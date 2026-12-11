@@ -318,6 +318,8 @@ export interface Ball {
 export interface WorldSettings {
   /** Ebenezer: an = ganzes Jahr, aus = nie, fehlt = nur in der Weihnachtszeit */
   ebenezer?: boolean;
+  /** Hügelhöhle von Anfang an auf der Karte (Version 1.36, WL-AK-113) */
+  burrowMap?: boolean;
 }
 
 /** Ebenezers Stelle: in der Weihnachtszeit im Xmas-Teil, ganzjährig in `ebAll` */
@@ -1939,7 +1941,12 @@ export function ebenezerAt(w: World, s: State) {
 /** Vorauswahl der Einstellungen für eine neue Welt: Ebenezer an, wenn Weihnachtszeit ist */
 export const defaultSettings = (xmasYear: number | null): WorldSettings => ({
   ebenezer: xmasYear !== null,
+  burrowMap: false,
 });
+
+/** Steht die Hügelhöhle auf der Karte? Nach dem Fund – oder per Einstellung von Anfang an */
+export const burrowOnMap = (s: State, p: { burrowSeen: boolean }) =>
+  p.burrowSeen || s.settings?.burrowMap === true;
 
 /** Einstellungen übernehmen; ganzjähriger Ebenezer bekommt seine Stelle (WL-AK-111) */
 export function applySettings(w: World, s: State, settings: WorldSettings) {

@@ -180,7 +180,7 @@ export interface Snap {
   /** dem Schlossgespenst zurückgegebene Sachen (WL-AK-94) */
   ghostBack?: number[];
   /** Welt-Einstellungen und ganzjähriger Ebenezer (WL-AK-111; fehlen bei älteren Gastgebern) */
-  settings?: { ebenezer?: boolean };
+  settings?: { ebenezer?: boolean; burrowMap?: boolean };
   ebAll?: [number, number, number] | null;
 }
 
@@ -441,7 +441,8 @@ export function parseHost(d: unknown): HostMsg | null {
     (d.ghostBack !== undefined && !isRelics(d.ghostBack)) ||
     (d.settings !== undefined &&
       (!obj(d.settings) ||
-        (d.settings.ebenezer !== undefined && typeof d.settings.ebenezer !== "boolean"))) ||
+        (d.settings.ebenezer !== undefined && typeof d.settings.ebenezer !== "boolean") ||
+        (d.settings.burrowMap !== undefined && typeof d.settings.burrowMap !== "boolean"))) ||
     (d.ebAll !== undefined &&
       d.ebAll !== null &&
       (!Array.isArray(d.ebAll) ||

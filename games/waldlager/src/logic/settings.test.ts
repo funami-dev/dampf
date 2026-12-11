@@ -5,6 +5,7 @@ import { EBENEZER } from "./ebenezer.ts";
 import {
   addPlayer,
   applySettings,
+  burrowOnMap,
   createState,
   defaultSettings,
   ebenezerAt,
@@ -70,8 +71,8 @@ describe("WL-AK-111: Welt-Einstellung Ebenezer", () => {
   });
 
   it("Vorauswahl je nach Datum", () => {
-    expect(defaultSettings(2026)).toEqual({ ebenezer: true });
-    expect(defaultSettings(null)).toEqual({ ebenezer: false });
+    expect(defaultSettings(2026)).toMatchObject({ ebenezer: true });
+    expect(defaultSettings(null)).toMatchObject({ ebenezer: false });
   });
 
   it("Speichern/Laden und Schnappschuss", () => {
@@ -97,5 +98,32 @@ describe("WL-AK-111: Welt-Einstellung Ebenezer", () => {
     delete raw.state.settings;
     st.set("dampf.waldlager.v1", JSON.stringify(raw));
     expect(load(st)!.state.settings).toEqual({});
+  });
+});
+
+describe("WL-AK-113: Einstellung Hügelhöhle auf der Karte", () => {
+  it("an → schon vor dem Fund; aus bzw. alte Welt → erst danach; Vorauswahl aus", () => {
+    expect(defaultSettings(null).burrowMap).toBe(false);
+    const on = setup(undefined, null);
+    applySettings(on.w, on.s, { burrowMap: true });
+    expect(burrowOnMap(on.s, on.p)).toBe(true);
+    const off = setup(false, null);
+    expect(burrowOnMap(off.s, off.p)).toBe(false);
+    off.p.burrowSeen = true;
+    expect(burrowOnMap(off.s, off.p)).toBe(true);
+  });
+
+  it("übersteht Speichern/Laden und Schnappschuss", () => {
+    const { w, s, p } = setup(undefined, null);
+    applySettings(w, s, { ebenezer: false, burrowMap: true });
+    const st = memory();
+    save(st, 21, s, "me");
+    const r = load(st)!;
+    expect(r.state.settings).toEqual({ ebenezer: false, burrowMap: true });
+    const g = addPlayer(w, s, "gast", "Ben", "#3498db");
+    const snap = JSON.parse(JSON.stringify(toSnap(w, s, [g])));
+    const gs = createState(w);
+    applySnap(gs, snap, "gast", true, w);
+    expect(burrowOnMap(gs, gs.players.gast ?? p)).toBe(true);
   });
 });
