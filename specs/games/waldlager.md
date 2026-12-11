@@ -62,6 +62,30 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
 - **Alte Spielstände:** Spielstände mit einer anderen Kartengröße (96 × 96, 512 × 512) werden
   nicht übernommen. Man startet in einer neuen Insel-Welt. Das Tierbuch bleibt erhalten.
 
+## Welt-Einstellungen (Wunsch im Chat, Version 1.35)
+
+- **Wann:** Immer wenn eine **neue Welt** beginnt – „Los geht's“ ohne Spielstand, „Neue Welt“ im
+  Startbildschirm und „Neue Welt“ im Menü – erscheint vor der Fallschirm-Landung ein
+  **vollflächiges Fenster „🌍 Neue Welt“** mit den Einstellungen dieser Welt. „Weiterspielen“ und
+  Beitreten als Gast zeigen es nicht.
+- **Aufbau:** Überschrift, darunter eine Liste von Einstellungen (je Zeile Symbol, Name, ein Satz
+  Erklärung und ein großer **Schalter** an/aus), unten „Los geht's“ (Welt starten) und „Zurück“
+  (zurück, ohne neue Welt). Die Liste ist so gebaut, dass später weitere Einstellungen dazukommen.
+  Auf dem Handy füllt das Fenster den Bildschirm, scrollt höchstens nach unten, nie seitlich.
+- **Erste Einstellung: „🎩 Ebenezer“** – „Ein grummeliger Herr im Zylinder schlendert über die
+  Insel.“
+  - **An:** Ebenezer ist **das ganze Jahr** auf der Insel, nicht nur in der Weihnachtszeit (sonst
+    gilt alles wie unter „Ebenezer, der Griesgram“; seine Stelle kommt dann aus Seed und Welt,
+    ohne Weihnachtsbäume).
+  - **Aus:** Ebenezer ist **nie** da, auch nicht in der Weihnachtszeit (kein Knopf „🎩 Reden“).
+    Den Zylinder kann man dann in dieser Welt nicht finden.
+  - **Vorauswahl:** In der Weihnachtszeit an, sonst aus.
+- Die Einstellungen gehören **zur Welt**: Sie werden mit ihr gespeichert und gelten für alle
+  Mitspieler (gehen im Schnappschuss an die Gäste). **Ältere Welten** ohne Einstellung bleiben wie
+  bisher (Ebenezer nur in der Weihnachtszeit).
+- Im Testmodus `?e2e` erscheint das Fenster nur mit `&einstellungen` (wie bei der Ausrüstung),
+  damit andere Tests nicht gestört werden.
+
 ## Fallschirm-Landung
 
 - **Beim Start einer Welt** und beim Beitreten als Gast schwebt man mit einem **Fallschirm**
@@ -696,7 +720,8 @@ gibt es nichts davon. Für Tests lässt sich das Datum mit `?e2e&datum=JJJJ-MM-T
 - In der Weihnachtszeit ist – wie die Weihnachtsbäume nur vorübergehend – **Ebenezer** auf der
   Insel: ein **schwarz gekleideter Edelmann im viktorianischen Stil** (langer schwarzer Gehrock,
   hoher **Zylinder**, graue Koteletten, Spazierstock), als Pixelbild wie die anderen Figuren.
-  Außerhalb der Weihnachtszeit ist er nicht da.
+  Außerhalb der Weihnachtszeit ist er nicht da – außer die Welt-Einstellung „🎩 Ebenezer“ sagt
+  etwas anderes (siehe „Welt-Einstellungen“).
 - **Wo:** Genau einer je Insel, Stelle zufällig je Welt und Jahr (aus Seed und Jahr) auf freier
   Wiese oder Waldboden, mindestens 5 Felder von Weihnachtsbäumen und der Inselmitte, zu Fuß
   erreichbar. Er schlendert langsam in einem kleinen Umkreis (höchstens 3 Felder um seine
@@ -1484,6 +1509,15 @@ Figur steht.
   (Funkgerät) hat; der Korb des Tages bleibt frei; übersteht Speichern/Laden und Schnappschuss;
   Kompass-Nadel 🏠 nur mit Funkgerät. (E2E) Ohne Funkgerät zum Leuchtturm teleportieren →
   Meldung, Knopf „🗺️ Karte“ erscheint, die Karte zeigt Spielerliste mit Koordinaten und 🗼.
+- **WL-AK-111** (Vitest) Welt-Einstellung Ebenezer: an → auch außerhalb der Weihnachtszeit genau
+  einer, mit denselben Regeln (frei, erreichbar, Umkreis 3, nicht begehbar, Reden geht); aus → nie,
+  auch nicht in der Weihnachtszeit; ohne Einstellung (alte Welt) wie bisher; Vorauswahl je nach
+  Datum; Einstellung übersteht Speichern/Laden und kommt im Schnappschuss an.
+- **WL-AK-112** (E2E Desktop + Mobile) Mit `&einstellungen`: „Neue Welt“ zeigt das Fenster
+  „🌍 Neue Welt“ bildschirmfüllend mit dem Schalter „🎩 Ebenezer“; mit `datum=2026-12-05` ist er
+  an, ausschalten → „Los geht's“ → kein Ebenezer (Test-Hook) und kein „🎩 Reden“; neue Welt mit
+  `datum=2026-07-01`, Schalter an → Ebenezer ist da. „Zurück“ führt ohne neue Welt zurück. Kein
+  seitliches Scrollen auf dem Handy. „Weiterspielen“ zeigt das Fenster nicht.
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte

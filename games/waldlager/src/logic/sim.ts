@@ -288,6 +288,10 @@ export interface State {
   nextLantern: number;
   /** Weihnachtszeit (WL-AK-75): Bäume dieses Jahres und wer sie geöffnet hat; null = keine */
   xmas: Xmas | null;
+  /** Welt-Einstellungen (WL-AK-111) */
+  settings: WorldSettings;
+  /** Ebenezer das ganze Jahr (Einstellung an) */
+  ebAll: EbState | null;
   /** Schneemänner (WL-AK-76) */
   snowmen: Snowman[];
   nextSnowman: number;
@@ -308,6 +312,19 @@ export interface Ball {
   /** schon geflogene Felder */
   dist: number;
   owner: string;
+}
+
+/** Einstellungen einer Welt (Version 1.35, WL-AK-111); fehlt ein Wert, gilt das alte Verhalten */
+export interface WorldSettings {
+  /** Ebenezer: an = ganzes Jahr, aus = nie, fehlt = nur in der Weihnachtszeit */
+  ebenezer?: boolean;
+}
+
+/** Ebenezers Stelle: in der Weihnachtszeit im Xmas-Teil, ganzjährig in `ebAll` */
+export interface EbState {
+  eb?: Cell | null;
+  ebMoves?: number;
+  ebCells?: Cell[];
 }
 
 export interface Xmas {
@@ -465,6 +482,8 @@ export function createState(w: World): State {
     lanterns: [],
     nextLantern: 1,
     xmas: null,
+    settings: {},
+    ebAll: null,
     snowmen: [],
     nextSnowman: 1,
     balls: [],
@@ -1890,18 +1909,45 @@ function ebTaken(w: World, s: State): Set<number> {
   return t;
 }
 
+/** Wo Ebenezer gerade „wohnt“, je nach Welt-Einstellung (WL-AK-111) */
+export function ebHome(s: State): EbState | null {
+  if (s.settings?.ebenezer === true) return s.ebAll ?? null;
+  if (s.settings?.ebenezer === false) return null;
+  return s.xmas;
+}
+
 /** Ebenezer auf eine Stelle setzen (und seine Schlender-Felder ausrechnen) */
-export function setEbenezer(w: World, s: State, at: Cell | null | undefined) {
-  if (!s.xmas) return;
-  s.xmas.eb = at ?? null;
-  s.xmas.ebCells = at ? roamCells(w, at, (x, y) => free(w, s, x, y)) : [];
+export function setEbenezer(
+  w: World,
+  s: State,
+  at: Cell | null | undefined,
+  home: EbState | null = ebHome(s),
+) {
+  if (!home) return;
+  home.eb = at ?? null;
+  home.ebCells = at ? roamCells(w, at, (x, y) => free(w, s, x, y)) : [];
 }
 
 /** Wo Ebenezer gerade ist (null = nicht da) */
 export function ebenezerAt(w: World, s: State) {
-  const eb = s.xmas?.eb;
+  const h = ebHome(s);
+  const eb = h?.eb;
   if (!eb) return null;
-  return ebenezerPos(w.seed, eb, s.xmas!.ebCells ?? [eb], s.total);
+  return ebenezerPos(w.seed, eb, h.ebCells ?? [eb], s.total);
+}
+
+/** Vorauswahl der Einstellungen für eine neue Welt: Ebenezer an, wenn Weihnachtszeit ist */
+export const defaultSettings = (xmasYear: number | null): WorldSettings => ({
+  ebenezer: xmasYear !== null,
+});
+
+/** Einstellungen übernehmen; ganzjähriger Ebenezer bekommt seine Stelle (WL-AK-111) */
+export function applySettings(w: World, s: State, settings: WorldSettings) {
+  s.settings = { ...settings };
+  if (settings.ebenezer !== true) return;
+  if (!s.ebAll) s.ebAll = { ebMoves: 0 };
+  const cur = s.ebAll.eb;
+  setEbenezer(w, s, cur ?? ebenezerSpot(w, 0, s.xmas?.trees ?? [], ebTaken(w, s)), s.ebAll);
 }
 
 /** Nah genug zum Reden? */
@@ -1912,13 +1958,13 @@ export function nearEbenezer(w: World, s: State, p: Player): boolean {
 
 /** Ebenezer geht woanders hin (mindestens 6 Felder weiter) */
 export function moveEbenezer(w: World, s: State) {
-  const x = s.xmas;
+  const x = ebHome(s);
   if (!x?.eb) return;
   const n = (x.ebMoves ?? 0) + 1;
-  const spot = ebenezerSpot(w, x.year, x.trees, ebTaken(w, s), x.eb, n);
+  const spot = ebenezerSpot(w, s.xmas?.year ?? 0, s.xmas?.trees ?? [], ebTaken(w, s), x.eb, n);
   if (!spot) return;
   x.ebMoves = n;
-  setEbenezer(w, s, spot);
+  setEbenezer(w, s, spot, x);
 }
 
 /** Mit Ebenezer reden: unfreundliche Antwort; beim dritten Mal in einer Minute geht er */
@@ -1979,7 +2025,10 @@ export function setSeason(w: World, s: State, year: number | null) {
   // nur aus Welt und Jahr: alle Geräte und jeder Neustart sehen dieselben Bäume
   const trees = xmasTreesFor(w, year);
   s.xmas = { year, trees, opened: keep, ebMoves: keepMoves };
-  setEbenezer(w, s, keepEb ?? ebenezerSpot(w, year, trees, ebTaken(w, s)));
+  setEbenezer(w, s, keepEb ?? ebenezerSpot(w, year, trees, ebTaken(w, s)), s.xmas);
+  // ganzjähriger Ebenezer zu nah an einem neuen Weihnachtsbaum → er geht woanders hin
+  const all = s.settings?.ebenezer === true ? s.ebAll?.eb : null;
+  if (all && trees.some((t) => Math.hypot(t.x - all.x, t.y - all.y) < 5)) moveEbenezer(w, s);
   // wer genau auf einem Baumfeld steht, geht ein Feld zur Seite
   for (const q of Object.values(s.players)) {
     const tx = Math.floor(q.x);

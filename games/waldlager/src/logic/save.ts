@@ -4,6 +4,7 @@ import {
   SNOWBALL,
   hangSpot,
   unstick,
+  applySettings,
   TEA,
   WISHES,
   addPlayer,
@@ -306,6 +307,26 @@ export function load(store: Store): { world: World; state: State; me: string } |
       const onIt = spot && Math.floor(p.x) === spot.x && Math.floor(p.y) === spot.y;
       if (spot && !onIt) p.hammock = { x: spot.x, y: spot.y, a: spot.a, b: spot.b };
     }
+    // Welt-Einstellungen (WL-AK-111); alte Welten ohne → wie bisher
+    const set = (s as { settings?: { ebenezer?: unknown } }).settings;
+    const ebenezer = typeof set?.ebenezer === "boolean" ? set.ebenezer : undefined;
+    const all = (s as { ebAll?: { eb?: { x?: unknown; y?: unknown } | null; ebMoves?: unknown } })
+      .ebAll;
+    const cell = all?.eb;
+    state.ebAll =
+      ebenezer === true
+        ? {
+            ebMoves: num(all?.ebMoves) ? all.ebMoves : 0,
+            eb:
+              cell &&
+              Number.isInteger(cell.x) &&
+              Number.isInteger(cell.y) &&
+              inside(world, cell.x as number, cell.y as number)
+                ? { x: cell.x as number, y: cell.y as number }
+                : null,
+          }
+        : null;
+    applySettings(world, state, ebenezer === undefined ? {} : { ebenezer });
     // eingeschlossen gespeichert (z. B. neben der Hängematte) → befreien (WL-AK-109)
     unstick(world, state, p);
     if (onLake(world, p.home.x, p.home.y)) p.home = { x: Math.floor(p.x), y: Math.floor(p.y) };

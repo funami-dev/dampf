@@ -2318,3 +2318,56 @@ test("WL-AK-108: Figur gestalten im Editor", async ({ page }) => {
   await expect.poll(async () => (await me()).look.hair).toBe("iro");
   await expectNoErrors(errors);
 });
+
+test("WL-AK-112: Welt-Einstellungen – Ebenezer an und aus", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = trackErrors(page);
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  const sw = page.getByRole("switch", { name: "🎩 Ebenezer" });
+  // Weihnachtszeit: Vorauswahl an → ausschalten
+  await open(page, "", 0, "2026-12-05", "&einstellungen");
+  await tap("Los geht's");
+  await expect(page.getByRole("heading", { name: "🌍 Neue Welt" })).toBeVisible();
+  const box = (await page.locator(".wl-newworld").boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(box.width).toBeGreaterThanOrEqual(vp.width - 1);
+  expect(box.height).toBeGreaterThanOrEqual(vp.height * 0.8);
+  if (mobile)
+    expect(
+      await page.evaluate(() => {
+        const el = document.querySelector(".wl-newworld")!;
+        return (
+          el.scrollWidth <= el.clientWidth &&
+          document.documentElement.scrollWidth <= document.documentElement.clientWidth
+        );
+      }),
+    ).toBe(true);
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await (mobile ? sw.tap() : sw.click());
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await tap("Los geht's");
+  await landed(page);
+  expect(((await state(page)) as unknown as { me: { settings: unknown } }).me.settings).toEqual({
+    ebenezer: false,
+  });
+  expect(await hooks(page, (h) => h.ebenezerSpot())).toBeNull();
+  await expect(page.getByRole("button", { name: "🎩 Reden" })).toBeHidden();
+  // Sommer: Weiterspielen zeigt das Fenster nicht; „Neue Welt“ → „Zurück“ → Startbildschirm
+  await open(page, "", 0, "2026-07-01", "&einstellungen");
+  await expect(page.getByRole("button", { name: "Weiterspielen" })).toBeVisible();
+  await tap("Neue Welt");
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await tap("Zurück");
+  await expect(page.getByRole("button", { name: "Weiterspielen" })).toBeVisible();
+  await tap("Neue Welt");
+  await (mobile ? sw.tap() : sw.click());
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await tap("Los geht's");
+  await landed(page);
+  await expect.poll(async () => await hooks(page, (h) => h.ebenezerSpot())).not.toBeNull();
+  expect(errors).toEqual([]);
+});
