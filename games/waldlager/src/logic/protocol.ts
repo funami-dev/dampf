@@ -179,6 +179,9 @@ export interface Snap {
   splashes?: { x: number; y: number; at: number }[];
   /** dem Schlossgespenst zurückgegebene Sachen (WL-AK-94) */
   ghostBack?: number[];
+  /** Welt-Einstellungen und ganzjähriger Ebenezer (WL-AK-111; fehlen bei älteren Gastgebern) */
+  settings?: { ebenezer?: boolean };
+  ebAll?: [number, number, number] | null;
 }
 
 export type HostMsg =
@@ -436,6 +439,14 @@ export function parseHost(d: unknown): HostMsg | null {
             (STYLES as readonly unknown[]).includes(f.style),
         ))) ||
     (d.ghostBack !== undefined && !isRelics(d.ghostBack)) ||
+    (d.settings !== undefined &&
+      (!obj(d.settings) ||
+        (d.settings.ebenezer !== undefined && typeof d.settings.ebenezer !== "boolean"))) ||
+    (d.ebAll !== undefined &&
+      d.ebAll !== null &&
+      (!Array.isArray(d.ebAll) ||
+        d.ebAll.length !== 3 ||
+        !d.ebAll.every((n) => Number.isInteger(n) && (n as number) >= 0))) ||
     !Array.isArray(d.fires) ||
     !d.fires.every((f) => obj(f) && num(f.id) && num(f.x) && num(f.y) && num(f.until)) ||
     !Array.isArray(d.animals) ||
@@ -508,6 +519,8 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
     balls: s.balls.map((b) => ({ ...b })),
     splashes: s.splashes.map((f) => ({ ...f })),
     ghostBack: [...s.ghostBack],
+    settings: { ...s.settings },
+    ebAll: s.ebAll?.eb ? [s.ebAll.eb.x, s.ebAll.eb.y, s.ebAll.ebMoves ?? 0] : null,
     // Feuerwerk sieht man von weit her: alle schicken
     fireworks: s.fireworks.map((f) => ({ ...f })),
     animals: s.animals
@@ -598,10 +611,24 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       s.xmas.opened = Object.fromEntries(snap.xmas.opened);
       const e = snap.xmas.eb;
       const cur = s.xmas.eb;
-      if (e === null) setEbenezer(w, s, null);
+      if (e === null) setEbenezer(w, s, null, s.xmas);
       else if (e && inside(w, e[0], e[1]) && (!cur || cur.x !== e[0] || cur.y !== e[1])) {
         s.xmas.ebMoves = e[2];
-        setEbenezer(w, s, { x: e[0], y: e[1] });
+        setEbenezer(w, s, { x: e[0], y: e[1] }, s.xmas);
+      }
+    }
+  }
+  // Welt-Einstellungen und ganzjähriger Ebenezer vom Gastgeber (WL-AK-111)
+  if (snap.settings && w) {
+    s.settings = { ...snap.settings };
+    if (snap.settings.ebenezer === true) {
+      if (!s.ebAll) s.ebAll = { ebMoves: 0 };
+      const e = snap.ebAll;
+      const cur = s.ebAll.eb;
+      if (e === null) setEbenezer(w, s, null, s.ebAll);
+      else if (e && inside(w, e[0], e[1]) && (!cur || cur.x !== e[0] || cur.y !== e[1])) {
+        s.ebAll.ebMoves = e[2];
+        setEbenezer(w, s, { x: e[0], y: e[1] }, s.ebAll);
       }
     }
   }

@@ -64,6 +64,9 @@ import {
   drinkSip,
   unhang,
   nearOwnHammock,
+  applySettings,
+  defaultSettings,
+  type WorldSettings,
   hasMap,
   hangSpot,
   FLASK,
@@ -995,6 +998,39 @@ function openKit(back: () => void = () => resume()) {
   el.querySelector('[data-a="go"]')!.addEventListener("click", () => back());
 }
 
+/** Welt-Einstellungen vor einer neuen Welt (WL-AK-112); im Testmodus nur mit &einstellungen */
+const askSettings = () => !debugEnabled || params.has("einstellungen");
+const SETTINGS: { key: keyof WorldSettings; icon: string; name: string; text: string }[] = [
+  {
+    key: "ebenezer",
+    icon: "🎩",
+    name: "Ebenezer",
+    text: "Ein grummeliger Herr im Zylinder schlendert über die Insel.",
+  },
+];
+function openWorldSettings(go: (s: WorldSettings) => void, back: () => void) {
+  const set: WorldSettings = defaultSettings(seasonNow());
+  const el = panel(`<h2>🌍 Neue Welt</h2>
+    <p>Wie soll deine Insel sein?</p>
+    <ul class="wl-settings">${SETTINGS.map(
+      (o) => `<li><span class="wl-set-icon" aria-hidden="true">${o.icon}</span>
+        <span class="wl-set-text"><b>${o.name}</b><small>${o.text}</small></span>
+        <button class="wl-switch" type="button" role="switch" data-k="${o.key}" aria-label="${o.icon} ${o.name}" aria-checked="${!!set[o.key]}"><i></i></button></li>`,
+    ).join("")}</ul>
+    <button class="wl-btn primary" type="button" data-a="go">Los geht's</button>
+    <button class="wl-btn" type="button" data-a="back">Zurück</button>`);
+  el.classList.add("wl-newworld");
+  el.querySelectorAll<HTMLButtonElement>(".wl-switch").forEach((b) =>
+    b.addEventListener("click", () => {
+      const k = b.dataset.k as keyof WorldSettings;
+      set[k] = !set[k];
+      b.setAttribute("aria-checked", String(!!set[k]));
+    }),
+  );
+  el.querySelector('[data-a="go"]')!.addEventListener("click", () => go({ ...set }));
+  el.querySelector('[data-a="back"]')!.addEventListener("click", () => back());
+}
+
 /** Schneeball werfen (WL-AK-85) */
 function doThrow() {
   if (!canPlay()) return;
@@ -1259,14 +1295,21 @@ function openStart() {
   pick.addEventListener("change", custom);
   const start = (fresh: boolean) => {
     takeName();
+    // neue Welt (auch das erste „Los geht's“): erst die Einstellungen (WL-AK-112)
+    if ((fresh || !hasSave) && askSettings())
+      return openWorldSettings(
+        (set) => (fresh ? withLoading(() => go(true, set)) : go(false, set)),
+        () => openStart(),
+      );
     if (fresh) return withLoading(() => go(true));
     go(false);
   };
-  const go = (fresh: boolean) => {
+  const go = (fresh: boolean, set?: WorldSettings) => {
     if (fresh) {
       newWorld();
       saved = null;
     }
+    if (set) applySettings(world, state, set);
     const p = me();
     p.name = profile.name;
     p.color = profile.color;
@@ -1575,12 +1618,17 @@ function openMenu() {
   el.querySelector('[data-a="look"]')!.addEventListener("click", () => openEditor(() => resume()));
   el.querySelector('[data-a="new"]')?.addEventListener("click", () =>
     confirmLeave(() => {
-      closeWorld();
-      withLoading(() => {
-        newWorld();
-        persist();
-        resume();
-      });
+      const make = (set?: WorldSettings) => {
+        closeWorld();
+        withLoading(() => {
+          newWorld();
+          if (set) applySettings(world, state, set);
+          persist();
+          resume();
+        });
+      };
+      if (askSettings()) openWorldSettings(make, () => openMenu());
+      else make();
     }),
   );
   el.querySelector('[data-a="leave"]')?.addEventListener("click", () => leaveGuest(null));
@@ -3445,6 +3493,7 @@ if (debugEnabled) {
           inHammock: p.sleeping && nearOwnHammock(p),
           radio: p.radio,
           islandMap: p.islandMap,
+          settings: { ...state.settings },
           landing: p.landing,
           home: p.home,
           burrowSeen: p.burrowSeen,
