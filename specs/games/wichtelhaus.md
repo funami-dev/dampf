@@ -162,8 +162,11 @@ Das Spiel macht **keine Gesundheitsversprechen**.
 ### Direkt an die Wichteltür klopfen (Version 1.15, Feedback `fb_2lubb2ny`)
 
 - **Tür antippen = klopfen:** Tippt man im Bild direkt auf die Wichteltür in der Treppenstufe,
-  klopft es leise (Klopfgeräusch, die Tür wackelt kurz). Ein- oder zweimal klopfen bewirkt sonst
-  nichts.
+  klopft es leise (Klopfgeräusch). Ein- oder zweimal klopfen bewirkt sonst nichts.
+- **TOK!** (Version 1.16, Wunsch im Chat): Bei jedem Klopfer poppt neben der Tür eine
+  **comicartige Zacken-Sprechblase** (gelb, dicker schwarzer Rand) mit „TOK!“ auf – abwechselnd
+  links und rechts – und verblasst nach knapp 1 s. Die Tür **wackelt deutlich** hin und her
+  (höchstens 3 Schwünge je Sekunde, klingt nach gut ½ s ab).
 - **Dreimal in 5 Sekunden:** Erst wer **dreimal innerhalb von 5 Sekunden** klopft, holt den Wichtel
   an die Tür. Er lässt liegen, was er gerade tut, und brummelt, wer ihn jetzt stört
   („Wer klopft denn da?“). Er läuft sichtbar nach oben zum Dachboden und durch den Gang zur Tür.
@@ -484,7 +487,8 @@ Flugverkehr** vorbei – live, aber ruhig.
 - **WH-AK-36** (Vitest) Klopfen zählen: 1–2 Klopfer in 5 s → nichts; 3 Klopfer in 5 s → Wichtel
   kommt an die Tür; 3 Klopfer über mehr als 5 s verteilt → nichts; danach 1 Minute Pause; schlafend
   → nur Murmeln, Tätigkeit bleibt „schlafen“; nach dem Rausschauen geht die vorige Tätigkeit
-  weiter; Freundschaft bleibt gleich. (E2E) Dreimal auf die Wichteltür tippen → Sprechblase „Wer
+  weiter; Freundschaft bleibt gleich. (E2E) Jeder Klopfer zeigt eine TOK!-Blase (Test-Hook).
+  Dreimal auf die Wichteltür tippen → Sprechblase „Wer
   klopft denn da?“, der Wichtel ist an der Tür (Test-Hook), die Tür ist offen und gezoomt, danach
   die Sprechblase mit „Niemand da“ und er ist wieder unten.
 - **WH-AK-37** (Vitest) „Benutz den Computer!“: Dachboden offen → Tätigkeit am Computer auf dem

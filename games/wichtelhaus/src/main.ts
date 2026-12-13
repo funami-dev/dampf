@@ -385,7 +385,9 @@ function openGift() {
 function knockAt() {
   if (!world) return;
   sound.knock();
-  doorWiggleUntil = clock + 0.25;
+  doorWiggleUntil = clock + WIGGLE;
+  toks.push({ at: clock, side: tokCount++ % 2 ? 1 : -1 });
+  if (toks.length > 3) toks.shift();
   const r = knockDoor(world, knocks, clock);
   if (r === "kommt") say(activityInfo("tuer").text, 4);
   else if (r === "murmelt") say(KNOCK_SLEEPY, 5);
@@ -877,6 +879,11 @@ let doorAt: { x: number; y: number } | null = null;
 /** dreimal klopfen (WH-AK-36): Klopfer, Wackeln, schaut er gerade raus? */
 const knocks = newKnocks();
 let doorWiggleUntil = 0;
+const WIGGLE = 0.6;
+/** Comic-Blasen „TOK!“ je Klopfer (WH-AK-36), abwechselnd links und rechts */
+const TOK_SECONDS = 0.9;
+const toks: { at: number; side: number }[] = [];
+let tokCount = 0;
 let peeking = false;
 let nobodyFor: unknown = null;
 /** Laptop im Wohnzimmer zum Antippen (WH-AK-37) */
@@ -975,7 +982,10 @@ function drawChurch(
     sy -= sh;
   }
   // Wichteltür in der untersten Stufe, links vom Portal
-  const dx = cx - 70 + (clock < doorWiggleUntil ? 0.8 : 0);
+  // Klopfen (WH-AK-36): die Tür wackelt deutlich hin und her (3 Schwünge je Sekunde, klingt ab)
+  const wl = doorWiggleUntil - clock;
+  const wig = wl > 0 ? 2.4 * Math.sin((WIGGLE - wl) * 2 * Math.PI * 3) * (wl / WIGGLE) : 0;
+  const dx = cx - 70 + wig;
   const open = clock < doorOpenUntil;
   doorAt = { x: cx - 70, y: surf };
   g.fillStyle(night ? 0x3a2a1c : 0x5a3a22, 1);
@@ -1000,7 +1010,7 @@ function drawChurch(
     g.fillStyle(warm, night ? 0.18 : 0.12);
     g.fillCircle(X(dx + 6), Y(surf - 10), 16 * k);
   }
-  doorHit = { x: X(dx - 34), y: Y(surf - 44), w: 68 * k, h: 52 * k };
+  doorHit = { x: X(cx - 70 - 34), y: Y(surf - 44), w: 68 * k, h: 52 * k };
 }
 
 // Hausplan je nach Bildformat (WH-AK-13); wird in draw() neu bestimmt
@@ -1138,6 +1148,7 @@ class HouseScene extends Phaser.Scene {
   /** vor dem Wichtel: Wannenrand und Schaum (WH-AK-17) */
   fx!: Phaser.GameObjects.Graphics;
   bubble!: Phaser.GameObjects.Text;
+  tokTexts: Phaser.GameObjects.Text[] = [];
   imgs = new Map<string, Phaser.GameObjects.Image>();
   seen = new Set<string>();
   constructor() {
@@ -1232,6 +1243,52 @@ class HouseScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 1)
       .setDepth(10);
+    this.tokTexts = [0, 1, 2].map(() =>
+      this.add
+        .text(0, 0, "TOK!", {
+          fontFamily: "Impact, 'Arial Black', system-ui, sans-serif",
+          fontSize: "20px",
+          fontStyle: "bold",
+          color: "#15151c",
+        })
+        .setOrigin(0.5)
+        .setDepth(9)
+        .setVisible(false),
+    );
+  }
+
+  /** Comic-Blasen „TOK!“ neben der Wichteltür (WH-AK-36): Zacken-Blase, poppt auf, verblasst */
+  drawToks(X: (x: number) => number, Y: (y: number) => number, k: number) {
+    const f = this.fx;
+    const live = doorAt ? toks.filter((t) => clock - t.at < TOK_SECONDS) : [];
+    this.tokTexts.forEach((tx, i) => {
+      const t = live[i];
+      if (!t || !doorAt) {
+        tx.setVisible(false);
+        return;
+      }
+      const a = clock - t.at;
+      const s = a < 0.12 ? 0.6 + (a / 0.12) * 0.5 : 1.1 - Math.min(0.1, a - 0.12);
+      const alpha = a > TOK_SECONDS - 0.25 ? (TOK_SECONDS - a) / 0.25 : 1;
+      const cx = X(doorAt.x + t.side * 28);
+      const cy = Y(doorAt.y - 34);
+      const r = 22 * k * s;
+      const pts: Phaser.Math.Vector2[] = [];
+      for (let j = 0; j < 24; j++) {
+        const rr = j % 2 ? r * 0.72 : r;
+        const ang = (j / 24) * Math.PI * 2 + t.side * 0.2;
+        pts.push(new Phaser.Math.Vector2(cx + Math.cos(ang) * rr * 1.35, cy + Math.sin(ang) * rr));
+      }
+      f.fillStyle(0xffd23f, alpha);
+      f.fillPoints(pts, true);
+      f.lineStyle(Math.max(2, 2.5 * k), 0x15151c, alpha);
+      f.strokePoints(pts, true, true);
+      tx.setVisible(true)
+        .setPosition(cx, cy)
+        .setScale(k * s * 0.8)
+        .setAngle(t.side * -8)
+        .setAlpha(alpha);
+    });
   }
   override update(_t: number, delta: number) {
     const dt = Math.min(0.1, delta / 1000);
@@ -1585,6 +1642,7 @@ class HouseScene extends Phaser.Scene {
     // Wichtel und Haustier
     if (w) this.wichtel(w, X, Y, k, tint);
     else this.bubble.setVisible(false);
+    this.drawToks(X, Y, k);
     for (const [id, im] of this.imgs) if (!this.seen.has(id)) im.setVisible(false);
     spritesShown = this.seen.size;
   }
@@ -1643,6 +1701,7 @@ class HouseScene extends Phaser.Scene {
 
   /** Weihnachtsbaum und Adventskalender im Wohnzimmer (WH-AK-38) */
   christmas(
+    w: World,
     rx: number,
     ry: number,
     X: (x: number) => number,
@@ -1713,7 +1772,7 @@ class HouseScene extends Phaser.Scene {
     // Adventskalender an der Wand: 24 Türchen, offene dunkel
     const kx = rx + 14;
     const ky = ry + 48;
-    const cal = calendar(world!, t);
+    const cal = calendar(w, t);
     F(kx, ky, 26, 18, 0xa33a2a);
     F(kx, ky, 26, 1, 0xc0503a);
     for (let n = 1; n <= 24; n++) {
@@ -1784,7 +1843,7 @@ class HouseScene extends Phaser.Scene {
         break;
       }
       case "wohnzimmer": {
-        if (inSeason()) this.christmas(rx, ry, X, Y, k, night, F);
+        if (w && inSeason()) this.christmas(w, rx, ry, X, Y, k, night, F);
         // Pflanze auf der Fensterbank (Geschenk)
         if (has("pflanze")) {
           const wr = windowRect(L.roomW);
@@ -2112,6 +2171,7 @@ if (debugEnabled) {
       doorZoom: doorP,
       bells,
       peeking,
+      toks: toks.filter((t) => clock - t.at < TOK_SECONDS).length,
       laptop: !!laptopHit,
       advent: {
         season: inSeason(),

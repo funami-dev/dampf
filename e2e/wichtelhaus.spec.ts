@@ -35,6 +35,7 @@ interface WhState {
   glow: boolean;
   room: string | null;
   peeking: boolean;
+  toks: number;
   laptop: boolean;
   advent: { season: boolean; calendar: boolean; open: number[]; gifts: boolean };
 }
@@ -802,8 +803,9 @@ test("WH-AK-36: Dreimal an die Wichteltür klopfen – niemand da", async ({ pag
     if (isMobile(page)) await page.touchscreen.tap(pt.x, pt.y);
     else await page.mouse.click(pt.x, pt.y);
   };
-  // zweimal klopfen: nichts
+  // zweimal klopfen: nichts außer TOK!
   await tapDoor();
+  expect((await state(page)).toks).toBeGreaterThanOrEqual(1);
   await tapDoor();
   await page.waitForTimeout(300);
   expect((await state(page)).activity).not.toBe("tuer");
