@@ -2436,3 +2436,91 @@ test("WL-AK-114: Hardcore – verhungern beendet das Spiel", async ({ page }) =>
   await expect(page.getByRole("button", { name: "Weiterspielen" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("WL-AK-115: Weihnachtsmann fliegt über die Insel", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  type Santa = { x: number; y: number; route: unknown } | null;
+  const santa = async () => ((await state(page)) as unknown as { santa: Santa }).santa;
+  await open(page, "", 0, "2026-12-20");
+  await tap("Los geht's");
+  await landed(page);
+  const a = (await santa())!;
+  expect(a).not.toBeNull();
+  expect(a.route).toBeTruthy();
+  await expect
+    .poll(async () => {
+      const b = (await santa())!;
+      return Math.hypot(b.x - a.x, b.y - a.y);
+    })
+    .toBeGreaterThan(0.5);
+  const [cx, cy] = (await state(page)).plane.cells[0]!;
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! - 1.5, y! + 0.5), [cx, cy]);
+  await expect.poll(async () => (await state(page)).me.radio).toBe(true);
+  if ((await state(page)).screen === "paused") await tap("Weiterspielen");
+  await tap("🗺️ Karte");
+  const legend = page.getByRole("list", { name: "Legende" });
+  await expect(legend.getByText("🛷 Weihnachtsmann")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-115: kein Weihnachtsmann am 26.12.", async ({ page }) => {
+  test.setTimeout(120_000);
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  const santa = async () => ((await state(page)) as unknown as { santa: unknown }).santa;
+  await open(page, "", 0, "2026-12-26");
+  await tap("Los geht's");
+  await landed(page);
+  expect(await santa()).toBeNull();
+});
+
+test("WL-AK-115: Weihnachtsmann ausgeschaltet", async ({ page }) => {
+  test.setTimeout(120_000);
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  const santa = async () => ((await state(page)) as unknown as { santa: unknown }).santa;
+  await open(page, "", 0, "2026-12-20", "&einstellungen");
+  await tap("Los geht's");
+  const sw = page.getByRole("switch", { name: "🎅 Weihnachtsmann" });
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await (mobile ? sw.tap() : sw.click());
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await tap("Los geht's");
+  await landed(page);
+  expect(await santa()).toBeNull();
+});
+
+test("WL-AK-116: Einstellung – Karte von Anfang an", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  await open(page, "", 0, "", "&einstellungen");
+  await tap("Los geht's");
+  const sw = page.getByRole("switch", { name: "🗺️ Karte von Anfang an" });
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await (mobile ? sw.tap() : sw.click());
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await tap("Los geht's");
+  await landed(page);
+  expect((await state(page)).me.radio).toBe(false);
+  await tap("🗺️ Karte");
+  await expect(page.getByRole("heading", { name: "🗺️ Karte" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Legende" })).toBeVisible();
+  expect(errors).toEqual([]);
+});

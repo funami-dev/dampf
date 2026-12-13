@@ -344,6 +344,10 @@ export interface WorldSettings {
   burrowMap?: boolean;
   /** Hardcore (WL-AK-114): verhungern, verdursten, erfrieren beendet das Spiel */
   hardcore?: boolean;
+  /** Weihnachtsmann fliegt im Dezember (WL-AK-115); fehlt = an */
+  santa?: boolean;
+  /** Inselkarte von Anfang an (WL-AK-116) */
+  mapStart?: boolean;
 }
 
 /** Ebenezers Stelle: in der Weihnachtszeit im Xmas-Teil, ganzjährig in `ebAll` */
@@ -740,7 +744,8 @@ export function addPlayer(
     chop: null,
     home,
     radio: false,
-    islandMap: false,
+    // Karte von Anfang an (WL-AK-116)
+    islandMap: s.settings?.mapStart === true,
     landing: LANDING.seconds,
     doom: null,
     dead: null,
@@ -1971,6 +1976,8 @@ export const defaultSettings = (xmasYear: number | null): WorldSettings => ({
   ebenezer: xmasYear !== null,
   burrowMap: false,
   hardcore: false,
+  santa: true,
+  mapStart: false,
 });
 
 /** Steht die Hügelhöhle auf der Karte? Nach dem Fund – oder per Einstellung von Anfang an */
@@ -1980,6 +1987,7 @@ export const burrowOnMap = (s: State, p: { burrowSeen: boolean }) =>
 /** Einstellungen übernehmen; ganzjähriger Ebenezer bekommt seine Stelle (WL-AK-111) */
 export function applySettings(w: World, s: State, settings: WorldSettings) {
   s.settings = { ...settings };
+  if (settings.mapStart === true) for (const p of Object.values(s.players)) p.islandMap = true;
   if (settings.ebenezer !== true) return;
   if (!s.ebAll) s.ebAll = { ebMoves: 0 };
   const cur = s.ebAll.eb;
@@ -2626,3 +2634,6 @@ export function stepDoom(s: State, p: Player, dt: number, events: GameEvent[]): 
     if (q.id !== p.id) events.push({ player: q.id, text: `💀 ${p.name} hat es nicht geschafft.` });
   return true;
 }
+
+/** Weihnachtsmann-Einstellung (WL-AK-115): fehlt = an */
+export const santaOn = (s: State) => s.settings?.santa !== false;

@@ -69,6 +69,7 @@ import {
   burrowOnMap,
   DOOM_DEAD,
   hardcore,
+  santaOn,
   type WorldSettings,
   hasMap,
   hangSpot,
@@ -108,6 +109,7 @@ import {
 import { FIREWORK, particleAt, particlesFor, type Particle } from "./logic/fireworks.ts";
 import { NO_TRACKS, TRACKS, Tracks, XMAS, dayOf, seasonYear } from "./logic/season.ts";
 import { KEY, browserStore, load, save } from "./logic/save.ts";
+import { santaAt, santaDay } from "./logic/santa.ts";
 import { applySnap, parseGuest, parseHost, toSnap, type GuestMsg } from "./logic/protocol.ts";
 import { HABITAT_TEXT, SPECIES, TIME_TEXT, UNICORN, speciesById } from "./logic/species.ts";
 import { discover, loadBook, saveBook } from "./logic/tierbuch.ts";
@@ -121,6 +123,9 @@ import {
   addPlayerTex,
   addTent,
   addHammock,
+  addSanta,
+  addSantaShadow,
+  SANTA_TEX,
   addTextures,
   speciesCanvas,
   tileKey,
@@ -348,6 +353,24 @@ const seasonNow = () =>
     ? null
     : seasonYear(dayOf(testDate ?? new Date()) ?? dayOf(new Date())!);
 let seasonTimer = 0;
+/** Weihnachtsmann (WL-AK-115): 12.–25.12. nach Gerätedatum, im Testmodus nur mit `datum` */
+const SANTA_HOHO = "🎅 Ho ho ho! Der Weihnachtsmann fliegt über die Insel!";
+const SANTA_HEIGHT = 90;
+let santaHoho = -1;
+let santaShown: {
+  x: number;
+  y: number;
+  nx: number;
+  ny: number;
+  img: CanvasImageSource;
+  left: boolean;
+  rot: number;
+} | null = null;
+function santaNow() {
+  if (!world || !state || !santaOn(state)) return null;
+  if (!santaDay(debugEnabled && !testDate ? null : dayOf(testDate ?? new Date()))) return null;
+  return santaAt(world.seed, world.size, state.total);
+}
 /** Gastgeber und allein: Weihnachtszeit prüfen (Gäste übernehmen sie vom Gastgeber) */
 function checkSeason() {
   if (mode !== "guest") setSeason(world, state, seasonNow());
@@ -1023,6 +1046,18 @@ const SETTINGS: { key: keyof WorldSettings; icon: string; name: string; text: st
     name: "Überleben (Hardcore)",
     text: "Wer verhungert, verdurstet oder erfriert, für den ist das Spiel vorbei.",
   },
+  {
+    key: "santa",
+    icon: "🎅",
+    name: "Weihnachtsmann",
+    text: "Vom 12. bis 25. Dezember fliegt er mit Schlitten und Rentieren über die Insel.",
+  },
+  {
+    key: "mapStart",
+    icon: "🗺️",
+    name: "Karte von Anfang an",
+    text: "Du hast die Inselkarte gleich dabei, ohne erst das Flugzeug zu suchen.",
+  },
 ];
 function openWorldSettings(go: (s: WorldSettings) => void, back: () => void) {
   const set: WorldSettings = defaultSettings(seasonNow());
@@ -1575,13 +1610,28 @@ function openRadio() {
       g.fillText(o.icon, ...P(o.x + 0.5, o.y + 0.5));
     }
     g.globalAlpha = 1;
-    const legend = pois
-      .map((o) => `<li class="${o.seen ? "" : "new"}">${o.icon} ${o.name}</li>`)
-      .join("");
+    const legend =
+      pois.map((o) => `<li class="${o.seen ? "" : "new"}">${o.icon} ${o.name}</li>`).join("") +
+      (santaNow() ? `<li>🛷 Weihnachtsmann</li>` : "");
     if (legendEl.innerHTML !== legend) legendEl.innerHTML = legend;
     // übrige Weihnachtsbäume ab 5 gefundenen (WL-AK-75)
     g.font = "11px system-ui";
     for (const t of xmasOnMap(state, me())) g.fillText("🎄", ...P(t.x + 0.5, t.y + 0.5));
+    // Route des Weihnachtsmanns, nur auf der Karte (WL-AK-115)
+    const sa = santaNow();
+    if (sa) {
+      g.save();
+      g.strokeStyle = "#ff3b3b";
+      g.lineWidth = 2;
+      g.setLineDash([6, 4]);
+      g.beginPath();
+      g.moveTo(...P(sa.route.from.x, sa.route.from.y));
+      g.lineTo(...P(sa.route.to.x, sa.route.to.y));
+      g.stroke();
+      g.restore();
+      g.font = "16px system-ui";
+      g.fillText("🛷", ...P(sa.x, sa.y));
+    }
     g.font = "15px system-ui";
     for (const q of Object.values(state.players)) {
       const [px, py] = P(q.x, q.y);
@@ -2665,6 +2715,49 @@ class WorldScene extends Phaser.Scene {
           .setVisible(true);
       } else this.ebBubble?.setVisible(false);
     } else this.ebBubble?.setVisible(false);
+    // Weihnachtsmann fliegt über allem (WL-AK-115)
+    santaShown = null;
+    const sa = santaNow();
+    if (sa) {
+      const gx = Math.round(isoX(sa.x, sa.y));
+      const gy = Math.round(isoY(sa.x, sa.y, 0));
+      const sdx = isoX(sa.dx, sa.dy);
+      const sdy = isoY(sa.dx, sa.dy, 0) - isoY(0, 0, 0);
+      const left = sdx < 0;
+      const ang = Math.max(-0.45, Math.min(0.45, Math.atan2(sdy, Math.abs(sdx) || 0.001)));
+      const rot = left ? -ang : ang;
+      seen.add("santaShadow");
+      this.sprite("santaShadow", addSantaShadow(this.textures))
+        .setOrigin(0.5)
+        .setPosition(gx, gy)
+        .setAlpha(0.18)
+        .setDepth(1e6 - 2);
+      const sx = gx;
+      const sy = gy - SANTA_HEIGHT + Math.round(Math.sin(time / 400) * 3);
+      seen.add("santa");
+      const sk = addSanta(this.textures, (Math.floor(time / 180) % 2) as 0 | 1);
+      this.sprite("santa", sk)
+        .setOrigin(0.5)
+        .setPosition(sx, sy)
+        .setFlipX(left)
+        .setRotation(rot)
+        .setDepth(1e6 + 1);
+      const nx = (SANTA_TEX.nose.x - SANTA_TEX.w / 2) * (left ? -1 : 1);
+      const ny = SANTA_TEX.nose.y - SANTA_TEX.h / 2;
+      santaShown = {
+        x: sx,
+        y: sy,
+        nx: sx + nx * Math.cos(rot) - ny * Math.sin(rot),
+        ny: sy + nx * Math.sin(rot) + ny * Math.cos(rot),
+        img: this.textures.get(sk).getSourceImage() as CanvasImageSource,
+        left,
+        rot,
+      };
+      if (screen === "play" && santaHoho !== sa.k && cam.worldView.contains(sx, sy)) {
+        santaHoho = sa.k;
+        toast(SANTA_HOHO, 3, true);
+      }
+    }
     for (const [id, s] of this.dyn) if (!seen.has(id)) s.setVisible(false);
     for (const [id, l] of this.labels) if (!seen.has(`l:${id}`)) l.setVisible(false);
 
@@ -2784,6 +2877,32 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
   // Laternen leuchten (WL-AK-71)
   nightCtx.globalCompositeOperation = "destination-out";
   for (const l of state.lanterns) light(l.x + 0.5, l.y + 0.5, LANTERN.light);
+  // Weihnachtsmann sichtbar, Rudolphs Nase leuchtet rot (WL-AK-115)
+  if (santaShown) {
+    const glow = (x: number, y: number, r: number, color: string) => {
+      const sx = (x - v.x) * scale;
+      const sy = (y - v.y) * scale;
+      const rr = r * scale;
+      const g = nightCtx.createRadialGradient(sx, sy, rr * 0.1, sx, sy, rr);
+      g.addColorStop(0, color);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      nightCtx.fillStyle = g;
+      nightCtx.fillRect(sx - rr, sy - rr, rr * 2, rr * 2);
+    };
+    // nachts über der Dunkelheit gezeichnet, nur etwas abgedunkelt
+    nightCtx.globalCompositeOperation = "source-over";
+    nightCtx.save();
+    nightCtx.imageSmoothingEnabled = false;
+    nightCtx.translate((santaShown.x - v.x) * scale, (santaShown.y - v.y) * scale);
+    nightCtx.rotate(santaShown.rot);
+    nightCtx.scale((santaShown.left ? -1 : 1) * scale, scale);
+    nightCtx.filter = `brightness(${1 - 0.45 * dark})`;
+    nightCtx.drawImage(santaShown.img, -SANTA_TEX.w / 2, -SANTA_TEX.h / 2);
+    nightCtx.restore();
+    const pulse = 0.6 + Math.sin(time / 160) * 0.2;
+    glow(santaShown.nx, santaShown.ny, 14, `rgba(255,40,40,${pulse * Math.max(dark, dusk)})`);
+    nightCtx.globalCompositeOperation = "destination-out";
+  }
   drawFireflies(v, scale, time, light);
   drawXmasLights(v, scale, time, light);
   drawStoneGlow(v, scale, time);
@@ -3549,6 +3668,10 @@ if (debugEnabled) {
           y: h.y,
           sheep: state.animals.filter((a) => a.herd === k).length,
         })),
+        santa: (() => {
+          const sa = santaNow();
+          return sa ? { x: sa.x, y: sa.y, route: sa.route } : null;
+        })(),
         clock: clockOf(state.total),
         phase: phaseOf(state.total),
         dark: lastDark,

@@ -11,8 +11,18 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.37.0",
+  "version": "1.38.0",
   "changelog": [
+    {
+      "version": "1.38.0",
+      "date": "2026-12-13",
+      "time": "09:03",
+      "items": [
+        "Neu: Vom 12. bis 25.12. fliegt der 🎅 Weihnachtsmann mit Rentieren über die Insel – Rudolph vorn!",
+        "Auf der 🗺️ Karte siehst du seine Route als rote Linie",
+        "Neue Einstellungen: Weihnachtsmann an/aus und 🗺️ Karte von Anfang an"
+      ]
+    },
     {
       "version": "1.37.0",
       "date": "2026-12-11",

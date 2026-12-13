@@ -320,11 +320,21 @@ export function load(store: Store): { world: World; state: State; me: string } |
     }
     // Welt-Einstellungen (WL-AK-111); alte Welten ohne → wie bisher
     const set = (
-      s as { settings?: { ebenezer?: unknown; burrowMap?: unknown; hardcore?: unknown } }
+      s as {
+        settings?: {
+          ebenezer?: unknown;
+          burrowMap?: unknown;
+          hardcore?: unknown;
+          santa?: unknown;
+          mapStart?: unknown;
+        };
+      }
     ).settings;
     const ebenezer = typeof set?.ebenezer === "boolean" ? set.ebenezer : undefined;
     const burrowMap = set?.burrowMap === true;
     const hardcore = set?.hardcore === true;
+    const santaOff = set?.santa === false;
+    const mapStart = set?.mapStart === true;
     const all = (s as { ebAll?: { eb?: { x?: unknown; y?: unknown } | null; ebMoves?: unknown } })
       .ebAll;
     const cell = all?.eb;
@@ -345,6 +355,8 @@ export function load(store: Store): { world: World; state: State; me: string } |
       ...(ebenezer === undefined ? {} : { ebenezer }),
       ...(burrowMap ? { burrowMap } : {}),
       ...(hardcore ? { hardcore } : {}),
+      ...(santaOff ? { santa: false } : {}),
+      ...(mapStart ? { mapStart } : {}),
     });
     // eingeschlossen gespeichert (z. B. neben der Hängematte) → befreien (WL-AK-109)
     unstick(world, state, p);
