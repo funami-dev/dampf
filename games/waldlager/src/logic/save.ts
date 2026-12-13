@@ -314,6 +314,8 @@ export function load(store: Store): { world: World; state: State; me: string } |
           ? { cause: me.doom.cause, left: Math.max(0, Math.min(HARDCORE.grace, me.doom.left)) }
           : null,
       dead: null,
+      nights: num(me.nights) ? Math.max(0, Math.floor(me.nights)) : 0,
+      nightsDay: num(me.nightsDay) ? me.nightsDay : null,
     });
     // ältere Spielstände: Wer jetzt in einem neuen See steht, kommt ans Ufer (WL-AK-52)
     if (!free(world, state, Math.floor(p.x), Math.floor(p.y))) {

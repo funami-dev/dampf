@@ -216,7 +216,10 @@ export interface Player {
   /** Hardcore (WL-AK-114): Gefahr mit Grund und Restzeit; null = keine Gefahr */
   doom?: { cause: DoomCause; left: number } | null;
   /** Hardcore: Spiel vorbei mit Grund und überlebten Tagen */
-  dead?: { cause: DoomCause; days: number } | null;
+  dead?: { cause: DoomCause; days: number; nights?: number } | null;
+  /** Hardcore (WL-AK-118): überlebte Nächte und der Tag, bis zu dem gezählt ist */
+  nights?: number;
+  nightsDay?: number | null;
 }
 
 /** Hardcore (WL-AK-114): woran man stirbt */
@@ -757,6 +760,8 @@ export function addPlayer(
     landing: LANDING.seconds,
     doom: null,
     dead: null,
+    nights: 0,
+    nightsDay: null,
   };
   s.players[id] = p;
   return p;
@@ -2631,6 +2636,13 @@ export function stepDoom(s: State, p: Player, dt: number, events: GameEvent[]): 
     p.doom = null;
     return false;
   }
+  // Nächte-Zähler (WL-AK-118): jeder neue Morgen, den man lebend erreicht, zählt
+  const day = dayOfTotal(s.total);
+  if (p.nightsDay === undefined || p.nightsDay === null) p.nightsDay = day;
+  else if (day > p.nightsDay) {
+    p.nights = (p.nights ?? 0) + day - p.nightsDay;
+    p.nightsDay = day;
+  }
   const cause = doomCause(p.needs);
   if (!cause) {
     if (p.doom) events.push({ player: p.id, text: DOOM_SAFE });
@@ -2644,7 +2656,7 @@ export function stepDoom(s: State, p: Player, dt: number, events: GameEvent[]): 
   }
   p.doom.left = Math.max(0, p.doom.left - dt);
   if (p.doom.left > 0) return false;
-  p.dead = { cause, days: dayOfTotal(s.total) + 1 };
+  p.dead = { cause, days: dayOfTotal(s.total) + 1, nights: p.nights ?? 0 };
   p.doom = null;
   p.sleeping = false;
   p.moving = false;
