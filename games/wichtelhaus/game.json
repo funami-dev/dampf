@@ -7,8 +7,18 @@
   "status": "published",
   "order": 100,
   "addedAt": "2026-11-10",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "changelog": [
+    {
+      "version": "1.15.0",
+      "date": "2026-12-13",
+      "time": "17:15",
+      "items": [
+        "Neu: Tipp direkt auf die Wichteltür – klopf dreimal schnell, dann schaut er nach 🚪",
+        "Neue Bitte beim Anklopfen: 💻 Benutz den Computer!",
+        "Die Flugtafel ✈️ gibt es jetzt auch ohne offenen Dachboden"
+      ]
+    },
     {
       "version": "1.14.0",
       "date": "2026-12-13",

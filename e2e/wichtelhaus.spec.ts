@@ -33,6 +33,9 @@ interface WhState {
   pantry: Record<string, number>;
   wantsShopping: boolean;
   glow: boolean;
+  room: string | null;
+  peeking: boolean;
+  laptop: boolean;
 }
 interface Hooks {
   state(): WhState;
@@ -44,6 +47,7 @@ interface Hooks {
   setFriendship(n: number): void;
   setBoard(r: unknown): void;
   deskPoint(): { x: number; y: number } | null;
+  doorPoint(): { x: number; y: number } | null;
   switchPoint(r: string): { x: number; y: number } | null;
   setTime(frac: number): void;
   setFood(f: Record<string, number>): void;
@@ -484,9 +488,12 @@ test("WH-AK-30: Computer auf dem Dachboden zeigt die Flugtafel", async ({ page }
   const errors = trackErrors(page);
   await open(page);
   await moveIn(page);
-  const computer = page.getByRole("button", { name: "💻 Computer" });
   expect((await state(page)).desk).toBe(false);
-  await expect(computer).toBeHidden();
+  // seit 1.15 ist der Knopf auch ohne Dachboden da und öffnet die Tafel (WH-AK-37)
+  await press(page, "💻 Computer");
+  await expect(page.getByRole("dialog", { name: "Flugtafel Düsseldorf" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Flugtafel Düsseldorf" })).toBeHidden();
   const now = Date.now();
   const row = (min: number, status: string, city: string, flight = "EW 9542") => ({
     time: now + min * 60_000,
@@ -776,5 +783,88 @@ test("WH-AK-35: Unter der Reformationskirche – Wichteltür, Anklopfen, Glocke"
     );
     expect(noScroll).toBe(true);
   }
+  expectNoErrors(errors);
+});
+
+test("WH-AK-36: Dreimal an die Wichteltür klopfen – niemand da", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await moveIn(page);
+  await page.evaluate(() => {
+    const h = window.__dampf as Hooks;
+    h.setTime(0.3);
+    h.setNeeds({ hunger: 90, energy: 90, fun: 90, clean: 90 });
+  });
+  const tapDoor = async () => {
+    const pt = (await page.evaluate(() => (window.__dampf as Hooks).doorPoint()))!;
+    if (isMobile(page)) await page.touchscreen.tap(pt.x, pt.y);
+    else await page.mouse.click(pt.x, pt.y);
+  };
+  // zweimal klopfen: nichts
+  await tapDoor();
+  await tapDoor();
+  await page.waitForTimeout(300);
+  expect((await state(page)).activity).not.toBe("tuer");
+  // drittes Mal (innerhalb von 5 s): er kommt
+  await tapDoor();
+  await expect.poll(async () => (await state(page)).bubble).toMatch(/Wer klopft denn da\?/);
+  expect((await state(page)).activity).toBe("tuer");
+  await expect.poll(async () => (await state(page)).peeking, { timeout: 60_000 }).toBe(true);
+  const at = (await state(page)) as unknown as { door: { open: boolean } | null };
+  expect(at.door?.open).toBe(true);
+  await expect.poll(async () => (await state(page)).zoom).toBeGreaterThan(1.2);
+  await expect
+    .poll(async () => (await state(page)).bubble, { timeout: 15_000 })
+    .toMatch(/Niemand da/);
+  await expect.poll(async () => (await state(page)).activity, { timeout: 15_000 }).not.toBe("tuer");
+  expect((await state(page)).peeking).toBe(false);
+  expectNoErrors(errors);
+});
+
+test("WH-AK-37: Benutz den Computer! – Laptop und Dachboden", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await moveIn(page);
+  const now = Date.now();
+  const reply = {
+    live: true,
+    at: now,
+    arrivals: [
+      {
+        time: now + 6 * 60_000,
+        code: "EW",
+        airline: "Eurowings",
+        flight: "EW 9542",
+        city: "Palma",
+        type: "A320",
+        typeName: "Airbus A320",
+        status: "im Anflug",
+      },
+    ],
+    departures: [],
+    source: "test",
+  };
+  await page.evaluate((r) => {
+    const h = window.__dampf as Hooks;
+    h.setTime(0.3);
+    h.setNeeds({ hunger: 90, energy: 90, fun: 60, clean: 90 });
+    h.setFriendship(0);
+    h.setBoard(r);
+  }, reply);
+  // ohne Dachboden: Knopf ist da, er setzt sich im Wohnzimmer an den Laptop
+  await press(page, "Anklopfen");
+  await press(page, "💻 Benutz den Computer!");
+  await expect.poll(async () => (await state(page)).bubble).toMatch(/Flug aus Palma/);
+  expect(await state(page)).toMatchObject({ activity: "computer", room: "wohnzimmer" });
+  await expect.poll(async () => (await state(page)).laptop, { timeout: 30_000 }).toBe(true);
+  // mit Dachboden: oben am Computer
+  await page.evaluate(() => (window.__dampf as Hooks).setFriendship(20));
+  await press(page, "Anklopfen");
+  await press(page, "💻 Benutz den Computer!");
+  await expect.poll(async () => (await state(page)).room).toBe("dachboden");
+  expect((await state(page)).activity).toBe("computer");
+  await expect.poll(async () => (await state(page)).laptop).toBe(false);
   expectNoErrors(errors);
 });

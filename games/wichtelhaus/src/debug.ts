@@ -13,6 +13,7 @@ export interface DebugHooks {
   setBoard(r: unknown): void;
   /** Bildschirmpunkt des Computers auf dem Dachboden (WH-AK-30) */
   deskPoint(): { x: number; y: number } | null;
+  doorPoint(): { x: number; y: number } | null;
   /** Bildschirmpunkt in einem Raum (zum Antippen, WH-AK-25) */
   roomPoint(r: string): { x: number; y: number } | null;
   /** Bildschirmpunkt des Lichtschalters eines Raums (WH-AK-25) */

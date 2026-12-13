@@ -53,9 +53,11 @@ export type ActivityKind =
   | "bummeln"
   | "sterne"
   | "flugzeuge"
-  | "leer";
+  | "leer"
+  | "computer"
+  | "tuer";
 export type Request =
-  "musik" | "basteln" | "vorlesen" | "schlafen" | "spielen" | "baden" | "flugzeuge";
+  "musik" | "basteln" | "vorlesen" | "schlafen" | "spielen" | "baden" | "flugzeuge" | "computer";
 
 export const HAT_COLORS = ["#c0392b", "#2e86c1", "#27ae60", "#8e44ad", "#d68910", "#16a085"];
 export const PETS: Record<Pet, string> = { katze: "Katze", igel: "Igel", drache: "kleiner Drache" };
@@ -130,6 +132,10 @@ const ACT: Record<ActivityKind, { room: Room; seconds: number; text: string }> =
   flugzeuge: { room: "schlafzimmer", seconds: 24, text: "Mal sehen, was da oben fliegt …" },
   // Schrank leer zur Mahlzeit (WH-AK-34): kurz beschweren, dann etwas anderes
   leer: { room: "kueche", seconds: 6, text: "Der Schrank ist leer!" },
+  // am Computer (WH-AK-37): mit Dachboden oben am Schreibtisch, sonst am Laptop im Wohnzimmer
+  computer: { room: "wohnzimmer", seconds: 18, text: "Mal sehen, was am Computer los ist …" },
+  // jemand hat dreimal geklopft (WH-AK-36): hoch zur Wichteltür und rausschauen
+  tuer: { room: "dachboden", seconds: 7, text: "Wer klopft denn da?" },
 };
 
 /** Fünf Mahlzeiten am Tag zu festen Tageszeiten (Feedback fb_ktqr52mr, WH-AK-34) */
@@ -174,6 +180,8 @@ export interface Activity {
   food?: Food;
   /** Mahlzeit (Index in MEALS), wenn er zur festen Zeit isst */
   meal?: number;
+  /** an der Tür (WH-AK-36): was er vorher gemacht hat und danach weitermacht */
+  prev?: Activity;
 }
 
 export interface Letter {
@@ -378,6 +386,9 @@ function finish(w: World, a: Activity) {
     case "baden":
       n.clean = 100;
       break;
+    case "computer":
+      n.fun = clamp(n.fun + 10);
+      break;
     case "musik":
       n.fun = clamp(n.fun + (w.trait === "musik" ? 40 : 30));
       remember(w, "Heute habe ich ein neues Lied gespielt.");
@@ -444,6 +455,11 @@ export function step(w: World, dt: number, rand: () => number = Math.random): st
   a.left -= dt;
   if (sleeping && n.energy >= 100 && !isNight(w.t)) a.left = 0;
   if (a.left > 0) return null;
+  // niemand an der Tür (WH-AK-36): zurück zu dem, was er vorher gemacht hat
+  if (a.kind === "tuer") {
+    w.activity = a.prev && a.prev.kind !== "tuer" ? a.prev : chooseActivity(w, rand);
+    return NOBODY;
+  }
   finish(w, a);
   const pm = w.pendingMeal;
   w.pendingMeal = -1;
@@ -507,6 +523,7 @@ const REQ: Record<Request, ActivityKind> = {
   spielen: "spielen",
   baden: "baden",
   flugzeuge: "flugzeuge",
+  computer: "computer",
 };
 
 /** Anklopfen und bitten – immer mit Antwort (WH-AK-04) */
@@ -525,7 +542,7 @@ export function ask(
   if (r === "schlafen") {
     ok = n.energy < 80 || isNight(w.t);
     no = "Ich bin noch gar nicht müde!";
-  } else if (r === "flugzeuge") {
+  } else if (r === "flugzeuge" || r === "computer") {
     ok = n.energy >= 20;
     no = "Jetzt nicht, ich bin so müde …";
   } else if (r === "baden") {
@@ -543,7 +560,8 @@ export function ask(
   }
   if (!ok) return { ok, text: no };
   // mit offenem Dachboden schaut er durchs Teleskop
-  const room = kind === "flugzeuge" && atticOpen(w) ? "dachboden" : ACT[kind].room;
+  const room =
+    (kind === "flugzeuge" || kind === "computer") && atticOpen(w) ? "dachboden" : ACT[kind].room;
   w.activity = { kind, room, left: ACT[kind].seconds };
   befriend(w, 1);
   const yes: Record<Request, string> = {
@@ -554,6 +572,7 @@ export function ask(
     spielen: "Au ja, wir spielen!",
     baden: "Plitsch, platsch – ab in die Wanne!",
     flugzeuge: "Au ja, ich schau mal raus!",
+    computer: "Mal sehen, was am Computer los ist!",
   };
   return { ok, text: yes[r] };
 }
@@ -563,6 +582,48 @@ export function befriend(w: World, by: number) {
   w.friendship = Math.min(100, w.friendship + by);
 }
 export const atticOpen = (w: World) => w.friendship >= ATTIC_AT;
+
+/** Direkt an die Wichteltür klopfen (WH-AK-36) */
+export const KNOCK = { times: 3, within: 5, pause: 60 };
+export const NOBODY = "Hallo? … Niemand da! Immer diese Klopf-Scherze!";
+export const KNOCK_SLEEPY = "Mmh … wer klopft denn da mitten in der Nacht …";
+export interface Knocks {
+  /** Zeitpunkte der letzten Klopfer (Sekunden, Uhr des Spiels) */
+  at: number[];
+  /** bis dann macht Klopfen nur das Geräusch */
+  pauseUntil: number;
+}
+export const newKnocks = (): Knocks => ({ at: [], pauseUntil: -Infinity });
+/**
+ * Einmal klopfen: „klopf“ (nichts weiter), „kommt“ (dritter Klopfer in 5 s – er kommt an
+ * die Tür) oder „murmelt“ (schläft und murmelt nur). Freundschaft bleibt, wie sie ist.
+ */
+export function knockDoor(w: World, k: Knocks, now: number): "klopf" | "kommt" | "murmelt" {
+  if (now < k.pauseUntil || w.activity.kind === "tuer") return "klopf";
+  k.at = [...k.at.filter((t) => now - t < KNOCK.within), now];
+  if (k.at.length < KNOCK.times) return "klopf";
+  k.at = [];
+  k.pauseUntil = now + KNOCK.pause;
+  if (w.activity.kind === "schlafen") return "murmelt";
+  w.activity = { kind: "tuer", room: "dachboden", left: ACT.tuer.seconds, prev: w.activity };
+  return "kommt";
+}
+
+/** Nächste Ankunft auf der Flugtafel (nur die Teile, die der Wichtel braucht) */
+export interface ArrivalsLike {
+  arrivals: { time: number; city: string; status: string }[];
+}
+/** Was er am Computer sagt (WH-AK-37) */
+export function computerLine(reply: ArrivalsLike | null): string {
+  if (!reply) return "Mal sehen, wer in Düsseldorf landet … oh, das Internet schläft wohl.";
+  const next = [...reply.arrivals]
+    .filter((a) => a.city && a.status === "im Anflug")
+    .sort((a, b) => a.time - b.time)[0];
+  if (next) return `Gleich landet ein Flug aus ${next.city}!`;
+  const any = reply.arrivals.find((a) => a.city);
+  if (any) return `Eben ist ein Flug aus ${any.city} gelandet!`;
+  return "Gerade landet niemand in Düsseldorf.";
+}
 
 /** Abwesenheit: höchstens ein Spieltag läuft nach, Bedürfnisse nie unter 20 % (WH-AK-05) */
 export function catchUp(w: World, nowMs: number, rand: () => number = Math.random): number {
@@ -612,7 +673,11 @@ export function load(s: Store): World | null {
             { day: num(d.lastGiftDay) ? d.lastGiftDay : -1, given: [] },
       letters: Array.isArray(d.letters) ? d.letters : [],
       today: Array.isArray(d.today) ? d.today : [],
-      activity: d.activity && d.activity.kind in ACT ? d.activity : w.activity,
+      // an der Tür wird nicht gespeichert weitergeschaut (WH-AK-36)
+      activity:
+        d.activity && d.activity.kind in ACT && d.activity.kind !== "tuer"
+          ? d.activity
+          : w.activity,
       volume: num(d.volume) ? Math.max(0, Math.min(1, d.volume)) : 0.3,
       muted: d.muted === true,
       planesSeen: Array.isArray(d.planesSeen)

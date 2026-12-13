@@ -26,6 +26,11 @@ import {
   activityInfo,
   ask,
   atticOpen,
+  computerLine,
+  knockDoor,
+  newKnocks,
+  KNOCK_SLEEPY,
+  NOBODY,
   autoLight,
   befriend,
   catchUp,
@@ -354,6 +359,16 @@ function openGift() {
   );
 }
 
+/** Tür im Bild angetippt: klopfen; beim dritten Mal in 5 s kommt er (WH-AK-36) */
+function knockAt() {
+  if (!world) return;
+  sound.knock();
+  doorWiggleUntil = clock + 0.25;
+  const r = knockDoor(world, knocks, clock);
+  if (r === "kommt") say(activityInfo("tuer").text, 4);
+  else if (r === "murmelt") say(KNOCK_SLEEPY, 5);
+}
+
 function openKnock() {
   if (!world) return;
   const w = world;
@@ -373,6 +388,7 @@ function openKnock() {
     ["schlafen", "🌙 Geh schlafen!"],
     ["baden", "🛁 Geh doch baden!"],
     ["flugzeuge", "✈️ Schau mal die Flugzeuge!"],
+    ["computer", "💻 Benutz den Computer!"],
   ];
   const el = drawer(
     `<h2>🚪 Anklopfen</h2><p>Worum möchtest du ${escapeHtml(w.name)} bitten?</p>
@@ -384,6 +400,14 @@ function openKnock() {
       const r = ask(w, b.dataset.r as Request);
       say(r.text, 5);
       if (r.ok && b.dataset.r === "musik") sound.melody();
+      // am Computer (WH-AK-37): etwas zur nächsten Ankunft auf der Flugtafel
+      if (r.ok && b.dataset.r === "computer") {
+        const act = w.activity;
+        void fetchBoard().then((rep) => {
+          if (rep) boardReply = rep;
+          if (world === w && w.activity === act) say(computerLine(rep), 5);
+        });
+      }
       closeDrawer();
     }),
   );
@@ -578,7 +602,8 @@ async function refreshBoard() {
   if (boardView === view) view.show(r, Date.now());
 }
 function openBoard() {
-  if (!world || paused || boardView || !atticOpen(world)) return;
+  // seit 1.15 auch ohne Dachboden (WH-AK-37)
+  if (!world || paused || boardView) return;
   closeDrawer();
   const view = createBoard(closeBoard);
   boardView = view;
@@ -636,8 +661,22 @@ function tick(dt: number) {
   if (walker.moving && w.activity === before) before.left += dt;
   // Mahlzeiten und der leere Schrank sind wichtig: die sagt er immer (WH-AK-34)
   const important =
-    w.activity !== before && (w.activity.kind === "leer" || w.activity.meal !== undefined);
-  if (text && (clock > bubbleUntil || important)) say(text, important ? 5 : 4);
+    w.activity !== before &&
+    (w.activity.kind === "leer" || w.activity.meal !== undefined || before.kind === "tuer");
+  // an der Tür angekommen: Tür auf, hinzoomen, rausschauen (WH-AK-36)
+  peeking = w.activity.kind === "tuer" && arrivedFor === w.activity;
+  if (peeking) {
+    doorOpenUntil = Math.max(doorOpenUntil, clock + 0.6);
+    doorZoomUntil = Math.max(doorZoomUntil, clock + 0.6);
+    // erst links und rechts schauen, dann (noch an der Tür) schimpfen
+    if (w.activity.left < 3.5 && nobodyFor !== w.activity) {
+      nobodyFor = w.activity;
+      say(NOBODY, 5);
+    }
+  }
+  // „Niemand da“ hat er schon an der Tür gesagt (WH-AK-36)
+  const saidAtDoor = text === NOBODY && nobodyFor === before;
+  if (text && !saidAtDoor && (clock > bubbleUntil || important)) say(text, important ? 5 : 4);
   // leerer Schrank zur Mahlzeit: 🧺 leuchtet sanft, bis eingekauft wird (WH-AK-34)
   for (const b of ["shop", "menu"])
     $(`[data-b="${b}"]`).classList.toggle("wh-glow", w.wantsShopping);
@@ -775,6 +814,15 @@ let doorHit: { x: number; y: number; w: number; h: number } | null = null;
 let doorOpenUntil = 0;
 let doorZoomUntil = 0;
 let doorP = 0;
+/** Wichteltür in Hausplan-Koordinaten (unten Mitte), fürs Rausschauen (WH-AK-36) */
+let doorAt: { x: number; y: number } | null = null;
+/** dreimal klopfen (WH-AK-36): Klopfer, Wackeln, schaut er gerade raus? */
+const knocks = newKnocks();
+let doorWiggleUntil = 0;
+let peeking = false;
+let nobodyFor: unknown = null;
+/** Laptop im Wohnzimmer zum Antippen (WH-AK-37) */
+let laptopHit: { x: number; y: number; w: number; h: number } | null = null;
 /** wie oft die Glocke geläutet hat (Test-Hook) */
 let bells = 0;
 type Rect = (x: number, y: number, w: number, h: number, c: number, a?: number) => void;
@@ -869,8 +917,9 @@ function drawChurch(
     sy -= sh;
   }
   // Wichteltür in der untersten Stufe, links vom Portal
-  const dx = cx - 70;
+  const dx = cx - 70 + (clock < doorWiggleUntil ? 0.8 : 0);
   const open = clock < doorOpenUntil;
+  doorAt = { x: cx - 70, y: surf };
   g.fillStyle(night ? 0x3a2a1c : 0x5a3a22, 1);
   g.fillCircle(X(dx), Y(surf - 9), 6.5 * k);
   R(dx - 6.5, surf - 9, 13, 9, night ? 0x3a2a1c : 0x5a3a22);
@@ -1054,6 +1103,19 @@ class HouseScene extends Phaser.Scene {
       const x = wp.x;
       const y = wp.y;
       const hit = planeHits.find((p) => Math.abs(p.x - x) < p.w && Math.abs(p.y - y) < p.h);
+      const box = (q: { x: number; y: number; w: number; h: number } | null) =>
+        !!q && x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h;
+      // direkt an die Wichteltür klopfen (WH-AK-36)
+      if (!hit && world && !paused && box(doorHit)) {
+        knockAt();
+        return;
+      }
+      // Laptop im Wohnzimmer öffnet die Flugtafel (WH-AK-37)
+      if (!hit && world && !paused && box(laptopHit)) {
+        sound.start();
+        openBoard();
+        return;
+      }
       if (!hit && deskHit && world && !paused) {
         const d = deskHit;
         if (x >= d.x && x < d.x + d.w && y >= d.y && y < d.y + d.h) {
@@ -1261,8 +1323,9 @@ class HouseScene extends Phaser.Scene {
     }
     deskHit = null;
     atticHit = null;
+    // „💻 Computer“ ist immer da (WH-AK-37)
     const cb = $('[data-b="computer"]');
-    if (cb.hidden === attic) cb.hidden = !attic;
+    if (cb.hidden) cb.hidden = false;
     if (attic) {
       // Teleskop
       R(cx + 30, top - 28, 4, 28, 0x55433a);
@@ -1276,7 +1339,10 @@ class HouseScene extends Phaser.Scene {
       R(dx + 7, top - 32, 18, 14, 0x3a3a44);
       R(dx + 14, top - 18, 4, 4, 0x3a3a44);
       R(dx + 9, top - 30, 14, 10, 0x0b0b10);
-      const glow = 0.75 + 0.25 * Math.sin(clock * 0.8);
+      // benutzt er ihn gerade (WH-AK-37), leuchtet der Bildschirm heller
+      const using = w?.activity.kind === "computer" && w.activity.room === "dachboden";
+      if (using) R(dx + 9, top - 30, 14, 10, 0x2a2a1a);
+      const glow = using ? 1 : 0.75 + 0.25 * Math.sin(clock * 0.8);
       R(dx + 10, top - 28, 8, 1, 0xf6c400, glow);
       R(dx + 10, top - 25, 11, 1, 0xf6c400, glow);
       R(dx + 10, top - 22, 6, 1, 0xf6c400, glow);
@@ -1662,9 +1728,11 @@ class HouseScene extends Phaser.Scene {
     const tx =
       w.activity.kind === "musik" && w.activity.room === "musik"
         ? roomX("musik") + 36 // am Klavier auf dem Hocker
-        : bathing
-          ? roomX("bad") + tub.x + tub.w / 2 // in der Wanne
-          : target.x + (w.activity.kind === "schlafen" ? 20 : -14);
+        : w.activity.kind === "computer" && w.activity.room === "dachboden"
+          ? target.x - 43 // am Schreibtisch mit Computer (WH-AK-37)
+          : bathing
+            ? roomX("bad") + tub.x + tub.w / 2 // in der Wanne
+            : target.x + (w.activity.kind === "schlafen" ? 20 : -14);
     const ty = target.y;
     if (!walker.init) {
       walker.x = tx;
@@ -1731,6 +1799,34 @@ class HouseScene extends Phaser.Scene {
         .setDepth(3)
         .setTint(tint);
     }
+    // schaut aus der Wichteltür, erst nach links, dann nach rechts (WH-AK-36)
+    if (peeking && doorAt) {
+      this.img("wichtel", `w-${w.hat}-stand`, () => wichtelArt(w.hat, "stand"))
+        .setOrigin(0.5, 1)
+        .setPosition(X(doorAt.x), Y(doorAt.y))
+        .setScale(k * 0.32)
+        .setFlipX(Math.floor(clock / 2) % 2 === 0);
+    }
+    // Laptop im Wohnzimmer, solange er ihn benutzt (WH-AK-37)
+    laptopHit = null;
+    if (w.activity.kind === "computer" && w.activity.room === "wohnzimmer" && !walker.moving) {
+      const lx = walker.x + walker.facing * 14;
+      const ly = walker.y;
+      const T = (xx: number, yy: number, ww: number, hh: number, c: number, a = 1) => {
+        f.fillStyle(c, a);
+        f.fillRect(X(xx), Y(yy), ww * k, hh * k);
+      };
+      T(lx - 9, ly - 12, 18, 2, 0x8a5a2e);
+      T(lx - 8, ly - 10, 2, 10, 0x5b3a1e);
+      T(lx + 6, ly - 10, 2, 10, 0x5b3a1e);
+      T(lx - 6, ly - 14, 12, 2, 0x9aa0a8);
+      T(lx - 5, ly - 23, 10, 9, 0x3a3a44);
+      T(lx - 4, ly - 22, 8, 7, 0x0b0b10);
+      T(lx - 3, ly - 21, 5, 1, 0xf6c400);
+      T(lx - 3, ly - 19, 6, 1, 0xf6c400);
+      T(lx - 3, ly - 17, 4, 1, 0xf6c400);
+      laptopHit = { x: X(lx - 10), y: Y(ly - 26), w: 20 * k, h: 26 * k };
+    }
     if (bathing && !walker.moving) {
       // Wannenrand vor ihm, Wasser und ruhig aufsteigender Schaum (6 s)
       const fx = this.fx;
@@ -1758,13 +1854,14 @@ class HouseScene extends Phaser.Scene {
     // Haustier folgt gemütlich
     const px = x - walker.facing * 18;
     const pb = sway(clock / slow, IDLE_CYCLES.haustier!) * 1;
-    this.img("pet", `pet-${w.pet}`, () => petArt(w.pet))
-      .setOrigin(0.5, 1)
-      .setPosition(X(px), Y(walker.y - pb))
-      .setScale(k)
-      .setFlipX(flip)
-      .setDepth(3)
-      .setTint(tint);
+    if (!peeking)
+      this.img("pet", `pet-${w.pet}`, () => petArt(w.pet))
+        .setOrigin(0.5, 1)
+        .setPosition(X(px), Y(walker.y - pb))
+        .setScale(k)
+        .setFlipX(flip)
+        .setDepth(3)
+        .setTint(tint);
     // Sprechblase
     const show = bubble && clock < bubbleUntil;
     // in der Raum-Ansicht bleibt die Blase gleich groß und im Bild (WH-AK-33)
@@ -1777,8 +1874,11 @@ class HouseScene extends Phaser.Scene {
       .setScale(1 / z);
     const half = this.bubble.displayWidth / 2 + 4 / z;
     let bx = X(Math.max(110, Math.min(L.width - 110, x)));
+    if (peeking && doorAt) bx = X(doorAt.x);
     if (z > 1 && view.width > 0) bx = Math.max(view.x + half, Math.min(view.right - half, bx));
-    this.bubble.setPosition(bx, Y(y) - (48 * k) / Math.max(1, z * 0.6));
+    // an der Tür: Blase über der Tür (WH-AK-36)
+    if (peeking && doorAt) this.bubble.setPosition(bx, Y(doorAt.y - 16));
+    else this.bubble.setPosition(bx, Y(y) - (48 * k) / Math.max(1, z * 0.6));
     void BREATH_CYCLE;
     void DAY;
     void activityInfo;
@@ -1855,12 +1955,16 @@ if (debugEnabled) {
         : null,
       doorZoom: doorP,
       bells,
+      peeking,
+      laptop: !!laptopHit,
     }),
     setBoard: (r: BoardReply | null) => {
       boardStub = r;
       boardReply = r;
       boardView?.show(r, Date.now());
     },
+    doorPoint: () =>
+      doorHit ? toScreen(doorHit.x + doorHit.w / 2, doorHit.y + doorHit.h / 2) : null,
     deskPoint: () => {
       if (!deskHit) return null;
       const c = document.querySelector("canvas")!.getBoundingClientRect();
