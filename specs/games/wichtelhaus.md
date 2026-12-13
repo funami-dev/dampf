@@ -181,10 +181,13 @@ Das Spiel macht **keine Gesundheitsversprechen**.
 
 ### Bitte „Benutz den Computer!“ (Version 1.15, Feedback `fb_nmbuwhsv`)
 
-- Beim Anklopfen gibt es zusätzlich **„💻 Benutz den Computer!“** – nur wenn der Dachboden offen ist
-  (sonst hat er noch keinen Computer, der Knopf fehlt dann).
-- Sagt er Ja, geht er auf den Dachboden an den Schreibtisch, sitzt vor dem Computer (der
-  Bildschirm leuchtet heller) und sagt etwas zur Flugtafel, z. B. „Gleich landet ein Flug aus
+- Beim Anklopfen gibt es zusätzlich **„💻 Benutz den Computer!“** – **immer**, auch wenn der
+  Dachboden noch nicht frei ist.
+- Sagt er Ja und der Dachboden ist offen, geht er an den Schreibtisch auf dem Dachboden und sitzt
+  vor dem Computer (der Bildschirm leuchtet heller). Ist der Dachboden noch zu, setzt er sich im
+  Wohnzimmer an den Tisch mit einem kleinen **Laptop** (nur während er ihn benutzt zu sehen; die
+  Flugtafel per „💻 Computer“ gibt es weiter erst mit offenem Dachboden). In beiden Fällen sagt er
+  etwas zur Flugtafel, z. B. „Gleich landet ein Flug aus
   Palma!“ (nächste Ankunft aus der Flugtafel). Ohne Verbindung: „Mal sehen, wer in Düsseldorf
   landet … oh, das Internet schläft wohl.“ Das dauert etwa so lange wie andere Tätigkeiten und
   macht etwas Spaß (+10 %).
@@ -462,10 +465,10 @@ Flugverkehr** vorbei – live, aber ruhig.
   weiter; Freundschaft bleibt gleich. (E2E) Dreimal auf die Wichteltür tippen → Sprechblase „Wer
   klopft denn da?“, der Wichtel ist an der Tür (Test-Hook), die Tür ist offen und gezoomt, danach
   die Sprechblase mit „Niemand da“ und er ist wieder unten.
-- **WH-AK-37** (Vitest) „Benutz den Computer!“: Dachboden zu → Bitte nicht möglich; offen → Tätigkeit
-  am Computer auf dem Dachboden, Satz mit der nächsten Ankunft bzw. ohne Verbindung; sehr müde →
-  Nein. (E2E, Antwort gestellt) Dachboden zu → Knopf fehlt; offen → Knopf da, Antippen → Sprechblase
-  mit der Ankunft, Wichtel sitzt am Computer (Test-Hook).
+- **WH-AK-37** (Vitest) „Benutz den Computer!“: Dachboden offen → Tätigkeit am Computer auf dem
+  Dachboden; zu → am Laptop im Wohnzimmer; Satz mit der nächsten Ankunft bzw. ohne Verbindung; sehr
+  müde → Nein. (E2E, Antwort gestellt) Knopf ist immer da; Dachboden zu → Antippen → Sprechblase mit
+  der Ankunft, Wichtel im Wohnzimmer am Laptop (Test-Hook); offen → am Computer auf dem Dachboden.
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;
