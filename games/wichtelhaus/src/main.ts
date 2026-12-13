@@ -1664,7 +1664,14 @@ class HouseScene extends Phaser.Scene {
       [9, 17, 11],
       [6, 25, 10],
     ] as const)
-      f.fillTriangle(X(cx - w0), Y(floor - y0), X(cx), Y(floor - y0 - h0), X(cx + w0), Y(floor - y0));
+      f.fillTriangle(
+        X(cx - w0),
+        Y(floor - y0),
+        X(cx),
+        Y(floor - y0 - h0),
+        X(cx + w0),
+        Y(floor - y0),
+      );
     // Stern
     F(cx - 1.5, floor - 37, 3, 3, 0xf6c400);
     F(cx - 0.5, floor - 38.5, 1, 6, 0xf6c400);

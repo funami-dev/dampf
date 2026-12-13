@@ -710,9 +710,7 @@ export function load(s: Store): World | null {
           ? {
               year: d.advent.year,
               open: [
-                ...new Set(
-                  d.advent.open.filter((n) => Number.isInteger(n) && n >= 1 && n <= 24),
-                ),
+                ...new Set(d.advent.open.filter((n) => Number.isInteger(n) && n >= 1 && n <= 24)),
               ],
             }
           : { year: 0, open: [] },

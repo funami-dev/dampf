@@ -11,7 +11,11 @@ export interface Ymd {
   d: number;
 }
 
-export const ymdOf = (t: Date): Ymd => ({ y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() });
+export const ymdOf = (t: Date): Ymd => ({
+  y: t.getFullYear(),
+  m: t.getMonth() + 1,
+  d: t.getDate(),
+});
 /** „JJJJ-MM-TT“ → Datum (null bei Unsinn) */
 export function parseYmd(s: string | null): Ymd | null {
   const m = s ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(s) : null;

@@ -52,7 +52,10 @@ describe("WH-AK-38: Adventskalender und Weihnachtsbaum", () => {
     const w = newWichtel({ name: "Pip", pet: "igel" }, () => 0.2);
     openDoor(w, day("2026-12-05"), 5);
     const m = new Map<string, string>();
-    const store = { get: (k: string) => m.get(k) ?? null, set: (k: string, v: string) => void m.set(k, v) };
+    const store = {
+      get: (k: string) => m.get(k) ?? null,
+      set: (k: string, v: string) => void m.set(k, v),
+    };
     save(store, w);
     expect(load(store)?.advent).toEqual({ year: 2026, open: [5] });
   });
