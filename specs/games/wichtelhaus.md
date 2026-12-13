@@ -158,6 +158,43 @@ Das Spiel macht **keine Gesundheitsversprechen**.
   (kein Blinken).
 - **Glocke:** Um 12 Uhr Spielzeit läutet einmal eine leise, weiche Glocke (in der eingestellten
   Lautstärke, stumm bei Stummschaltung), höchstens einmal je Spieltag.
+
+### Direkt an die Wichteltür klopfen (Version 1.15, Feedback `fb_2lubb2ny`)
+
+- **Tür antippen = klopfen:** Tippt man im Bild direkt auf die Wichteltür in der Treppenstufe,
+  klopft es leise (Klopfgeräusch, die Tür wackelt kurz). Ein- oder zweimal klopfen bewirkt sonst
+  nichts.
+- **Dreimal in 5 Sekunden:** Erst wer **dreimal innerhalb von 5 Sekunden** klopft, holt den Wichtel
+  an die Tür. Er lässt liegen, was er gerade tut, und brummelt, wer ihn jetzt stört
+  („Wer klopft denn da?“). Er läuft sichtbar nach oben zum Dachboden und durch den Gang zur Tür.
+- **Niemand da:** Die Ansicht zoomt auf die Wichteltür, sie geht auf, der Wichtel schaut heraus,
+  guckt nach links und rechts – niemand da. Er regt sich (kindgerecht, ohne Schimpfwörter) auf,
+  z. B. „Hallo? … Niemand da! Immer diese Klopf-Scherze!“, macht die Tür zu und geht wieder nach
+  unten zu dem, was er vorher gemacht hat.
+- **Schläft er,** steht er nicht auf, sondern murmelt nur im Bett: „Mmh … wer klopft denn da
+  mitten in der Nacht …“ und schläft weiter.
+- **Ruhe-Regeln:** Es kostet keine Freundschaft und keine Punkte. Danach hat er 1 Minute lang
+  „Pause“: Weiteres Klopfen macht dann nur das Geräusch. Bei `prefers-reduced-motion` ohne
+  Zoom-Bewegung.
+- Der Knopf „🚪 Anklopfen“ unten bleibt wie bisher (Bitten-Auswahl).
+- Das Feedback war in der Anzeige am Ende abgeschnitten; umgesetzt wird der lesbare Teil.
+
+### Bitte „Benutz den Computer!“ (Version 1.15, Feedback `fb_nmbuwhsv`)
+
+- Beim Anklopfen gibt es zusätzlich **„💻 Benutz den Computer!“** – **immer**, auch wenn der
+  Dachboden noch nicht frei ist.
+- Sagt er Ja und der Dachboden ist offen, geht er an den Schreibtisch auf dem Dachboden und sitzt
+  vor dem Computer (der Bildschirm leuchtet heller). Ist der Dachboden noch zu, setzt er sich im
+  Wohnzimmer an den Tisch mit einem kleinen **Laptop** (nur während er ihn benutzt zu sehen). In
+  beiden Fällen sagt er etwas zur Flugtafel, z. B. „Gleich landet ein Flug aus
+  Palma!“ (nächste Ankunft aus der Flugtafel). Ohne Verbindung: „Mal sehen, wer in Düsseldorf
+  landet … oh, das Internet schläft wohl.“ Das dauert etwa so lange wie andere Tätigkeiten und
+  macht etwas Spaß (+10 %).
+- Sehr müde (Energie unter 20 %) sagt er freundlich: „Jetzt nicht, ich bin so müde …“.
+- **Flugtafel ohne Dachboden:** Der Knopf „💻 Computer“ ist jetzt **immer** da und öffnet die
+  Flugtafel auch, wenn der Dachboden noch zu ist. Den Schreibtisch mit Computer im Bild gibt es
+  weiter erst mit offenem Dachboden (dort öffnet auch das Antippen des Bildschirms die Tafel); den
+  Laptop im Wohnzimmer kann man, während er ihn benutzt, ebenfalls antippen.
 - Beschreibung auf der Startseite: „Ein kleiner Wichtel wohnt unter der Reformationskirche – der
   Eingang ist in den Treppenstufen. …“
 
@@ -397,7 +434,8 @@ Flugverkehr** vorbei – live, aber ruhig.
   (E2E) Mit offenem Dachboden und einem Flugzeug am Himmel zeigt „✈️ Schau mal die Flugzeuge!“
   den Teleskop-Blick mit dem Flugzeugnamen; danach schließt er sich.
 - **WH-AK-30** (E2E, Antwort gestellt) Computer auf dem Dachboden: Dachboden zu → kein Computer
-  (Test-Hook) und kein Knopf; Dachboden offen → Computer da, Antippen bzw. „💻 Computer“ öffnet
+  (Test-Hook), aber der Knopf „💻 Computer“ ist da und öffnet die Tafel (seit 1.15); Dachboden
+  offen → Computer da, Antippen bzw. „💻 Computer“ öffnet
   die Tafel im Vollbild mit „🛬 Ankünfte“ und „🛫 Abflüge“ und Zeilen mit Abzeichen, Flug, Stadt,
   Flugzeug und Status; ohne Verbindung „Keine Verbindung zum Flughafen“; „✕ Schließen“ führt
   zurück und das Spiel läuft weiter. Die Blättchen-Animation hat keine Wechsel schneller als 3 Hz.
@@ -424,6 +462,16 @@ Flugverkehr** vorbei – live, aber ruhig.
   Bild. (E2E) Kirche mit Portal, Stufen und Wichteltür sind zu sehen (Test-Hook); Anklopfen zoomt
   auf die Wichteltür und danach wieder zurück; Fenster zeigen weiter den Himmel; kein seitliches
   Scrollen auf dem Handy. Glocke: zur Mittagszeit einmal je Spieltag (Test-Hook).
+- **WH-AK-36** (Vitest) Klopfen zählen: 1–2 Klopfer in 5 s → nichts; 3 Klopfer in 5 s → Wichtel
+  kommt an die Tür; 3 Klopfer über mehr als 5 s verteilt → nichts; danach 1 Minute Pause; schlafend
+  → nur Murmeln, Tätigkeit bleibt „schlafen“; nach dem Rausschauen geht die vorige Tätigkeit
+  weiter; Freundschaft bleibt gleich. (E2E) Dreimal auf die Wichteltür tippen → Sprechblase „Wer
+  klopft denn da?“, der Wichtel ist an der Tür (Test-Hook), die Tür ist offen und gezoomt, danach
+  die Sprechblase mit „Niemand da“ und er ist wieder unten.
+- **WH-AK-37** (Vitest) „Benutz den Computer!“: Dachboden offen → Tätigkeit am Computer auf dem
+  Dachboden; zu → am Laptop im Wohnzimmer; Satz mit der nächsten Ankunft bzw. ohne Verbindung; sehr
+  müde → Nein. (E2E, Antwort gestellt) Knopf ist immer da; Dachboden zu → Antippen → Sprechblase mit
+  der Ankunft, Wichtel im Wohnzimmer am Laptop (Test-Hook); offen → am Computer auf dem Dachboden.
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;
