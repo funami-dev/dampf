@@ -7,6 +7,7 @@ import { FB_LIMITS, FeedbackService, isFeedbackPath } from "./feedback.ts";
 import { SqlRepo, type SqlLike } from "./feedback-sql.ts";
 import { CACHE_SECONDS, FLIGHTS_PATH, handleFlights } from "./flights.ts";
 import { BOARD, BOARD_PATH, handleBoard } from "./board.ts";
+import { WEATHER_CACHE_SECONDS, WEATHER_PATH, handleWeather } from "./weather.ts";
 
 interface Namespace {
   idFromName(name: string): unknown;
@@ -18,6 +19,9 @@ interface Env {
   FEEDBACK: Namespace;
   /** Worker-Secret (`wrangler secret put FEEDBACK_ADMIN_TOKEN`), nie im Repo */
   FEEDBACK_ADMIN_TOKEN?: string;
+  /** Ort fürs echte Wetter (WL-AK-81), optional als Worker-Variablen; sonst Düsseldorf */
+  WEATHER_LAT?: string;
+  WEATHER_LON?: string;
 }
 
 interface CfSocket {
@@ -48,6 +52,19 @@ export default {
             headers: { "User-Agent": "Mozilla/5.0 (compatible; kids-game-flight-widget)" },
             cf: { cacheTtl: 3600, cacheEverything: true },
           } as RequestInit),
+      );
+      return new Response(r.body, { status: r.status, headers: r.headers });
+    }
+    // Echtes Wetter für „Die Gestrandeten“ (WL-AK-81)
+    if (url.pathname === WEATHER_PATH) {
+      const num = (v?: string) => (v && Number.isFinite(Number(v)) ? Number(v) : undefined);
+      const r = await handleWeather(
+        (u) =>
+          fetch(u, {
+            cf: { cacheTtl: WEATHER_CACHE_SECONDS, cacheEverything: true },
+          } as RequestInit),
+        Date.now(),
+        { lat: num(env.WEATHER_LAT), lon: num(env.WEATHER_LON) },
       );
       return new Response(r.body, { status: r.status, headers: r.headers });
     }

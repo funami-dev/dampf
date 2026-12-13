@@ -87,6 +87,7 @@ interface WlState {
   xmas: { year: number; trees: number; opened: number } | null;
   snow: boolean;
   flakes: number;
+  weather: { kind: string; on: boolean; drops: number; ripples: number };
   snowmen: number;
   ghost: "ok" | "bad" | null;
   balls: number;
@@ -99,6 +100,7 @@ interface WlState {
 }
 interface Hooks {
   ebenezerSpot(): [number, number] | null;
+  setWeather(kind: string): void;
   board(reply: unknown): void;
   state(): WlState;
   teleport(x: number, y: number, fx?: number, fy?: number): void;
@@ -2592,4 +2594,36 @@ test("WL-AK-118: Hardcore – Nächte-Zähler", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "💀 Spiel vorbei" })).toBeVisible();
   await expect(page.getByText("🌙 1 Nacht überlebt")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("WL-AK-81: Echtes Wetter – Regen, Schnee, ausschaltbar", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  await open(page, "", 0, "", "&wetter=regen");
+  const mobile = isMobile(page);
+  const tap = (l: ReturnType<Page["getByRole"]>) => (mobile ? l.first().tap() : l.first().click());
+  await tap(page.getByRole("button", { name: "Los geht's" }));
+  await landed(page);
+  const clock = page.locator('[data-h="clock"]');
+  await expect(clock).toContainText("🌧️");
+  await expect.poll(async () => (await state(page)).weather.drops).toBeGreaterThan(0);
+  expect((await state(page)).weather).toMatchObject({ kind: "regen", on: true });
+  // Schnee: Flocken und Schneeschicht
+  await page.evaluate(() => (window.__dampf as Hooks).setWeather("schnee"));
+  await expect(clock).toContainText("❄️");
+  await expect.poll(async () => (await state(page)).flakes).toBeGreaterThan(0);
+  expect((await state(page)).snow).toBe(true);
+  // im Menü ausschalten → Sonne
+  await tap(page.getByRole("button", { name: "Menü" }));
+  await tap(page.getByRole("switch", { name: /Echtes Wetter/ }));
+  await expect(page.getByRole("switch", { name: /Echtes Wetter/ })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  await tap(page.getByRole("button", { name: "Weiterspielen" }));
+  await expect(clock).toContainText("☀️");
+  await expect(clock).not.toContainText("❄️");
+  expect((await state(page)).weather).toMatchObject({ kind: "sonne", on: false });
+  expect((await state(page)).snow).toBe(false);
+  await expectNoErrors(errors);
 });

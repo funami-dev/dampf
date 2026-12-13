@@ -154,6 +154,40 @@ const BOARD_URL =
     ? params.get("board")!
     : ((import.meta.env.VITE_BOARD_URL as string | undefined) ?? "");
 
+/** Echtes Wetter (WL-AK-81, fb_adja9ttr): im Testmodus nur mit ?wetter=… bzw. per Test-Hook */
+type WeatherKind = "sonne" | "wolken" | "regen" | "schnee";
+const WEATHER_KINDS: WeatherKind[] = ["sonne", "wolken", "regen", "schnee"];
+const WEATHER_ICON: Record<WeatherKind, string> = {
+  sonne: "☀️",
+  wolken: "☁️",
+  regen: "🌧️",
+  schnee: "❄️",
+};
+const WEATHER_URL = debugEnabled
+  ? ""
+  : ((import.meta.env.VITE_WEATHER_URL as string | undefined) ?? "");
+const WEATHER_KEY = "dampf.waldlager.wetter";
+let weatherLive: WeatherKind =
+  debugEnabled && WEATHER_KINDS.includes(params.get("wetter") as WeatherKind)
+    ? (params.get("wetter") as WeatherKind)
+    : "sonne";
+let weatherOn = store.get(WEATHER_KEY) !== "aus";
+/** was das Spiel zeigt: ausgeschaltet immer Sonne */
+const weather = (): WeatherKind => (weatherOn ? weatherLive : "sonne");
+async function fetchWeather() {
+  if (!WEATHER_URL) return;
+  try {
+    const r = await fetch(WEATHER_URL);
+    if (!r.ok) return;
+    const j = (await r.json()) as { kind?: unknown };
+    if (WEATHER_KINDS.includes(j.kind as WeatherKind)) weatherLive = j.kind as WeatherKind;
+  } catch {
+    /* ohne Verbindung bleibt es, wie es war (anfangs Sonne) */
+  }
+}
+void fetchWeather();
+setInterval(() => void fetchWeather(), 15 * 60 * 1000);
+
 // --- Seite und Bedienelemente ------------------------------------------
 const stage = mountGameShell({
   title: manifest.title,
@@ -405,7 +439,7 @@ const ACTION_EMOJI: Record<ActionKind, string> = {
 /** Texturen mit Schnee-Variante (`key~s`) */
 const snowKeys = new Set<string>();
 /** Schnee liegt in der Weihnachtszeit (WL-AK-76) */
-const snowy = () => !!state.xmas;
+const snowy = () => !!state.xmas || weather() === "schnee";
 const sk = (key: string) => (snowy() && snowKeys.has(key) ? `${key}~s` : key);
 
 /** feste Insel für Tests (?e2e&seed=…) */
@@ -1686,6 +1720,7 @@ function openMenu() {
     <button class="wl-btn" type="button" data-a="book">Tierbuch</button>
     <button class="wl-btn" type="button" data-a="kit">🎒 Ausrüstung</button>
     <button class="wl-btn" type="button" data-a="look">👕 Figur gestalten</button>
+    <button class="wl-btn" type="button" role="switch" aria-checked="${weatherOn}" data-a="weather">🌦️ Echtes Wetter: ${weatherOn ? "an" : "aus"}</button>
     ${mode === "guest" ? `<button class="wl-btn" type="button" data-a="leave">Welt verlassen</button>` : ""}
     ${mode !== "guest" ? `<button class="wl-btn" type="button" data-a="new">Neue Welt</button>` : ""}
     <button class="wl-btn" type="button" data-a="main">Hauptmenü</button>
@@ -1694,6 +1729,11 @@ function openMenu() {
   el.querySelector('[data-a="book"]')!.addEventListener("click", () => openBook(() => openMenu()));
   el.querySelector('[data-a="kit"]')!.addEventListener("click", () => openKit(() => openMenu()));
   el.querySelector('[data-a="look"]')!.addEventListener("click", () => openEditor(() => resume()));
+  el.querySelector('[data-a="weather"]')!.addEventListener("click", () => {
+    weatherOn = !weatherOn;
+    store.set(WEATHER_KEY, weatherOn ? "an" : "aus");
+    openMenu();
+  });
   el.querySelector('[data-a="new"]')?.addEventListener("click", () =>
     confirmLeave(() => {
       const make = (set?: WorldSettings) => {
@@ -2841,6 +2881,7 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
   if (dark <= 0.01 && dusk <= 0.01) {
     drawRelics(v, scale, time);
     drawFireworks(v, scale, time, () => {});
+    drawWeather(w, h, time, v, scale);
     drawFlakes(w, h, time);
     return;
   }
@@ -2941,7 +2982,84 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
     nightCtx.globalCompositeOperation = "destination-out";
     light(x, y, r);
   });
+  drawWeather(w, h, time, v, scale);
   drawFlakes(w, h, time);
+}
+
+/**
+ * Regen und Wolken über dem Bild (WL-AK-81): Regen = schräge Tropfen und etwas dunkler,
+ * Wolken = langsam ziehende Schatten und etwas grauer. Nur Aussehen.
+ */
+function drawWeather(w: number, h: number, time: number, v: Phaser.Geom.Rectangle, scale: number) {
+  const k = weather();
+  drops = 0;
+  ripples = 0;
+  if (k !== "regen" && k !== "wolken") return;
+  const t = time / 1000;
+  nightCtx.globalCompositeOperation = "source-over";
+  nightCtx.fillStyle = k === "regen" ? "rgba(30,40,62,0.2)" : "rgba(70,72,84,0.12)";
+  nightCtx.fillRect(0, 0, w, h);
+  if (k === "wolken" || k === "regen") {
+    // große, weiche Wolkenschatten, die langsam übers Bild ziehen
+    for (let c = 0; c < 3; c++) {
+      const r = Math.max(w, h) * (0.35 + c * 0.08);
+      const x = ((c * w * 0.45 + t * (3 + c)) % (w + 2 * r)) - r;
+      const y = h * (0.2 + c * 0.3);
+      const g = nightCtx.createRadialGradient(x, y, r * 0.1, x, y, r);
+      g.addColorStop(0, "rgba(20,24,36,0.16)");
+      g.addColorStop(1, "rgba(20,24,36,0)");
+      nightCtx.fillStyle = g;
+      nightCtx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+  }
+  if (k !== "regen") return;
+  const n = Math.round((w * h) / 450);
+  nightCtx.strokeStyle = "rgba(190,215,240,0.55)";
+  nightCtx.lineWidth = 1;
+  nightCtx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const speed = 70 + (i % 4) * 12;
+    const x = ((((i * 61.7 + t * 18) % (w + 10)) + w + 10) % (w + 10)) - 5;
+    const y = ((i * 37.3 + t * speed) % (h + 8)) - 4;
+    nightCtx.moveTo(x, y);
+    nightCtx.lineTo(x - 1.5, y + 4);
+  }
+  nightCtx.stroke();
+  drops = n;
+  drawRipples(v, scale, t);
+}
+let drops = 0;
+let ripples = 0;
+
+/** Regen-Ringe auf Flüssen und Seen rund um die eigene Figur (WL-AK-81) */
+function drawRipples(v: Phaser.Geom.Rectangle, scale: number, t: number) {
+  const me0 = state.players[meId];
+  if (!me0) return;
+  nightCtx.strokeStyle = "rgba(210,230,250,0.6)";
+  nightCtx.lineWidth = 1;
+  nightCtx.beginPath();
+  for (let i = 0; i < 90; i++) {
+    // jeder Ring springt zu einem neuen Feld, sobald er ausgelaufen ist
+    const life = t * 0.9 + i * 0.137;
+    const cycle = Math.floor(life);
+    const ph = life - cycle;
+    const seed = Math.sin(i * 12.9898 + cycle * 78.233) * 43758.5453;
+    const r1 = seed - Math.floor(seed);
+    const r2 = (seed * 7.13) % 1;
+    const x = Math.floor(me0.x) - 12 + Math.floor(r1 * 25);
+    const y = Math.floor(me0.y) - 12 + Math.floor(Math.abs(r2) * 25);
+    if (x < 0 || y < 0 || x >= world.size || y >= world.size) continue;
+    if (world.terrain[idx(world, x, y)] !== T.WATER) continue;
+    const gx = (isoX(x + r1, y + Math.abs(r2)) - v.x) * scale;
+    const gy = (isoY(x + r1, y + Math.abs(r2), hAt(x, y)) - v.y) * scale;
+    const rad = (1 + ph * 6) * scale * 3;
+    nightCtx.moveTo(gx + rad, gy);
+    nightCtx.ellipse(gx, gy, rad, rad * 0.5, 0, 0, Math.PI * 2);
+    ripples++;
+  }
+  nightCtx.globalAlpha = 0.7;
+  nightCtx.stroke();
+  nightCtx.globalAlpha = 1;
 }
 
 /** Lichtkegel der Taschenlampe in Blickrichtung (WL-AK-79/86) */
@@ -3550,7 +3668,7 @@ function updateHud() {
     el.textContent = `${FOODS[k].icon} ${p[k]}`;
   }
   hud("clock").textContent =
-    `${phaseOf(state.total) === "nacht" ? "🌙" : "☀️"} ${clockOf(state.total)}`;
+    `${phaseOf(state.total) === "nacht" ? "🌙" : "☀️"} ${clockOf(state.total)} ${WEATHER_ICON[weather()]}`;
   // Kompass: Nadel zur Hütte, sobald man das Funkgerät (mit Karte) hat (WL-AK-44/45)
   hutAngle = p.radio ? bearing(world.hut.x + 0.5 - p.x, world.hut.y + 0.5 - p.y) : null;
   needle.hidden = hutAngle === null;
@@ -3690,6 +3808,7 @@ if (debugEnabled) {
           : null,
         snow: snowy(),
         flakes,
+        weather: { kind: weather(), on: weatherOn, drops, ripples },
         prints: tracks.prints.length,
         snowmen: state.snowmen.length,
         balls: state.balls.length,
@@ -3960,6 +4079,9 @@ if (debugEnabled) {
         }
       }
       return best;
+    },
+    setWeather: (k: string) => {
+      if (WEATHER_KINDS.includes(k as WeatherKind)) weatherLive = k as WeatherKind;
     },
     setTime: (t) => {
       state.total = t;
