@@ -803,6 +803,28 @@ bleiben, wie sie sind.
   Hof steht eine Schatztruhe.“ Mindestens 30 Felder von Inselmitte, Hütte, Höhle und Steinkreis.
 - Steinkreis 🪨 und Burg 🏰 stehen immer auf der 🗺️ Karte (siehe „Karte“).
 
+### Der Weihnachtsmann fliegt über die Insel (Wunsch im Chat, Version 1.38)
+
+- **Zeitraum:** jedes Jahr vom **12.12. (0:00 Uhr) bis 25.12. (23:59 Uhr)**, Datum und Uhrzeit des
+  Geräts. Unabhängig von den Welt-Einstellungen. Für Tests mit `?e2e&datum=JJJJ-MM-TT`; im
+  Testmodus ohne `datum` fliegt er nicht.
+- **Aussehen:** Der **Weihnachtsmann** sitzt in seinem roten **Schlitten** (goldene Kufen, Sack mit
+  Geschenken). Davor ziehen **Rentiere** an Leinen, ganz vorn **Rudolph mit roter Nase**. Die Nase
+  leuchtet; nachts ist sie hell und strahlt etwas Licht ab. Das Gespann fliegt **über allem**
+  (über Bäumen, Häusern und Figuren), auf dem Boden folgt ein blasser Schatten. Es schaut immer in
+  Flugrichtung.
+- **Route:** Er fliegt **immer geradeaus von Rand zu Rand** über die ganze Karte: Start an einem
+  **zufälligen Punkt eines Kartenrands**, Ziel an einem zufälligen Punkt eines **anderen Rands**.
+  Eine Fahrt dauert **60 Sekunden Spielzeit**; danach beginnt sofort die nächste, mit einer neuen
+  zufälligen Route. Die Routen kommen aus Seed und Spielzeit – so sehen **alle Mitspieler** ihn an
+  derselben Stelle, ohne zusätzliche Daten über das Netz.
+- **Auf der 🗺️ Karte** (mit Funkgerät oder Inselkarte) ist die **ganze aktuelle Route als rote
+  gestrichelte Linie** von Rand zu Rand zu sehen und das Gespann als **🛷** an seiner Stelle, mit
+  Eintrag „🛷 Weihnachtsmann“ in der Legende.
+- **Ho ho ho:** Fliegt er in Sichtweite vorbei (auf dem Bildschirm), kommt einmal je Fahrt die
+  Meldung „🎅 Ho ho ho! Der Weihnachtsmann fliegt über die Insel!“.
+- Man kann ihn nicht anfassen oder antreffen – er ist nur zum Anschauen.
+
 ### Der Leuchtturm und sein Wärter
 
 Eigene Idee: ein Wärter, der nie herunterkommt. Kommt mit eigenem Zufall dazu, bestehende Inseln
@@ -1556,6 +1578,12 @@ Figur steht.
   `&einstellungen` Hardcore an → Hunger per Test-Hook auf 0 → Warnung „Du verhungerst“ → Zeit
   vorspulen → „💀 Spiel vorbei“ mit „verhungert“ und Tagen → „Hauptmenü“ zeigt kein
   „Weiterspielen“.
+- **WL-AK-115** (Vitest) Weihnachtsmann: fliegt am 12.12. und 25.12. (auch 23:59), nicht am
+  11.12. und 26.12., nicht ohne Datum im Testmodus; jede Route beginnt auf einem Kartenrand und
+  endet auf einem anderen Rand; gleiche Welt und Spielzeit → gleiche Stelle, nächste Fahrt →
+  andere Route; nach 60 s ist er am Ziel. (E2E) Mit `datum=2026-12-20`: Test-Hook zeigt den
+  Weihnachtsmann mit Position und Route, zwei Sekunden später ist er weiter; die Karte zeigt
+  „🛷 Weihnachtsmann“ in der Legende. Mit `datum=2026-12-26`: kein Weihnachtsmann.
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte
