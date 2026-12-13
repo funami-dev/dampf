@@ -2990,13 +2990,7 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
  * Regen und Wolken über dem Bild (WL-AK-81): Regen = schräge Tropfen und etwas dunkler,
  * Wolken = langsam ziehende Schatten und etwas grauer. Nur Aussehen.
  */
-function drawWeather(
-  w: number,
-  h: number,
-  time: number,
-  v: Phaser.Geom.Rectangle,
-  scale: number,
-) {
+function drawWeather(w: number, h: number, time: number, v: Phaser.Geom.Rectangle, scale: number) {
   const k = weather();
   drops = 0;
   ripples = 0;
