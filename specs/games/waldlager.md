@@ -16,6 +16,12 @@ eigene Welt kommen**, sobald der Online-Server bereitsteht.
 Kindgerecht: **Tiere werden nie verletzt oder getötet.** Es gibt keine Waffen und keine Aktion
 gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
 
+**Hero-Bild** (Startseite, Version 1.40.1, Wunsch im Chat): eine Comic-Illustration mit
+Chibi-Figuren statt eines Screenshots – Thema Weihnachten: Ebenezer mit Zylinder und „Humbug!“-Blase,
+ein winkendes Kind auf der verschneiten Insel, der Weihnachtsmann im Schlitten mit Rudolph und
+roter Nase, ein geschmückter Weihnachtsbaum mit Geschenken. Links (unter dem Text des Banners)
+nur ruhiger Himmel mit Mond und Meer.
+
 ## Welt: eine Insel
 
 - **Isometrische Kachelkarte** (2D, Phaser), **256 × 256 Felder**, aus einem **Seed**
