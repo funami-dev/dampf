@@ -158,6 +158,38 @@ Das Spiel macht **keine Gesundheitsversprechen**.
   (kein Blinken).
 - **Glocke:** Um 12 Uhr Spielzeit läutet einmal eine leise, weiche Glocke (in der eingestellten
   Lautstärke, stumm bei Stummschaltung), höchstens einmal je Spieltag.
+
+### Direkt an die Wichteltür klopfen (Version 1.15, Feedback `fb_2lubb2ny`)
+
+- **Tür antippen = klopfen:** Tippt man im Bild direkt auf die Wichteltür in der Treppenstufe,
+  klopft es leise (Klopfgeräusch, die Tür wackelt kurz). Ein- oder zweimal klopfen bewirkt sonst
+  nichts.
+- **Dreimal in 5 Sekunden:** Erst wer **dreimal innerhalb von 5 Sekunden** klopft, holt den Wichtel
+  an die Tür. Er lässt liegen, was er gerade tut, und brummelt, wer ihn jetzt stört
+  („Wer klopft denn da?“). Er läuft sichtbar nach oben zum Dachboden und durch den Gang zur Tür.
+- **Niemand da:** Die Ansicht zoomt auf die Wichteltür, sie geht auf, der Wichtel schaut heraus,
+  guckt nach links und rechts – niemand da. Er regt sich (kindgerecht, ohne Schimpfwörter) auf,
+  z. B. „Hallo? … Niemand da! Immer diese Klopf-Scherze!“, macht die Tür zu und geht wieder nach
+  unten zu dem, was er vorher gemacht hat.
+- **Schläft er,** steht er nicht auf, sondern murmelt nur im Bett: „Mmh … wer klopft denn da
+  mitten in der Nacht …“ und schläft weiter.
+- **Ruhe-Regeln:** Es kostet keine Freundschaft und keine Punkte. Danach hat er 1 Minute lang
+  „Pause“: Weiteres Klopfen macht dann nur das Geräusch. Bei `prefers-reduced-motion` ohne
+  Zoom-Bewegung.
+- Der Knopf „🚪 Anklopfen“ unten bleibt wie bisher (Bitten-Auswahl).
+- Das Feedback war in der Anzeige am Ende abgeschnitten; umgesetzt wird der lesbare Teil.
+
+### Bitte „Benutz den Computer!“ (Version 1.15, Feedback `fb_nmbuwhsv`)
+
+- Beim Anklopfen gibt es zusätzlich **„💻 Benutz den Computer!“** – nur wenn der Dachboden offen ist
+  (sonst hat er noch keinen Computer, der Knopf fehlt dann).
+- Sagt er Ja, geht er auf den Dachboden an den Schreibtisch, sitzt vor dem Computer (der
+  Bildschirm leuchtet heller) und sagt etwas zur Flugtafel, z. B. „Gleich landet ein Flug aus
+  Palma!“ (nächste Ankunft aus der Flugtafel). Ohne Verbindung: „Mal sehen, wer in Düsseldorf
+  landet … oh, das Internet schläft wohl.“ Das dauert etwa so lange wie andere Tätigkeiten und
+  macht etwas Spaß (+10 %).
+- Sehr müde (Energie unter 20 %) sagt er freundlich: „Jetzt nicht, ich bin so müde …“.
+- Die Tafel selbst öffnet man weiter über „💻 Computer“ bzw. Antippen des Bildschirms.
 - Beschreibung auf der Startseite: „Ein kleiner Wichtel wohnt unter der Reformationskirche – der
   Eingang ist in den Treppenstufen. …“
 
@@ -424,6 +456,16 @@ Flugverkehr** vorbei – live, aber ruhig.
   Bild. (E2E) Kirche mit Portal, Stufen und Wichteltür sind zu sehen (Test-Hook); Anklopfen zoomt
   auf die Wichteltür und danach wieder zurück; Fenster zeigen weiter den Himmel; kein seitliches
   Scrollen auf dem Handy. Glocke: zur Mittagszeit einmal je Spieltag (Test-Hook).
+- **WH-AK-36** (Vitest) Klopfen zählen: 1–2 Klopfer in 5 s → nichts; 3 Klopfer in 5 s → Wichtel
+  kommt an die Tür; 3 Klopfer über mehr als 5 s verteilt → nichts; danach 1 Minute Pause; schlafend
+  → nur Murmeln, Tätigkeit bleibt „schlafen“; nach dem Rausschauen geht die vorige Tätigkeit
+  weiter; Freundschaft bleibt gleich. (E2E) Dreimal auf die Wichteltür tippen → Sprechblase „Wer
+  klopft denn da?“, der Wichtel ist an der Tür (Test-Hook), die Tür ist offen und gezoomt, danach
+  die Sprechblase mit „Niemand da“ und er ist wieder unten.
+- **WH-AK-37** (Vitest) „Benutz den Computer!“: Dachboden zu → Bitte nicht möglich; offen → Tätigkeit
+  am Computer auf dem Dachboden, Satz mit der nächsten Ankunft bzw. ohne Verbindung; sehr müde →
+  Nein. (E2E, Antwort gestellt) Dachboden zu → Knopf fehlt; offen → Knopf da, Antippen → Sprechblase
+  mit der Ankunft, Wichtel sitzt am Computer (Test-Hook).
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;
