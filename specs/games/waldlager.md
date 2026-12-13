@@ -838,6 +838,28 @@ bleiben, wie sie sind.
   Meldung „🎅 Ho ho ho! Der Weihnachtsmann fliegt über die Insel!“.
 - Man kann ihn nicht anfassen oder antreffen – er ist nur zum Anschauen.
 
+### Geschenk vom Schlitten (Vorschlag im Chat, Version 1.39)
+
+- Nur wenn der Weihnachtsmann fliegt (Zeitraum 12.–25.12. und Einstellung „🎅 Weihnachtsmann“ an).
+- **Jede dritte Fahrt** lässt er ein **🎁 Geschenk** fallen – aber nur, wenn seine Route über die
+  Insel führt. Die Stelle ist ein zufälliges freies, zu Fuß erreichbares Landfeld direkt unter der
+  Route (aus Seed und Fahrt, gleich für alle). Das Geschenk fällt, wenn der Schlitten darüber ist,
+  und schwebt in etwa 2 Sekunden zu Boden.
+- **Meldung an alle:** „🎁 Der Weihnachtsmann hat ein Geschenk verloren – schau auf die Karte!“
+- **Auf der 🗺️ Karte:** 🎁 an der Stelle, Eintrag „🎁 Geschenk vom Schlitten“ in der Legende.
+- **In der Welt:** ein rotes Paket mit goldener Schleife, das glitzert; nachts leuchtet es leicht.
+  Man kann nicht hindurchlaufen.
+- **Öffnen:** Davor stehend heißt die Aktion „🎁 Geschenk öffnen“. Nur wer zuerst kommt, bekommt
+  es; danach ist es für alle weg.
+  - Beim **ersten** Schlitten-Geschenk einer Person: die neue **🎅 Weihnachtsmannmütze** (rot mit
+    weißem Rand und Bommel) für den Kleiderschrank – gilt in allen Welten, wie die anderen
+    gefundenen Sachen. Meldung wie beim Finden von Kleidung.
+  - Danach zufällig eins von: 5 Süßigkeiten, 3 🚀 Raketen, 2 🥫 Dosen (so viel, wie in die Tasche
+    passt; ist für alles kein Platz: „Deine Taschen sind voll!“ und das Geschenk bleibt liegen).
+- Ein Geschenk liegt, bis es jemand öffnet, höchstens aber bis zum nächsten Geschenk; nach dem
+  25.12. ist es weg.
+- Das Geschenk wird mit der Welt gespeichert und geht im Schnappschuss an die Gäste.
+
 ### Der Leuchtturm und sein Wärter
 
 Eigene Idee: ein Wärter, der nie herunterkommt. Kommt mit eigenem Zufall dazu, bestehende Inseln
@@ -1603,6 +1625,12 @@ Figur steht.
   übersteht Speichern/Laden und Schnappschuss. (E2E) Mit `&einstellungen`: „🗺️ Karte von Anfang
   an“ anschalten → „Los geht's“ → nach der Landung gibt es den Knopf „🗺️ Karte“ und die Karte geht
   auf.
+- **WL-AK-117** (Vitest) Geschenk vom Schlitten: nur jede dritte Fahrt und nur über Land; Stelle
+  frei, erreichbar und unter der Route; gleich für gleiche Welt und Fahrt; Ablegen erst, wenn der
+  Schlitten darüber ist; nächstes Geschenk ersetzt das alte; erstes Öffnen gibt die Mütze, danach
+  Vorräte; volle Taschen → bleibt liegen; nur einer bekommt es; übersteht Speichern/Laden und
+  Schnappschuss. (E2E) Mit `datum=2026-12-20`: Zeit auf eine Fahrt mit Geschenk vorspulen → Meldung
+  und 🎁 in der Kartenlegende → hinteleportieren → „🎁 Geschenk öffnen“ → Mütze im Kleiderschrank.
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte

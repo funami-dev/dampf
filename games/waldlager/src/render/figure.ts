@@ -287,6 +287,13 @@ export function drawFigure(
       R(0, -3, 1, 2, "#f4f4f4");
       R(3, 2, 7, 1, "#f4f4f4");
       break;
+    case "weihnachtsmuetze":
+      R(3, -2, 7, 3, "#d62828");
+      R(8, -3, 3, 1, "#d62828");
+      R(10, -2, 1, 1, "#d62828");
+      R(10, -1, 2, 2, "#f4f4f4");
+      R(2, 1, 9, 2, "#f4f4f4");
+      break;
     case "zylinder":
       R(4, -5, 5, 7, "#1b1b1f");
       R(4, 0, 5, 1, "#7b1e1e");

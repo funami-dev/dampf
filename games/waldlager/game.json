@@ -11,8 +11,17 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.38.0",
+  "version": "1.39.0",
   "changelog": [
+    {
+      "version": "1.39.0",
+      "date": "2026-12-13",
+      "time": "13:43",
+      "items": [
+        "Neu: Der Weihnachtsmann verliert ab und zu ein 🎁 Geschenk – auf der Karte siehst du, wo!",
+        "Wer zuerst da ist, bekommt es – beim ersten Mal eine 🎅 Weihnachtsmannmütze"
+      ]
+    },
     {
       "version": "1.38.0",
       "date": "2026-12-13",

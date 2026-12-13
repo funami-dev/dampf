@@ -111,6 +111,7 @@ export const HATS: readonly Option[] = [
   { id: "schleife", name: "Haarschleife" },
   { id: "zipfelmuetze", name: "Zipfelmütze", locked: true, icon: "🧣" },
   { id: "zylinder", name: "Zylinder", locked: true, icon: "🎩" },
+  { id: "weihnachtsmuetze", name: "Weihnachtsmannmütze", locked: true, icon: "🎅" },
 ];
 
 export interface Look {

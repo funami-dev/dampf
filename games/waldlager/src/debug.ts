@@ -53,6 +53,8 @@ export interface DebugHooks {
   /** Weltzeit setzen (Sekunden, 600 = ein Tag) */
   setTime(total: number): void;
   /** Leisten setzen */
+  /** Geschenk vom Schlitten (WL-AK-117): [Zeit, x, y, Stehfeld x, y] der nächsten Fahrt */
+  nextSantaGift(): [number, number, number, number, number] | null;
   /** Hardcore (WL-AK-114): Restzeit des Countdowns setzen */
   setDoomLeft(sec: number): void;
   setNeeds(n: {

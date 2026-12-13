@@ -194,6 +194,8 @@ export interface Snap {
     mapStart?: boolean;
   };
   ebAll?: [number, number, number] | null;
+  /** Geschenk vom Schlitten [x, y, at] (WL-AK-117); fehlt bei älteren Gastgebern */
+  santaGift?: [number, number, number] | null;
 }
 
 export type HostMsg =
@@ -460,6 +462,11 @@ export function parseHost(d: unknown): HostMsg | null {
     (d.settings !== undefined &&
       (!obj(d.settings) ||
         Object.values(d.settings).some((v) => v !== undefined && typeof v !== "boolean"))) ||
+    (d.santaGift !== undefined &&
+      d.santaGift !== null &&
+      (!Array.isArray(d.santaGift) ||
+        d.santaGift.length !== 3 ||
+        !d.santaGift.every((n) => num(n)))) ||
     (d.ebAll !== undefined &&
       d.ebAll !== null &&
       (!Array.isArray(d.ebAll) ||
@@ -538,6 +545,7 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
     splashes: s.splashes.map((f) => ({ ...f })),
     ghostBack: [...s.ghostBack],
     settings: { ...s.settings },
+    santaGift: s.santaGift ? [s.santaGift.x, s.santaGift.y, s.santaGift.at] : null,
     ebAll: s.ebAll?.eb ? [s.ebAll.eb.x, s.ebAll.eb.y, s.ebAll.ebMoves ?? 0] : null,
     // Feuerwerk sieht man von weit her: alle schicken
     fireworks: s.fireworks.map((f) => ({ ...f })),
@@ -621,6 +629,10 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
   s.swarmCaught = Object.fromEntries(snap.swarmCaught ?? []);
   if (snap.lanterns) s.lanterns = snap.lanterns;
   if (snap.snowmen) s.snowmen = snap.snowmen;
+  if (snap.santaGift !== undefined)
+    s.santaGift = snap.santaGift
+      ? { x: snap.santaGift[0], y: snap.santaGift[1], at: snap.santaGift[2] }
+      : null;
   s.balls = snap.balls ?? [];
   s.splashes = snap.splashes ?? [];
   if (snap.ghostBack) s.ghostBack = [...snap.ghostBack];

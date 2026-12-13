@@ -3,6 +3,7 @@ import { BEAR, BEARS, SHEEP, SPECIES, UNICORN, speciesById } from "./species.ts"
 import { rng } from "./rng.ts";
 import { FIREWORK, STYLES, type Firework } from "./fireworks.ts";
 import { XMAS, xmasTreesFor, type XmasTree } from "./season.ts";
+import { SANTA, santaAt } from "./santa.ts";
 import { COAT_COLD, DEFAULT_LOOK, foundText, type Look } from "./look.ts";
 import {
   EBENEZER,
@@ -58,6 +59,7 @@ import {
   directionName,
   idx,
   inside,
+  reachable,
   terrainWalkable,
   type World,
 } from "./world.ts";
@@ -314,6 +316,10 @@ export interface State {
   settings: WorldSettings;
   /** Ebenezer das ganze Jahr (Einstellung an) */
   ebAll: EbState | null;
+  /** Geschenk vom Schlitten (WL-AK-117): liegt bis zum Öffnen bzw. zum nächsten */
+  santaGift: { x: number; y: number; at: number } | null;
+  /** letzte Fahrt, deren Geschenk schon behandelt wurde */
+  santaGiftK: number;
   /** Schneemänner (WL-AK-76) */
   snowmen: Snowman[];
   nextSnowman: number;
@@ -514,6 +520,8 @@ export function createState(w: World): State {
     xmas: null,
     settings: {},
     ebAll: null,
+    santaGift: null,
+    santaGiftK: -1,
     snowmen: [],
     nextSnowman: 1,
     balls: [],
@@ -800,6 +808,7 @@ export function free(w: World, s: State, x: number, y: number): boolean {
   if (landmarkCells(w).has(i)) return false;
   if (s.snowmen?.some((m) => m.x === x && m.y === y)) return false;
   if (s.xmas?.trees.some((t) => t.x === x && t.y === y)) return false;
+  if (s.santaGift && s.santaGift.x === x && s.santaGift.y === y) return false;
   const tree = w.treeAt[i]!;
   // umgeknickte Bäume der Absturz-Schneise sind begehbar (WL-AK-46)
   if (tree && !isStump(s, tree - 1) && !w.trees[tree - 1]!.fallen) return false;
@@ -1297,7 +1306,8 @@ export type ActionKind =
   | "relic"
   | "fill"
   | "hang"
-  | "hammock";
+  | "hammock"
+  | "santagift";
 
 /** Fischstelle hat gerade Fische (sonst ruht sie nach einem Fang) */
 export const fishHere = (s: State, k: number) => !((s.fishRest[k] ?? 0) > s.total);
@@ -1372,6 +1382,13 @@ export function actionFor(
   if (p.tent) {
     const d = Math.hypot(p.tent.x + 0.5 - p.x, p.tent.y + 0.5 - p.y);
     if (d <= REACH + 0.3) opts.push({ kind: "sleep", label: "Schlafen", target: -1, d });
+  }
+  // Geschenk vom Schlitten (WL-AK-117), erst wenn es gelandet ist
+  const sg = s.santaGift;
+  if (sg && s.total - sg.at >= SANTA_GIFT.fall) {
+    const d = Math.hypot(sg.x + 0.5 - p.x, sg.y + 0.5 - p.y);
+    if (d <= REACH + 0.3)
+      opts.push({ kind: "santagift", label: "🎁 Geschenk öffnen", target: 0, d: d - 1.5 });
   }
   // Weihnachtsbäume (WL-AK-75): Geschenke öffnen, solange welche darunter liegen
   s.xmas?.trees.forEach((t, k) => {
@@ -1556,6 +1573,8 @@ export function act(w: World, s: State, p: Player): string | null {
       if (a.target === 1) return SALT_WATER;
       p.flask = FLASK.sips;
       return `Frisches Wasser! 🥤 ${FLASK.sips}/${FLASK.sips}`;
+    case "santagift":
+      return openSantaGift(s, p);
     case "hang":
       return hang(w, s, p);
     case "hammock":
@@ -2637,3 +2656,79 @@ export function stepDoom(s: State, p: Player, dt: number, events: GameEvent[]): 
 
 /** Weihnachtsmann-Einstellung (WL-AK-115): fehlt = an */
 export const santaOn = (s: State) => s.settings?.santa !== false;
+
+// --- Geschenk vom Schlitten (WL-AK-117) -----------------------------------------------
+export const SANTA_GIFT = { every: 3, fall: 2, hat: "weihnachtsmuetze" };
+export const SANTA_GIFT_DROP =
+  "🎁 Der Weihnachtsmann hat ein Geschenk verloren – schau auf die Karte!";
+const reachCache = new WeakMap<World, Uint8Array>();
+
+/** Stelle des Geschenks der Fahrt `k`: jede dritte Fahrt, freies erreichbares Land unter der Route */
+export function santaGiftSpot(
+  w: World,
+  s: State,
+  k: number,
+): { x: number; y: number; t: number } | null {
+  if (k % SANTA_GIFT.every !== 0) return null;
+  const reach = reachCache.get(w) ?? reachable(w, true);
+  reachCache.set(w, reach);
+  const r = santaAt(w.seed, w.size, k * SANTA.flight).route;
+  const len = Math.hypot(r.to.x - r.from.x, r.to.y - r.from.y);
+  const cells: { x: number; y: number; t: number }[] = [];
+  const seen = new Set<number>();
+  for (let n = 0; n <= len; n++) {
+    const t = n / len;
+    if (t < 0.05 || t > 0.95) continue;
+    const x = Math.floor(r.from.x + (r.to.x - r.from.x) * t);
+    const y = Math.floor(r.from.y + (r.to.y - r.from.y) * t);
+    if (!inside(w, x, y)) continue;
+    const i = idx(w, x, y);
+    if (seen.has(i)) continue;
+    seen.add(i);
+    if (reach[i] && free(w, s, x, y)) cells.push({ x, y, t });
+  }
+  if (!cells.length) return null;
+  const pick = rng((w.seed ^ Math.imul(k + 7, 0x85ebca6b)) >>> 0);
+  return cells[Math.floor(pick() * cells.length)]!;
+}
+
+/** Host: Geschenk ablegen, wenn der Schlitten darüber ist; außerhalb der Zeit ist es weg */
+export function stepSantaGift(w: World, s: State, active: boolean): GameEvent[] {
+  if (!active) {
+    s.santaGift = null;
+    return [];
+  }
+  const sa = santaAt(w.seed, w.size, s.total);
+  if (sa.k <= s.santaGiftK) return [];
+  const spot = santaGiftSpot(w, s, sa.k);
+  if (!spot) {
+    s.santaGiftK = sa.k;
+    return [];
+  }
+  if ((s.total - sa.k * SANTA.flight) / SANTA.flight < spot.t) return [];
+  s.santaGiftK = sa.k;
+  s.santaGift = { x: spot.x, y: spot.y, at: s.total };
+  for (const p of Object.values(s.players))
+    if (Math.floor(p.x) === spot.x && Math.floor(p.y) === spot.y) unstick(w, s, p);
+  return Object.values(s.players).map((p) => ({ player: p.id, text: SANTA_GIFT_DROP }));
+}
+
+/** Öffnen: erst die Mütze, danach Vorräte; volle Taschen → bleibt liegen */
+export function openSantaGift(s: State, p: Player): string {
+  if (!s.santaGift) return "Hier ist kein Geschenk.";
+  if (find(p, SANTA_GIFT.hat)) {
+    s.santaGift = null;
+    return `🎁 Ein Geschenk vom Weihnachtsmann! ${foundText(SANTA_GIFT.hat)}`;
+  }
+  const options = [
+    { room: XMAS.pocket - p.sweets, n: 5, add: (k: number) => (p.sweets += k), icon: "🍬" },
+    { room: FIREWORK.pocket - p.rockets, n: 3, add: (k: number) => (p.rockets += k), icon: "🚀" },
+    { room: LIMITS.food - p.cans, n: 2, add: (k: number) => (p.cans += k), icon: "🥫" },
+  ].filter((o) => o.room > 0);
+  if (!options.length) return "Deine Taschen sind voll!";
+  const o = options[Math.floor(nextRand(s) * options.length)]!;
+  const k = Math.min(o.n, o.room);
+  o.add(k);
+  s.santaGift = null;
+  return `🎁 Ein Geschenk vom Weihnachtsmann: ${k} ${o.icon}!`;
+}
