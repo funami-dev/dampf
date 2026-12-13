@@ -185,14 +185,16 @@ Das Spiel macht **keine Gesundheitsversprechen**.
   Dachboden noch nicht frei ist.
 - Sagt er Ja und der Dachboden ist offen, geht er an den Schreibtisch auf dem Dachboden und sitzt
   vor dem Computer (der Bildschirm leuchtet heller). Ist der Dachboden noch zu, setzt er sich im
-  Wohnzimmer an den Tisch mit einem kleinen **Laptop** (nur während er ihn benutzt zu sehen; die
-  Flugtafel per „💻 Computer“ gibt es weiter erst mit offenem Dachboden). In beiden Fällen sagt er
-  etwas zur Flugtafel, z. B. „Gleich landet ein Flug aus
+  Wohnzimmer an den Tisch mit einem kleinen **Laptop** (nur während er ihn benutzt zu sehen). In
+  beiden Fällen sagt er etwas zur Flugtafel, z. B. „Gleich landet ein Flug aus
   Palma!“ (nächste Ankunft aus der Flugtafel). Ohne Verbindung: „Mal sehen, wer in Düsseldorf
   landet … oh, das Internet schläft wohl.“ Das dauert etwa so lange wie andere Tätigkeiten und
   macht etwas Spaß (+10 %).
 - Sehr müde (Energie unter 20 %) sagt er freundlich: „Jetzt nicht, ich bin so müde …“.
-- Die Tafel selbst öffnet man weiter über „💻 Computer“ bzw. Antippen des Bildschirms.
+- **Flugtafel ohne Dachboden:** Der Knopf „💻 Computer“ ist jetzt **immer** da und öffnet die
+  Flugtafel auch, wenn der Dachboden noch zu ist. Den Schreibtisch mit Computer im Bild gibt es
+  weiter erst mit offenem Dachboden (dort öffnet auch das Antippen des Bildschirms die Tafel); den
+  Laptop im Wohnzimmer kann man, während er ihn benutzt, ebenfalls antippen.
 - Beschreibung auf der Startseite: „Ein kleiner Wichtel wohnt unter der Reformationskirche – der
   Eingang ist in den Treppenstufen. …“
 
@@ -432,7 +434,8 @@ Flugverkehr** vorbei – live, aber ruhig.
   (E2E) Mit offenem Dachboden und einem Flugzeug am Himmel zeigt „✈️ Schau mal die Flugzeuge!“
   den Teleskop-Blick mit dem Flugzeugnamen; danach schließt er sich.
 - **WH-AK-30** (E2E, Antwort gestellt) Computer auf dem Dachboden: Dachboden zu → kein Computer
-  (Test-Hook) und kein Knopf; Dachboden offen → Computer da, Antippen bzw. „💻 Computer“ öffnet
+  (Test-Hook), aber der Knopf „💻 Computer“ ist da und öffnet die Tafel (seit 1.15); Dachboden
+  offen → Computer da, Antippen bzw. „💻 Computer“ öffnet
   die Tafel im Vollbild mit „🛬 Ankünfte“ und „🛫 Abflüge“ und Zeilen mit Abzeichen, Flug, Stadt,
   Flugzeug und Status; ohne Verbindung „Keine Verbindung zum Flughafen“; „✕ Schließen“ führt
   zurück und das Spiel läuft weiter. Die Blättchen-Animation hat keine Wechsel schneller als 3 Hz.
