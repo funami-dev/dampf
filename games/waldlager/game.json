@@ -11,8 +11,16 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.40.0",
+  "version": "1.40.1",
   "changelog": [
+    {
+      "version": "1.40.1",
+      "date": "2026-12-13",
+      "time": "18:20",
+      "items": [
+        "Neues Bild auf der Startseite: Ebenezer, der Weihnachtsmann und Rudolph als Comic 🎅"
+      ]
+    },
     {
       "version": "1.40.0",
       "date": "2026-12-13",
