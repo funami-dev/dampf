@@ -474,3 +474,21 @@
     box-shadow: 0 0 8px 4px rgba(255, 200, 80, 0.7);
   }
 }
+
+/* Adventskalender (WH-AK-38) */
+.wh-advent {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.wh-advent .wh-btn {
+  min-height: 44px;
+  padding: 4px;
+  font-weight: 700;
+  background: #f2e2c0;
+  color: #5a2418;
+}
+.wh-advent .wh-btn.open {
+  background: #4a2418;
+  color: #fff;
+}

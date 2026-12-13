@@ -58,6 +58,18 @@ import {
   type World,
 } from "./logic/wichtel.ts";
 import { debugEnabled } from "./debug.ts";
+import {
+  SURPRISE_ICON,
+  calendar,
+  christmas,
+  openDoor,
+  parseYmd,
+  season,
+  surprise,
+  xmasGreeting,
+  ymdOf,
+  type Ymd,
+} from "./logic/advent.ts";
 import { createBoard, type BoardReply, type BoardView } from "./ui/board.ts";
 import {
   colX,
@@ -69,7 +81,7 @@ import {
   stairOffset,
   type Layout,
 } from "./logic/layout.ts";
-import { FURNITURE, itemBox } from "./logic/furniture.ts";
+import { FLOOR_Y, FURNITURE, itemBox } from "./logic/furniture.ts";
 import { furnitureArt, petArt, roomArt, sleeperArt, wichtelArt, windowRect } from "./art/art.ts";
 import { PLANE_ART, planeCanvas } from "./art/planes.ts";
 import {
@@ -121,6 +133,15 @@ const FLIGHTS_URL = debugEnabled
 const BOARD_URL = debugEnabled
   ? (new URLSearchParams(location.search).get("board") ?? "")
   : ((import.meta.env.VITE_BOARD_URL as string | undefined) ?? "");
+/** Datum fürs Weihnachtliche (WH-AK-38); im Testmodus nur mit ?datum=JJJJ-MM-TT */
+const TEST_DATE = debugEnabled ? parseYmd(new URLSearchParams(location.search).get("datum")) : null;
+const today = (): Ymd | null => (debugEnabled ? TEST_DATE : ymdOf(new Date()));
+const inSeason = () => {
+  const t = today();
+  return !!t && season(t);
+};
+/** Adventskalender an der Wohnzimmerwand zum Antippen */
+let calHit: { x: number; y: number; w: number; h: number } | null = null;
 /** in Tests vorgegebene Daten: dann wird nichts abgerufen */
 let injected = false;
 let planeHits: { x: number; y: number; w: number; h: number; text: string; cat: Category }[] = [];
@@ -195,6 +216,7 @@ layer.innerHTML = `
     <button class="wh-btn wh-icon" type="button" data-b="book" aria-label="Flugzeugbuch" title="Flugzeugbuch">✈️</button>
     <button class="wh-btn wh-icon" type="button" data-b="computer" aria-label="💻 Computer" title="Computer" hidden>💻</button>
     <button class="wh-btn wh-icon" type="button" data-b="letters" aria-label="Briefe" title="Briefe">✉️<span class="wh-badge" data-h="unread" hidden></span></button>
+    <button class="wh-btn wh-icon" type="button" data-b="advent" aria-label="📅 Adventskalender" title="Adventskalender" hidden>📅</button>
   </div>`;
 stage.append(layer);
 const $ = <E extends HTMLElement>(s: string) => layer.querySelector<E>(s)!;
@@ -518,6 +540,37 @@ function openLetters() {
   el.classList.add("wh-scroll");
 }
 
+/** Adventskalender: 24 Türchen, heute und verpasste gehen auf (WH-AK-38) */
+function openAdvent() {
+  const t = today();
+  if (!world || !t || !season(t)) return;
+  const w = world;
+  const cal = calendar(w, t);
+  const doors = Array.from({ length: 24 }, (_, i) => i + 1)
+    .map((n) => {
+      const o = cal.open.includes(n);
+      return `<button class="wh-btn${o ? " open" : ""}" type="button" data-n="${n}" aria-label="Türchen ${n}${
+        o ? " (offen)" : ""
+      }">${o ? SURPRISE_ICON[surprise(n).kind] : n}</button>`;
+    })
+    .join("");
+  const el = drawer(
+    `<h2>📅 Adventskalender</h2><p>Jeden Tag ein Türchen – verpasste kannst du nachholen.</p>
+    <div class="wh-advent">${doors}</div>`,
+    "Adventskalender",
+  );
+  el.querySelectorAll<HTMLButtonElement>("[data-n]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const r = openDoor(w, t, Number(b.dataset.n));
+      say(r.text, 6);
+      if (!r.ok) return;
+      sound.page();
+      save(store, w);
+      openAdvent();
+    }),
+  );
+}
+
 function openSound() {
   if (!world) return;
   const w = world;
@@ -547,6 +600,7 @@ $('[data-b="calm"]').addEventListener("click", tap(openCalm));
 $('[data-b="book"]').addEventListener("click", tap(openPlaneBook));
 $('[data-b="letters"]').addEventListener("click", tap(openLetters));
 $('[data-b="computer"]').addEventListener("click", tap(openBoard));
+$('[data-b="advent"]').addEventListener("click", tap(openAdvent));
 $('[data-b="sound"]').addEventListener("click", tap(openSound));
 $('[data-b="menu"]').addEventListener("click", (e) => {
   e.stopPropagation();
@@ -677,6 +731,10 @@ function tick(dt: number) {
   // „Niemand da“ hat er schon an der Tür gesagt (WH-AK-36)
   const saidAtDoor = text === NOBODY && nobodyFor === before;
   if (text && !saidAtDoor && (clock > bubbleUntil || important)) say(text, important ? 5 : 4);
+  // Heiligabend: einmal „Frohe Weihnachten!“ (WH-AK-38)
+  const td = today();
+  const xmas = td ? xmasGreeting(w, td) : null;
+  if (xmas) say(xmas, 5);
   // leerer Schrank zur Mahlzeit: 🧺 leuchtet sanft, bis eingekauft wird (WH-AK-34)
   for (const b of ["shop", "menu"])
     $(`[data-b="${b}"]`).classList.toggle("wh-glow", w.wantsShopping);
@@ -1110,6 +1168,12 @@ class HouseScene extends Phaser.Scene {
         knockAt();
         return;
       }
+      // Adventskalender an der Wand (WH-AK-38)
+      if (!hit && world && !paused && box(calHit)) {
+        sound.click();
+        openAdvent();
+        return;
+      }
       // Laptop im Wohnzimmer öffnet die Flugtafel (WH-AK-37)
       if (!hit && world && !paused && box(laptopHit)) {
         sound.start();
@@ -1326,6 +1390,10 @@ class HouseScene extends Phaser.Scene {
     // „💻 Computer“ ist immer da (WH-AK-37)
     const cb = $('[data-b="computer"]');
     if (cb.hidden) cb.hidden = false;
+    // 📅 nur vom 1. Dezember bis 6. Januar (WH-AK-38)
+    const ab = $('[data-b="advent"]');
+    const advent = inSeason();
+    if (ab.hidden === advent) ab.hidden = !advent;
     if (attic) {
       // Teleskop
       R(cx + 30, top - 28, 4, 28, 0x55433a);
@@ -1384,6 +1452,7 @@ class HouseScene extends Phaser.Scene {
     this.seen.clear();
     // Flugzeuge hoch über dem Haus (hinter dem Haus, vor dem Himmel)
     planeHits = [];
+    calHit = null;
     const skyLow = Math.max(40, top - L.roofH - 30);
     for (const pl of traffic.planes) {
       const pos = planePos(pl);
@@ -1572,6 +1641,85 @@ class HouseScene extends Phaser.Scene {
     return im.setVisible(true);
   }
 
+  /** Weihnachtsbaum und Adventskalender im Wohnzimmer (WH-AK-38) */
+  christmas(
+    rx: number,
+    ry: number,
+    X: (x: number) => number,
+    Y: (y: number) => number,
+    k: number,
+    night: boolean,
+    F: (x: number, y: number, ww: number, hh: number, c: number, a?: number) => void,
+  ) {
+    const f = this.fg;
+    const t = today()!;
+    const floor = ry + FLOOR_Y;
+    // Tanne links vor dem Sofa
+    const cx = rx + 13;
+    F(cx - 5, floor - 5, 10, 5, 0xa33a2a);
+    F(cx - 1, floor - 8, 2, 3, 0x5b3a1e);
+    f.fillStyle(0x2f6b3a, 1);
+    for (const [w0, y0, h0] of [
+      [11, 8, 12],
+      [9, 17, 11],
+      [6, 25, 10],
+    ] as const)
+      f.fillTriangle(X(cx - w0), Y(floor - y0), X(cx), Y(floor - y0 - h0), X(cx + w0), Y(floor - y0));
+    // Stern
+    F(cx - 1.5, floor - 37, 3, 3, 0xf6c400);
+    F(cx - 0.5, floor - 38.5, 1, 6, 0xf6c400);
+    F(cx - 3, floor - 35.5, 6, 1, 0xf6c400);
+    // Kugeln
+    for (const [bx, by, c] of [
+      [-6, 11, 0xc0392b],
+      [4, 13, 0x2e86c1],
+      [-3, 20, 0xd68910],
+      [3, 21, 0xc0392b],
+      [0, 28, 0x8e44ad],
+    ] as const)
+      F(cx + bx - 1, floor - by - 1, 2, 2, c);
+    // Lichterkette: schimmert langsam (6 s), kein Blinken
+    const l = sway(clock / slow, IDLE_CYCLES.kerze!);
+    for (const [lx, ly] of [
+      [-8, 9],
+      [-2, 10],
+      [7, 9],
+      [-5, 18],
+      [5, 17],
+      [-2, 26],
+      [2, 25],
+    ] as const)
+      F(cx + lx - 0.5, floor - ly - 0.5, 1.5, 1.5, 0xffe9a0, 0.55 + 0.4 * l);
+    if (night) {
+      f.fillStyle(0xffd98a, 0.1 + 0.06 * l);
+      f.fillCircle(X(cx), Y(floor - 18), 22 * k);
+    }
+    // Geschenke unter dem Baum ab Heiligabend
+    if (christmas(t)) {
+      F(cx + 7, floor - 6, 7, 6, 0xc0392b);
+      F(cx + 10, floor - 6, 1, 6, 0xf6c400);
+      F(cx + 14, floor - 5, 6, 5, 0x2e86c1);
+      F(cx + 14, floor - 3, 6, 1, 0xffffff);
+      F(cx - 14, floor - 5, 6, 5, 0x27ae60);
+      F(cx - 12, floor - 5, 1, 5, 0xc0392b);
+    }
+    // Adventskalender an der Wand: 24 Türchen, offene dunkel
+    const kx = rx + 14;
+    const ky = ry + 48;
+    const cal = calendar(world!, t);
+    F(kx, ky, 26, 18, 0xa33a2a);
+    F(kx, ky, 26, 1, 0xc0503a);
+    for (let n = 1; n <= 24; n++) {
+      const i = n - 1;
+      const dx = kx + 1.5 + (i % 6) * 4;
+      const dy = ky + 1.5 + Math.floor(i / 6) * 4;
+      const open = cal.open.includes(n);
+      F(dx, dy, 3, 3, open ? 0x4a2418 : 0xf2e2c0);
+      if (open) F(dx + 1, dy + 1, 1, 1, 0xf6c400);
+    }
+    calHit = { x: X(kx - 2), y: Y(ky - 2), w: 30 * k, h: 22 * k };
+  }
+
   /** bewegte Kleinigkeiten über den Möbeln: Vorräte, Feuer, Basteleien, Noten, Laterne */
   details(
     r: Room,
@@ -1629,6 +1777,7 @@ class HouseScene extends Phaser.Scene {
         break;
       }
       case "wohnzimmer": {
+        if (inSeason()) this.christmas(rx, ry, X, Y, k, night, F);
         // Pflanze auf der Fensterbank (Geschenk)
         if (has("pflanze")) {
           const wr = windowRect(L.roomW);
@@ -1957,6 +2106,15 @@ if (debugEnabled) {
       bells,
       peeking,
       laptop: !!laptopHit,
+      advent: {
+        season: inSeason(),
+        calendar: !!calHit,
+        open: world ? [...world.advent.open] : [],
+        gifts: (() => {
+          const t = today();
+          return !!t && christmas(t) && !!calHit;
+        })(),
+      },
     }),
     setBoard: (r: BoardReply | null) => {
       boardStub = r;

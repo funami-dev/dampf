@@ -7,8 +7,18 @@
   "status": "published",
   "order": 100,
   "addedAt": "2026-11-10",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "changelog": [
+    {
+      "version": "1.16.0",
+      "date": "2026-12-13",
+      "time": "18:30",
+      "items": [
+        "Neu: Im Wohnzimmer steht ein 🎄 Weihnachtsbaum mit Lichterkette",
+        "An der Wand hängt ein 📅 Adventskalender – jeden Tag ein Türchen!",
+        "Ab Heiligabend liegen Geschenke unter dem Baum 🎁"
+      ]
+    },
     {
       "version": "1.15.0",
       "date": "2026-12-13",

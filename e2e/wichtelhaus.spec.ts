@@ -36,6 +36,7 @@ interface WhState {
   room: string | null;
   peeking: boolean;
   laptop: boolean;
+  advent: { season: boolean; calendar: boolean; open: number[]; gifts: boolean };
 }
 interface Hooks {
   state(): WhState;
@@ -59,8 +60,8 @@ declare global {
 }
 const state = (page: Page) => page.evaluate(() => (window.__dampf as Hooks).state());
 
-async function open(page: Page) {
-  await page.goto("/games/wichtelhaus/?e2e");
+async function open(page: Page, query = "") {
+  await page.goto(`/games/wichtelhaus/?e2e${query}`);
   await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
 }
 const hit = (page: Page, l: ReturnType<Page["getByRole"]>) =>
@@ -866,5 +867,43 @@ test("WH-AK-37: Benutz den Computer! – Laptop und Dachboden", async ({ page })
   await expect.poll(async () => (await state(page)).room).toBe("dachboden");
   expect((await state(page)).activity).toBe("computer");
   await expect.poll(async () => (await state(page)).laptop).toBe(false);
+  expectNoErrors(errors);
+});
+
+test("WH-AK-38: Adventskalender und Weihnachtsbaum", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  await open(page, "&datum=2026-12-05");
+  await moveIn(page);
+  await page.evaluate(() => (window.__dampf as Hooks).setTime(0.3));
+  await expect.poll(async () => (await state(page)).advent.calendar).toBe(true);
+  expect((await state(page)).advent).toMatchObject({ season: true, gifts: false });
+  await press(page, "📅 Adventskalender");
+  const cal = page.getByRole("dialog", { name: "Adventskalender" });
+  await expect(cal).toBeVisible();
+  await expect(cal.getByRole("button", { name: /^Türchen \d+/ })).toHaveCount(24);
+  await hit(page, cal.getByRole("button", { name: "Türchen 6", exact: true }));
+  await expect.poll(async () => (await state(page)).bubble).toMatch(/Noch nicht – erst am 6\./);
+  expect((await state(page)).advent.open).toEqual([]);
+  await hit(page, cal.getByRole("button", { name: "Türchen 5", exact: true }));
+  await expect.poll(async () => (await state(page)).advent.open).toEqual([5]);
+  await expect(
+    page.getByRole("dialog", { name: "Adventskalender" }).getByRole("button", {
+      name: "Türchen 5 (offen)",
+    }),
+  ).toBeVisible();
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  expect((await state(page)).advent.open).toEqual([5]);
+  // Heiligabend: Geschenke unter dem Baum
+  await page.goto("/games/wichtelhaus/?e2e&datum=2026-12-24");
+  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await expect.poll(async () => (await state(page)).advent.gifts).toBe(true);
+  // Februar: kein Baum, kein Kalender, kein Knopf
+  await page.goto("/games/wichtelhaus/?e2e&datum=2026-02-01");
+  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await expect.poll(async () => (await state(page)).screen).toBe("house");
+  expect((await state(page)).advent).toMatchObject({ season: false, calendar: false });
+  await expect(page.getByRole("button", { name: "📅 Adventskalender" })).toBeHidden();
   expectNoErrors(errors);
 });
