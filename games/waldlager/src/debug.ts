@@ -52,6 +52,8 @@ export interface DebugHooks {
   nearestAnimal(): [number, number, string] | null;
   /** Weltzeit setzen (Sekunden, 600 = ein Tag) */
   setTime(total: number): void;
+  /** Wetter vorgeben (WL-AK-81) */
+  setWeather(kind: string): void;
   /** Leisten setzen */
   /** Geschenk vom Schlitten (WL-AK-117): [Zeit, x, y, Stehfeld x, y] der nächsten Fahrt */
   nextSantaGift(): [number, number, number, number, number] | null;
