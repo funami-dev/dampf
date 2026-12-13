@@ -2567,3 +2567,29 @@ test("WL-AK-117: Geschenk vom Schlitten", async ({ page }) => {
   expect(me.me.wardrobe).toContain("weihnachtsmuetze");
   expect(errors).toEqual([]);
 });
+
+test("WL-AK-118: Hardcore – Nächte-Zähler", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  await open(page, "", 0, "", "&einstellungen");
+  await tap("Los geht's");
+  const sw = page.getByRole("switch", { name: "💀 Überleben (Hardcore)" });
+  await (mobile ? sw.tap() : sw.click());
+  await tap("Los geht's");
+  await landed(page);
+  const doom = page.locator(".wl-doom");
+  await expect(doom).toHaveText("💀 Hardcore");
+  await hooks(page, (h) => h.setTime(605));
+  await expect(doom).toHaveText("💀 🌙 1 Nacht");
+  await hooks(page, (h) => h.setNeeds({ hunger: 0 }));
+  await expect(doom).toHaveText(/💀 noch \d+ s/);
+  await hooks(page, (h) => h.setDoomLeft(0.5));
+  await expect(page.getByRole("heading", { name: "💀 Spiel vorbei" })).toBeVisible();
+  await expect(page.getByText("🌙 1 Nacht überlebt")).toBeVisible();
+  expect(errors).toEqual([]);
+});

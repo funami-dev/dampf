@@ -73,7 +73,7 @@ describe("WL-AK-114: Hardcore", () => {
     q.landing = 0;
     p.needs.thirst = 0;
     const ev = run(w, s, HARDCORE.grace + 2);
-    expect(p.dead).toEqual({ cause: "thirst", days: dayOfTotal(s.total) + 1 });
+    expect(p.dead).toEqual({ cause: "thirst", days: dayOfTotal(s.total) + 1, nights: 0 });
     expect(q.dead ?? null).toBeNull();
     expect(
       ev.some((e) => e.player === "gast" && e.text.includes("Kim hat es nicht geschafft")),
@@ -115,5 +115,56 @@ describe("WL-AK-114: Hardcore", () => {
     const snap2 = JSON.parse(JSON.stringify(toSnap(w, s, [g])));
     applySnap(gs, snap2, "gast", false, w);
     expect(gs.players.gast!.dead?.cause).toBe("hunger");
+  });
+});
+
+describe("WL-AK-118: Nächte-Zähler", () => {
+  const DAY_LEN = 600;
+  it("jeder neue Morgen zählt für Lebende, nicht für Tote, nicht ohne Hardcore", () => {
+    const { w, s, p } = setup(true);
+    const q = addPlayer(w, s, "gast", "Ben", "#3498db");
+    q.landing = 0;
+    const off = setup(false);
+    stepWorld(w, s, 0.1);
+    stepWorld(off.w, off.s, 0.1);
+    expect(p.nights).toBe(0);
+    for (const st of [s, off.s]) st.total = DAY_LEN + 5;
+    stepWorld(w, s, 0.1);
+    stepWorld(off.w, off.s, 0.1);
+    expect(p.nights).toBe(1);
+    expect(q.nights).toBe(1);
+    expect(off.p.nights ?? 0).toBe(0);
+    q.dead = { cause: "cold", days: 2 };
+    s.total = 2 * DAY_LEN + 5;
+    stepWorld(w, s, 0.1);
+    expect(p.nights).toBe(2);
+    expect(q.nights).toBe(1);
+    // später kommender Gast beginnt bei 0
+    const r = addPlayer(w, s, "neu", "Mia", "#2ecc71");
+    r.landing = 0;
+    stepWorld(w, s, 0.1);
+    expect(r.nights).toBe(0);
+    s.total = 3 * DAY_LEN + 5;
+    stepWorld(w, s, 0.1);
+    expect(r.nights).toBe(1);
+  });
+
+  it("übersteht Speichern/Laden und Schnappschuss; Spiel vorbei nennt die Nächte", () => {
+    const { w, s, p } = setup(true);
+    stepWorld(w, s, 0.1);
+    s.total = 2 * DAY_LEN + 5;
+    stepWorld(w, s, 0.1);
+    expect(p.nights).toBe(2);
+    const st = memory();
+    save(st, 21, s, "me");
+    const r = load(st)!;
+    expect(r.state.players.me!.nights).toBe(2);
+    const g = addPlayer(w, s, "gast", "Ben", "#3498db");
+    const gs = createState(w);
+    applySnap(gs, JSON.parse(JSON.stringify(toSnap(w, s, [g]))), "gast", true, w);
+    expect(gs.players.me!.nights).toBe(2);
+    p.needs.hunger = 0;
+    run(w, s, HARDCORE.grace + 2);
+    expect(p.dead?.nights).toBe(2);
   });
 });

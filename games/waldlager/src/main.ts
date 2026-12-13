@@ -2095,8 +2095,12 @@ function guestSocket(code: string) {
   );
 }
 
+/** Nächte-Zähler (WL-AK-118) */
+const nightsText = (n: number) => (n === 1 ? "1 Nacht" : `${n} Nächte`);
+const hardcoreLabel = (n: number) => (n > 0 ? `💀 🌙 ${nightsText(n)}` : "💀 Hardcore");
+
 /** Hardcore (WL-AK-114): „Spiel vorbei“; Gastgeber: Welt endet für alle, Spielstand weg */
-function gameOver(dead: { cause: keyof typeof DOOM_DEAD; days: number }) {
+function gameOver(dead: { cause: keyof typeof DOOM_DEAD; days: number; nights?: number }) {
   keys.clear();
   if (mode === "guest") {
     // als Gast: die fremde Welt verlassen, zurück in die eigene
@@ -2125,12 +2129,13 @@ function gameOver(dead: { cause: keyof typeof DOOM_DEAD; days: number }) {
   showGameOver(dead);
 }
 
-function showGameOver(dead: { cause: keyof typeof DOOM_DEAD; days: number }) {
+function showGameOver(dead: { cause: keyof typeof DOOM_DEAD; days: number; nights?: number }) {
   screen = "menu";
   const days = dead.days === 1 ? "1 Tag" : `${dead.days} Tage`;
   const el = panel(`<h2>💀 Spiel vorbei</h2>
     <p role="alert">${DOOM_DEAD[dead.cause]}</p>
     <p>Du hast <b>${days}</b> auf der Insel überlebt.</p>
+    <p>🌙 ${nightsText(dead.nights ?? 0)} überlebt</p>
     <button class="wl-btn primary" type="button" data-a="new">🌍 Neue Welt</button>
     <button class="wl-btn" type="button" data-a="main">Hauptmenü</button>`);
   el.classList.add("wl-gameover");
@@ -3495,7 +3500,7 @@ function updateHud() {
   const doom = hud("doom");
   doom.hidden = !hardcore(state);
   doom.classList.toggle("danger", !!p.doom);
-  doom.textContent = p.doom ? `💀 noch ${Math.ceil(p.doom.left)} s` : "💀 Hardcore";
+  doom.textContent = p.doom ? `💀 noch ${Math.ceil(p.doom.left)} s` : hardcoreLabel(p.nights ?? 0);
   syncWardrobe();
   hud("wood").textContent = `🪵 ${p.wood}`;
   hud("flask").textContent = `🥤 ${p.flask}/${FLASK.sips}`;
@@ -3726,6 +3731,7 @@ if (debugEnabled) {
           wardrobe,
           sleeping: p.sleeping,
           doom: p.doom ?? null,
+          nights: p.nights ?? 0,
           dead: p.dead ?? null,
           inHammock: p.sleeping && nearOwnHammock(p),
           radio: p.radio,

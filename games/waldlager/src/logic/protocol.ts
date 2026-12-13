@@ -130,7 +130,9 @@ export interface PlayerSnap {
   landing: number;
   /** Hardcore (WL-AK-114); fehlt bei älteren Gastgebern */
   doom?: { cause: DoomCause; left: number } | null;
-  dead?: { cause: DoomCause; days: number } | null;
+  dead?: { cause: DoomCause; days: number; nights?: number } | null;
+  /** Nächte-Zähler (WL-AK-118) */
+  nights?: number;
 }
 
 const isCause = (c: unknown): c is DoomCause => c === "hunger" || c === "thirst" || c === "cold";
@@ -362,7 +364,11 @@ function playerSnap(p: unknown): p is PlayerSnap {
       (obj(p.doom) && isCause(p.doom.cause) && num(p.doom.left))) &&
     (p.dead === undefined ||
       p.dead === null ||
-      (obj(p.dead) && isCause(p.dead.cause) && num(p.dead.days)))
+      (obj(p.dead) &&
+        isCause(p.dead.cause) &&
+        num(p.dead.days) &&
+        (p.dead.nights === undefined || num(p.dead.nights)))) &&
+    (p.nights === undefined || num(p.nights))
   );
 }
 
@@ -602,6 +608,7 @@ export function toSnap(w: World, s: State, focus: { x: number; y: number }[]): S
       landing: +p.landing.toFixed(2),
       doom: p.doom ? { cause: p.doom.cause, left: Math.ceil(p.doom.left) } : null,
       dead: p.dead ?? null,
+      nights: p.nights ?? 0,
     })),
   };
 }
@@ -768,6 +775,7 @@ export function applySnap(s: State, snap: Snap, me: string, first: boolean, w?: 
       landing: q.landing,
       doom: q.doom ?? null,
       dead: q.dead ?? null,
+      nights: q.nights ?? 0,
       sleeping: local ? p.sleeping && q.sleeping : q.sleeping,
     });
     if (!local) Object.assign(p, { x: q.x, y: q.y, fx: q.fx, fy: q.fy, moving: q.moving });

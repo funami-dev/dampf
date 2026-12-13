@@ -100,6 +100,12 @@ gegen Tiere. Rehe und andere Waldtiere laufen nur herum. Man kann nicht sterben.
     „🌍 Neue Welt“ (zu den Einstellungen) und „Hauptmenü“. Der Spielstand dieser Welt wird
     gelöscht, „Weiterspielen“ gibt es danach nicht mehr. Das Tierbuch und die Figur bleiben.
   - Im Spiel zeigt ein kleines 💀 neben den Balken, dass Hardcore an ist.
+  - **Nächte-Zähler** (Feedback `fb_cerh7emt`, Version 1.40): Oben links neben den Balken steht,
+    wie viele Nächte man schon überlebt hat, z. B. „💀 🌙 3 Nächte“ („1 Nacht“; vor der ersten
+    überstandenen Nacht „💀 Hardcore“). Eine Nacht zählt, wenn der Morgen anbricht und man lebt.
+    Jeder zählt für sich (ein Gast, der später kommt, fängt bei 0 an). Während der Gefahr zeigt
+    das Feld den Countdown, danach wieder die Nächte. Der Zähler wird mit der Welt gespeichert.
+    Im Fenster „Spiel vorbei“ steht zusätzlich „🌙 3 Nächte überlebt“.
   - **Mehrspieler:** Stirbt ein **Gast**, sieht er „Spiel vorbei“ und verlässt die Welt; die
     anderen sehen „<Name> hat es nicht geschafft“. Stirbt der **Gastgeber**, ist die Welt für alle
     vorbei: Gäste sehen den Hinweis wie beim Verlassen des Gastgebers.
@@ -1631,6 +1637,10 @@ Figur steht.
   Vorräte; volle Taschen → bleibt liegen; nur einer bekommt es; übersteht Speichern/Laden und
   Schnappschuss. (E2E) Mit `datum=2026-12-20`: Zeit auf eine Fahrt mit Geschenk vorspulen → Meldung
   und 🎁 in der Kartenlegende → hinteleportieren → „🎁 Geschenk öffnen“ → Mütze im Kleiderschrank.
+- **WL-AK-118** (Vitest) Nächte-Zähler: Hardcore an → bei jedem neuen Morgen +1 für jeden
+  Lebenden, nicht für Tote, nicht ohne Hardcore; ein später kommender Gast beginnt bei 0;
+  übersteht Speichern/Laden und Schnappschuss. (E2E) Hardcore an → „💀 Hardcore“ → Zeit über den
+  nächsten Morgen vorspulen → „💀 🌙 1 Nacht“; „Spiel vorbei“ nennt die Nächte.
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte
