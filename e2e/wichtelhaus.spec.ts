@@ -35,6 +35,8 @@ interface WhState {
   glow: boolean;
   room: string | null;
   peeking: boolean;
+  outside: boolean;
+  follow: boolean;
   toks: number;
   laptop: boolean;
   advent: { season: boolean; calendar: boolean; open: number[]; gifts: boolean };
@@ -75,6 +77,16 @@ async function press(page: Page, name: string | RegExp) {
   await hit(page, b);
 }
 
+/** neu laden (oder Adresse öffnen) und das erste Haus aus der Liste öffnen (WH-AK-39) */
+async function reopen(page: Page, url?: string) {
+  if (url) await page.goto(url);
+  else await page.reload();
+  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await expect.poll(async () => (await state(page)).screen).toBe("houses");
+  await hit(page, page.getByRole("button", { name: / öffnen$/ }).first());
+  await expect.poll(async () => (await state(page)).screen).toBe("house");
+}
+
 async function moveIn(page: Page, name = "Pip") {
   await page.getByLabel("Name des Wichtels").fill(name);
   await press(page, "Igel");
@@ -95,8 +107,7 @@ test("WH-AK-07: Einzug, Einkaufen, Neuladen behält alles", async ({ page }) => 
   await press(page, "🍲 Suppe");
   expect((await state(page)).food).toBe(before + 2);
   await press(page, "Schließen");
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await reopen(page);
   expect(await state(page)).toMatchObject({ name: "Pip", pet: "igel", screen: "house" });
   expect((await state(page)).food).toBeGreaterThanOrEqual(before + 1);
   await expectNoErrors(errors);
@@ -287,8 +298,7 @@ test("WH-AK-11: Lautstärke startet bei 30 %, Stumm bleibt nach Neuladen", async
   await expect(page.getByText("🎧 Am schönsten mit Kopfhörern.")).toBeVisible();
   await page.getByLabel("Stumm").check();
   expect((await state(page)).muted).toBe(true);
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await reopen(page);
   expect((await state(page)).muted).toBe(true);
 });
 
@@ -350,8 +360,7 @@ test("WH-AK-25: Treppenhaus, Licht an/aus per Lichtschalter, Flugzeuge nachts", 
   await expect.poll(async () => (await state(page)).lights).not.toContain("werkstatt");
   await tap("bad");
   await expect.poll(async () => (await state(page)).lights).toContain("bad");
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await reopen(page);
   // das Bad-Licht bleibt (die Werkstatt kann der Wichtel inzwischen selbst angemacht haben)
   expect((await state(page)).lights).toContain("bad");
   // nachts sind Flugzeuge als Umriss zu sehen und antippbar
@@ -439,8 +448,7 @@ test("WH-AK-28: Flugzeug antippen kommt ins Flugzeugbuch", async ({ page }) => {
   await expect(book.getByText("1 von 8 gesehen")).toBeVisible();
   await expect(book.getByText("Jumbo", { exact: true })).toBeVisible();
   await press(page, "Schließen");
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await reopen(page);
   await press(page, "Flugzeugbuch");
   await expect(
     page.getByRole("dialog", { name: "Flugzeugbuch" }).getByText("1 von 8 gesehen"),
@@ -894,18 +902,82 @@ test("WH-AK-38: Adventskalender und Weihnachtsbaum", async ({ page }) => {
       name: "Türchen 5 (offen)",
     }),
   ).toBeVisible();
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await reopen(page);
   expect((await state(page)).advent.open).toEqual([5]);
   // Heiligabend: Geschenke unter dem Baum
-  await page.goto("/games/wichtelhaus/?e2e&datum=2026-12-24");
-  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await reopen(page, "/games/wichtelhaus/?e2e&datum=2026-12-24");
   await expect.poll(async () => (await state(page)).advent.gifts).toBe(true);
   // Februar: kein Baum, kein Kalender, kein Knopf
-  await page.goto("/games/wichtelhaus/?e2e&datum=2026-02-01");
-  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await reopen(page, "/games/wichtelhaus/?e2e&datum=2026-02-01");
   await expect.poll(async () => (await state(page)).screen).toBe("house");
   expect((await state(page)).advent).toMatchObject({ season: false, calendar: false });
   await expect(page.getByRole("button", { name: "📅 Adventskalender" })).toBeHidden();
+  expectNoErrors(errors);
+});
+
+test("WH-AK-39: Mehrere Wichtelhäuser", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await moveIn(page, "Pip");
+  // Neuladen → Startbildschirm mit einer Karte
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!window.__dampf), { timeout: 60_000 }).toBe(true);
+  await expect.poll(async () => (await state(page)).screen).toBe("houses");
+  const list = page.getByRole("dialog", { name: "Wichtelhäuser" });
+  await expect(list.getByRole("button", { name: "Pip öffnen" })).toBeVisible();
+  // zweites Haus
+  await hit(page, list.getByRole("button", { name: "➕ Neues Wichtelhaus" }));
+  await moveIn(page, "Mo");
+  expect((await state(page)).name).toBe("Mo");
+  // 🏠 Häuser zeigt beide, Pip öffnen
+  await press(page, "🏠 Häuser");
+  await expect.poll(async () => (await state(page)).screen).toBe("houses");
+  await expect(list.getByRole("button", { name: /öffnen$/ })).toHaveCount(2);
+  await hit(page, list.getByRole("button", { name: "Pip öffnen" }));
+  await expect.poll(async () => (await state(page)).name).toBe("Pip");
+  // Mo ausziehen lassen – mit Nachfrage
+  await press(page, "🏠 Häuser");
+  await hit(page, list.getByRole("button", { name: "Mo ausziehen" }));
+  await expect(page.getByText(/Soll Mo wirklich ausziehen\?/)).toBeVisible();
+  await hit(page, page.getByRole("button", { name: "Ja, ausziehen" }));
+  await expect(list.getByRole("button", { name: /öffnen$/ })).toHaveCount(1);
+  // nach Neuladen bleibt die Liste
+  await reopen(page);
+  expect((await state(page)).name).toBe("Pip");
+  expectNoErrors(errors);
+});
+
+test("WH-AK-40: Stadtbummel", async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await moveIn(page);
+  await page.evaluate(() => {
+    const h = window.__dampf as Hooks;
+    h.setTime(0.3);
+    h.setNeeds({ hunger: 90, energy: 90, fun: 60, clean: 90 });
+  });
+  await press(page, "Anklopfen");
+  await press(page, "🏙️ Geh in die Stadt!");
+  const s = (await state(page)).bubble;
+  // an Regentagen sagt er freundlich Nein
+  if (/Regen/.test(s)) {
+    expect((await state(page)).activity).not.toBe("stadt");
+    expectNoErrors(errors);
+    return;
+  }
+  expect((await state(page)).activity).toBe("stadt");
+  await expect.poll(async () => (await state(page)).outside, { timeout: 60_000 }).toBe(true);
+  expect((await state(page)).follow).toBe(true);
+  await expect.poll(async () => (await state(page)).zoom).toBeGreaterThan(1.2);
+  await expect
+    .poll(async () => (await state(page)).bubble, { timeout: 30_000 })
+    .toMatch(/Brezeln|Kreisel/);
+  await expect
+    .poll(async () => (await state(page)).activity, { timeout: 40_000 })
+    .not.toBe("stadt");
+  expect((await state(page)).outside).toBe(false);
+  await expect.poll(async () => (await state(page)).bubble).toMatch(/Wieder da!/);
   expectNoErrors(errors);
 });

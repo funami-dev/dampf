@@ -492,3 +492,42 @@
   background: #4a2418;
   color: #fff;
 }
+
+/* Mehrere Wichtelhäuser (WH-AK-39) */
+.wh-houses {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.wh-houses li {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.wh-house {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-height: 60px;
+}
+.wh-house img {
+  height: 44px;
+  image-rendering: pixelated;
+}
+.wh-house span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wh-house small {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.wh-drawer.wh-solid {
+  background: #fff8ee;
+}
