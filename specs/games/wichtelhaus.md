@@ -179,6 +179,25 @@ Das Spiel macht **keine Gesundheitsversprechen**.
 - Der Knopf „🚪 Anklopfen“ unten bleibt wie bisher (Bitten-Auswahl).
 - Das Feedback war in der Anzeige am Ende abgeschnitten; umgesetzt wird der lesbare Teil.
 
+### Adventskalender und Weihnachtsbaum (Version 1.16, Feedback `fb_yv7gog25`)
+
+- **Zeitraum:** Vom **1. Dezember bis 6. Januar** (Datum des Geräts) steht im Wohnzimmer ein
+  **Weihnachtsbaum**, und an der Wand hängt ein **Adventskalender**. Danach räumt der Wichtel beides
+  weg; im nächsten Dezember kommt beides wieder, mit einem neuen Kalender.
+- **Weihnachtsbaum:** kleine Tanne mit Stern oben, Kugeln und Lichterkette. Die Lichter schimmern
+  langsam (Zyklus ≥ 4 s, kein Blinken); nachts leuchten sie warm in den dunklen Raum. Ab dem
+  **24. Dezember** liegen Geschenke unter dem Baum, und der Wichtel sagt einmal „Frohe Weihnachten!“.
+- **Adventskalender:** 24 kleine Türchen. Antippen des Kalenders im Bild oder Knopf
+  „📅 Adventskalender“ (nur im Zeitraum) öffnet ihn: 24 Türchen mit Zahl.
+  - Das Türchen von **heute** und verpasste frühere Türchen kann man öffnen; spätere sind zu
+    („Noch nicht – erst am 17.!“). Ab dem 24. Dezember kann man alle öffnen.
+  - Hinter jedem Türchen ist eine kleine Überraschung, die der Wichtel kommentiert: ein Stück
+    Schokolade (macht Spaß), ein Plätzchen (gegen Hunger), ein kleiner Weihnachtswitz oder ein
+    Wintertipp. Jedes Türchen nur einmal.
+  - Geöffnete Türchen bleiben offen (gespeichert, je Jahr) und sind im Bild am Kalender zu sehen.
+- **Ruhe-Regeln:** Nichts verpasst man endgültig, keine Punkte.
+- **Test:** `?datum=JJJJ-MM-TT` stellt im Testmodus das Datum ein.
+
 ### Bitte „Benutz den Computer!“ (Version 1.15, Feedback `fb_nmbuwhsv`)
 
 - Beim Anklopfen gibt es zusätzlich **„💻 Benutz den Computer!“** – **immer**, auch wenn der
@@ -472,6 +491,12 @@ Flugverkehr** vorbei – live, aber ruhig.
   Dachboden; zu → am Laptop im Wohnzimmer; Satz mit der nächsten Ankunft bzw. ohne Verbindung; sehr
   müde → Nein. (E2E, Antwort gestellt) Knopf ist immer da; Dachboden zu → Antippen → Sprechblase mit
   der Ankunft, Wichtel im Wohnzimmer am Laptop (Test-Hook); offen → am Computer auf dem Dachboden.
+- **WH-AK-38** (Vitest) Zeitraum: 30.11. nein, 1.12.–6.1. ja, 7.1. nein; Türchen: am 5.12. sind
+  1–5 zu öffnen, 6 nicht; ab 24.12. alle; geöffnete Türchen gelten je Jahr, ein Türchen nur einmal;
+  Überraschung wirkt (Schokolade Spaß, Plätzchen Hunger). (E2E) Mit `datum=2026-12-05`: Baum und
+  Kalender sind da (Test-Hook), Knopf „📅 Adventskalender“ öffnet 24 Türchen, „5“ öffnen →
+  Sprechblase, „6“ ist zu; nach Neuladen ist 5 noch offen. Mit `datum=2026-12-24`: Geschenke unter
+  dem Baum. Mit `datum=2026-02-01`: kein Baum, kein Kalender, kein Knopf.
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;
