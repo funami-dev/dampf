@@ -1180,3 +1180,88 @@ export function addSnowVariants(tex: Phaser.Textures.TextureManager) {
     tex.addCanvas(`${key}~s`, c);
   }
 }
+
+/** Weihnachtsmann im Schlitten mit Rentieren, Rudolph vorn (WL-AK-115); Blick nach rechts */
+export const SANTA_TEX = { w: 78, h: 26, nose: { x: 75, y: 10 } };
+export function addSanta(tex: Phaser.Textures.TextureManager, frame: 0 | 1) {
+  const key = `santa${frame}`;
+  if (tex.exists(key)) return key;
+  const [c, g] = canvas(SANTA_TEX.w, SANTA_TEX.h);
+  const px = (x: number, y: number, w: number, h: number, col: string) => {
+    g.fillStyle = col;
+    g.fillRect(x, y, w, h);
+  };
+  // Leinen vom Schlitten zu den Rentieren
+  px(22, 12, 50, 1, "#5a3a1a");
+  // Sack mit Geschenken
+  px(1, 6, 7, 8, "#8a5a2b");
+  px(2, 5, 5, 1, "#8a5a2b");
+  px(3, 4, 2, 1, "#c33");
+  px(5, 3, 2, 2, "#2e8b57");
+  // Weihnachtsmann
+  px(8, 1, 5, 3, "#d62828");
+  px(13, 0, 2, 2, "#fff");
+  px(7, 4, 7, 1, "#fff");
+  px(8, 5, 5, 3, "#f1c27d");
+  px(11, 6, 1, 1, "#222");
+  px(8, 7, 6, 3, "#fff");
+  px(7, 9, 8, 5, "#d62828");
+  px(7, 11, 8, 1, "#222");
+  px(14, 9, 3, 2, "#d62828");
+  // Schlitten
+  px(0, 13, 22, 7, "#b5121b");
+  px(19, 10, 4, 4, "#b5121b");
+  px(0, 13, 22, 1, "#e63946");
+  px(2, 15, 18, 1, "#f4d35e");
+  px(3, 20, 2, 3, "#c9a227");
+  px(16, 20, 2, 3, "#c9a227");
+  px(0, 23, 24, 1, "#f4d35e");
+  px(24, 21, 1, 2, "#f4d35e");
+  px(23, 20, 1, 1, "#f4d35e");
+  // Rentiere: zwei hintere, Rudolph vorn
+  for (const [x0, rudolph] of [
+    [28, false],
+    [45, false],
+    [61, true],
+  ] as const) {
+    const body = rudolph ? "#a0663a" : "#8b5a2b";
+    // Beine (zwei Bilder: gestreckt / angezogen)
+    const legs = frame ? [0, 3, 6, 9] : [1, 2, 7, 8];
+    for (const l of legs) px(x0 + l, 16, 1, 4, "#5a3a1a");
+    px(x0, 11, 11, 5, body);
+    px(x0, 15, 11, 1, "#f5e6c8");
+    px(x0 - 1, 11, 1, 2, "#f5e6c8");
+    // Hals und Kopf
+    px(x0 + 9, 8, 3, 4, body);
+    px(x0 + 10, 7, 4, 3, body);
+    px(x0 + 12, 8, 1, 1, "#222");
+    // Geweih
+    px(x0 + 10, 3, 1, 4, "#6b4423");
+    px(x0 + 9, 3, 1, 1, "#6b4423");
+    px(x0 + 11, 4, 1, 1, "#6b4423");
+    px(x0 + 12, 2, 1, 5, "#6b4423");
+    px(x0 + 13, 3, 1, 1, "#6b4423");
+    // Geschirr mit Glöckchen
+    px(x0 + 8, 11, 1, 4, "#c62828");
+    px(x0 + 8, 13, 1, 1, "#f4d35e");
+    // Nase: Rudolph leuchtend rot
+    if (rudolph) {
+      px(x0 + 13, 9, 2, 2, "#ff2a2a");
+      px(x0 + 14, 8, 1, 1, "#ff9a9a");
+    } else px(x0 + 14, 9, 1, 1, "#3a2a1a");
+  }
+  tex.addCanvas(key, c);
+  return key;
+}
+
+export function addSantaShadow(tex: Phaser.Textures.TextureManager) {
+  const key = "santaShadow";
+  if (tex.exists(key)) return key;
+  const [c, g] = canvas(64, 10);
+  g.fillStyle = "#000";
+  g.beginPath();
+  g.ellipse(32, 5, 31, 4, 0, 0, Math.PI * 2);
+  g.fill();
+  tex.addCanvas(key, c);
+  return key;
+}
