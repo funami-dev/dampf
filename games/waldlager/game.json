@@ -11,8 +11,14 @@
   "status": "published",
   "order": 80,
   "addedAt": "2026-11-08",
-  "version": "1.41.0",
+  "version": "1.41.1",
   "changelog": [
+    {
+      "version": "1.41.1",
+      "date": "2026-12-13",
+      "time": "22:45",
+      "items": ["Das echte Wetter ist jetzt eingeschaltet – schau mal neben die Uhr! 🌦️"]
+    },
     {
       "version": "1.41.0",
       "date": "2026-12-13",
