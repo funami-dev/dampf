@@ -70,6 +70,9 @@ import {
   DOOM_DEAD,
   hardcore,
   santaOn,
+  stepSantaGift,
+  santaGiftSpot,
+  SANTA_GIFT,
   type WorldSettings,
   hasMap,
   hangSpot,
@@ -125,6 +128,7 @@ import {
   addHammock,
   addSanta,
   addSantaShadow,
+  addGiftBox,
   SANTA_TEX,
   addTextures,
   speciesCanvas,
@@ -396,6 +400,7 @@ const ACTION_EMOJI: Record<ActionKind, string> = {
   fill: "💧",
   hang: "🪢",
   hammock: "😴",
+  santagift: "🎁",
 };
 /** Texturen mit Schnee-Variante (`key~s`) */
 const snowKeys = new Set<string>();
@@ -1612,7 +1617,8 @@ function openRadio() {
     g.globalAlpha = 1;
     const legend =
       pois.map((o) => `<li class="${o.seen ? "" : "new"}">${o.icon} ${o.name}</li>`).join("") +
-      (santaNow() ? `<li>🛷 Weihnachtsmann</li>` : "");
+      (santaNow() ? `<li>🛷 Weihnachtsmann</li>` : "") +
+      (state.santaGift ? `<li>🎁 Geschenk vom Schlitten</li>` : "");
     if (legendEl.innerHTML !== legend) legendEl.innerHTML = legend;
     // übrige Weihnachtsbäume ab 5 gefundenen (WL-AK-75)
     g.font = "11px system-ui";
@@ -1631,6 +1637,10 @@ function openRadio() {
       g.restore();
       g.font = "16px system-ui";
       g.fillText("🛷", ...P(sa.x, sa.y));
+    }
+    if (state.santaGift) {
+      g.font = "16px system-ui";
+      g.fillText("🎁", ...P(state.santaGift.x + 0.5, state.santaGift.y + 0.5));
     }
     g.font = "15px system-ui";
     for (const q of Object.values(state.players)) {
@@ -2500,6 +2510,18 @@ class WorldScene extends Phaser.Scene {
       ).setFlipX(yAxis);
     }
     for (const l of state.lanterns) place(`lantern:${l.id}`, "lantern", l.x + 0.5, l.y + 0.5, 0.95);
+    // Geschenk vom Schlitten (WL-AK-117): schwebt herab, glitzert
+    const sg = state.santaGift;
+    if (sg) {
+      const fall = Math.max(0, 1 - (state.total - sg.at) / SANTA_GIFT.fall);
+      const gs = place("santagift", addGiftBox(this.textures), sg.x + 0.5, sg.y + 0.5, 0.9);
+      gs.y -= Math.round(fall * SANTA_HEIGHT);
+      if (fall > 0) gs.setDepth(1e6);
+      const tw = place("santagift:spark", "giftSpark", sg.x + 0.5, sg.y + 0.5, 0.9);
+      tw.setPosition(gs.x + Math.round(Math.sin(time / 230) * 5), gs.y - 12)
+        .setAlpha(Math.max(0, Math.sin(time / 180)))
+        .setDepth(gs.depth + 1);
+    }
     for (const m of state.snowmen) {
       const flying = m.hatUntil !== undefined && m.hatUntil > state.total;
       const body = place(
@@ -2877,6 +2899,7 @@ function drawNight(cam: Phaser.Cameras.Scene2D.Camera, time: number) {
   // Laternen leuchten (WL-AK-71)
   nightCtx.globalCompositeOperation = "destination-out";
   for (const l of state.lanterns) light(l.x + 0.5, l.y + 0.5, LANTERN.light);
+  if (state.santaGift) light(state.santaGift.x + 0.5, state.santaGift.y + 0.5, 1.4);
   // Weihnachtsmann sichtbar, Rudolphs Nase leuchtet rot (WL-AK-115)
   if (santaShown) {
     const glow = (x: number, y: number, r: number, color: string) => {
@@ -3371,6 +3394,11 @@ function drawFireworks(
 }
 
 // --- Spielschleife ---------------------------------------------------------
+/** Gastgeber/allein: Welt und Geschenk vom Schlitten (WL-AK-117) */
+function stepAll(dt: number) {
+  for (const ev of stepWorld(world, state, dt)) onEvent(ev);
+  for (const ev of stepSantaGift(world, state, !!santaNow())) onEvent(ev);
+}
 function tick(dt: number) {
   if (now() > toastUntil) toastEl.textContent = "";
   if (canPlay()) {
@@ -3387,7 +3415,7 @@ function tick(dt: number) {
         chopTimer = 0.45;
       }
     }
-    if (mode !== "guest") for (const ev of stepWorld(world, state, dt)) onEvent(ev);
+    if (mode !== "guest") stepAll(dt);
     seasonTimer += dt;
     if (seasonTimer > 30) {
       seasonTimer = 0;
@@ -3401,8 +3429,7 @@ function tick(dt: number) {
   } else if (screen === "play") {
     movePlayer(world, state, me(), { x: 0, y: 0, run: false }, dt);
     // Mit anderen läuft die Welt weiter (WL-AK-17)
-    if (mode === "host" && guests().length)
-      for (const ev of stepWorld(world, state, dt)) onEvent(ev);
+    if (mode === "host" && guests().length) stepAll(dt);
   }
   if (mode !== "solo") netTick(dt);
 
@@ -3663,6 +3690,7 @@ if (debugEnabled) {
         balls: state.balls.length,
         rings: ringInfo,
         lanterns: state.lanterns.length,
+        santaGift: state.santaGift,
         herds: state.herds.map((h, k) => ({
           x: h.x,
           y: h.y,
@@ -3929,6 +3957,23 @@ if (debugEnabled) {
     },
     setTime: (t) => {
       state.total = t;
+    },
+    nextSantaGift: () => {
+      // nächste Fahrt mit Geschenk: Zeitpunkt kurz nach dem Ablegen und Stehfeld daneben
+      const k0 = Math.floor(state.total / 60) + 1;
+      for (let k = k0; k < k0 + 60; k++) {
+        const spot = santaGiftSpot(world, state, k);
+        if (!spot) continue;
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const)
+          if (free(world, state, spot.x + dx, spot.y + dy))
+            return [k * 60 + spot.t * 60 + 0.5, spot.x, spot.y, spot.x + dx, spot.y + dy];
+      }
+      return null;
     },
     setDoomLeft: (sec) => {
       const d = me().doom;

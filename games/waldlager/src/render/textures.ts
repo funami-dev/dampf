@@ -1265,3 +1265,33 @@ export function addSantaShadow(tex: Phaser.Textures.TextureManager) {
   tex.addCanvas(key, c);
   return key;
 }
+
+/** Geschenk vom Schlitten (WL-AK-117): rotes Paket mit goldener Schleife, Glitzer */
+export function addGiftBox(tex: Phaser.Textures.TextureManager) {
+  const key = "giftBox";
+  if (tex.exists(key)) return key;
+  const [c, g] = canvas(14, 14);
+  const px = (x: number, y: number, w: number, h: number, col: string) => {
+    g.fillStyle = col;
+    g.fillRect(x, y, w, h);
+  };
+  px(1, 5, 12, 9, "#c62828");
+  px(1, 5, 12, 1, "#e53935");
+  px(1, 12, 12, 2, "#8e1b1b");
+  px(6, 5, 2, 9, "#f4d35e");
+  px(1, 8, 12, 2, "#f4d35e");
+  px(3, 2, 3, 3, "#f4d35e");
+  px(8, 2, 3, 3, "#f4d35e");
+  px(4, 3, 1, 1, "#c62828");
+  px(9, 3, 1, 1, "#c62828");
+  px(6, 4, 2, 1, "#f4d35e");
+  tex.addCanvas(key, c);
+  if (!tex.exists("giftSpark")) {
+    const [s, h] = canvas(5, 5);
+    h.fillStyle = "#fffbe0";
+    h.fillRect(2, 0, 1, 5);
+    h.fillRect(0, 2, 5, 1);
+    tex.addCanvas("giftSpark", s);
+  }
+  return key;
+}

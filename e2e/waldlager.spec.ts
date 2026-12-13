@@ -106,6 +106,7 @@ interface Hooks {
   setTime(t: number): void;
   setNeeds(n: Partial<WlState["me"]["needs"]>): void;
   setDoomLeft(sec: number): void;
+  nextSantaGift(): [number, number, number, number, number] | null;
   nearestTree(): [number, number, number, number] | null;
   nearestBush(): [number, number] | null;
   buildSpot(): [number, number, number, number] | null;
@@ -2522,5 +2523,47 @@ test("WL-AK-116: Einstellung – Karte von Anfang an", async ({ page }) => {
   await tap("🗺️ Karte");
   await expect(page.getByRole("heading", { name: "🗺️ Karte" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Legende" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("WL-AK-117: Geschenk vom Schlitten", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  const mobile = isMobile(page);
+  const tap = (name: string | RegExp) =>
+    mobile
+      ? page.getByRole("button", { name }).first().tap()
+      : page.getByRole("button", { name }).first().click();
+  await open(page, "", 0, "2026-12-20");
+  await tap("Los geht's");
+  await landed(page);
+  const next = (await hooks(page, (h) => h.nextSantaGift()))!;
+  expect(next).not.toBeNull();
+  const [t, gx, gy, sx, sy] = next;
+  await page.evaluate(([t]) => (window.__dampf as Hooks).setTime(t!), [t]);
+  type Gift = { x: number; y: number } | null;
+  const gift = async () => ((await state(page)) as unknown as { santaGift: Gift }).santaGift;
+  await expect.poll(gift).toMatchObject({ x: gx, y: gy });
+  await expect(page.getByText(/hat ein Geschenk verloren/)).toBeVisible();
+  // die Karte zeigt das Geschenk (Funkgerät aus dem Flugzeug)
+  const [cx, cy] = (await state(page)).plane.cells[0]!;
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! - 1.5, y! + 0.5), [cx, cy]);
+  await expect.poll(async () => (await state(page)).me.radio).toBe(true);
+  if ((await state(page)).screen === "paused") await tap("Weiterspielen");
+  await tap("🗺️ Karte");
+  await expect(
+    page.getByRole("list", { name: "Legende" }).getByText("🎁 Geschenk vom Schlitten"),
+  ).toBeVisible();
+  await tap("Zurück");
+  await page.evaluate(
+    ([x, y, gx, gy]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5, gx! - x!, gy! - y!),
+    [sx, sy, gx, gy],
+  );
+  if ((await state(page)).screen === "paused") await tap("Weiterspielen");
+  await expect(page.getByRole("button", { name: "Aktion" })).toHaveText(/Geschenk öffnen/);
+  await tap("Aktion");
+  await expect.poll(gift).toBeNull();
+  const me = (await state(page)) as unknown as { me: { wardrobe: string[] } };
+  expect(me.me.wardrobe).toContain("weihnachtsmuetze");
   expect(errors).toEqual([]);
 });

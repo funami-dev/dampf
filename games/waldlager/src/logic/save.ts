@@ -200,6 +200,16 @@ export function load(store: Store): { world: World; state: State; me: string } |
               ),
             }
           : null,
+      // Geschenk vom Schlitten (WL-AK-117)
+      santaGift:
+        s.santaGift &&
+        Number.isInteger(s.santaGift.x) &&
+        Number.isInteger(s.santaGift.y) &&
+        num(s.santaGift.at) &&
+        inside(world, s.santaGift.x, s.santaGift.y)
+          ? { x: s.santaGift.x, y: s.santaGift.y, at: s.santaGift.at }
+          : null,
+      santaGiftK: num(s.santaGiftK) ? s.santaGiftK : -1,
       snowmen: Array.isArray(s.snowmen)
         ? s.snowmen.filter(
             (m) =>
