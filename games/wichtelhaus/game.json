@@ -7,8 +7,18 @@
   "status": "published",
   "order": 100,
   "addedAt": "2026-11-10",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "changelog": [
+    {
+      "version": "1.17.0",
+      "date": "2026-12-13",
+      "time": "20:30",
+      "items": [
+        "Neu: Mehrere Wichtelhäuser! Mit 🏠 wechselst du zwischen deinen Wichteln",
+        "Oben gibt es jetzt eine kleine Stadt mit Bäckerei 🥨 und Spielzeugladen 🧸",
+        "Der Wichtel geht in die Stadt bummeln – frag ihn beim Anklopfen: 🏙️ Geh in die Stadt!"
+      ]
+    },
     {
       "version": "1.16.0",
       "date": "2026-12-13",

@@ -55,9 +55,18 @@ export type ActivityKind =
   | "flugzeuge"
   | "leer"
   | "computer"
-  | "tuer";
+  | "tuer"
+  | "stadt";
 export type Request =
-  "musik" | "basteln" | "vorlesen" | "schlafen" | "spielen" | "baden" | "flugzeuge" | "computer";
+  | "musik"
+  | "basteln"
+  | "vorlesen"
+  | "schlafen"
+  | "spielen"
+  | "baden"
+  | "flugzeuge"
+  | "computer"
+  | "stadt";
 
 export const HAT_COLORS = ["#c0392b", "#2e86c1", "#27ae60", "#8e44ad", "#d68910", "#16a085"];
 export const PETS: Record<Pet, string> = { katze: "Katze", igel: "Igel", drache: "kleiner Drache" };
@@ -136,6 +145,8 @@ const ACT: Record<ActivityKind, { room: Room; seconds: number; text: string }> =
   computer: { room: "wohnzimmer", seconds: 18, text: "Mal sehen, was am Computer los ist …" },
   // jemand hat dreimal geklopft (WH-AK-36): hoch zur Wichteltür und rausschauen
   tuer: { room: "dachboden", seconds: 7, text: "Wer klopft denn da?" },
+  // Stadtbummel (WH-AK-40): hoch, durch die Wichteltür hinaus, zu einem Laden und zurück
+  stadt: { room: "dachboden", seconds: 40, text: "Ich geh ein bisschen in die Stadt bummeln!" },
 };
 
 /** Fünf Mahlzeiten am Tag zu festen Tageszeiten (Feedback fb_ktqr52mr, WH-AK-34) */
@@ -182,7 +193,11 @@ export interface Activity {
   meal?: number;
   /** an der Tür (WH-AK-36): was er vorher gemacht hat und danach weitermacht */
   prev?: Activity;
+  /** Stadtbummel (WH-AK-40): zu welchem Laden er geht */
+  shop?: Shop;
 }
+
+export type Shop = "baeckerei" | "spielzeug";
 
 export interface Letter {
   day: number;
@@ -343,6 +358,9 @@ export function chooseActivity(w: World, rand: () => number = Math.random): Acti
     if (low === "fun") return mk(funPick(w, rand));
   }
   if (w.today.length === 0 && rand() < 0.15) return mk("schreiben");
+  // ab und zu von selbst in die Stadt (WH-AK-40)
+  if (TOWN.auto && townWeather(w) === null && n.energy >= 50 && n.hunger >= 50 && rand() < 0.08)
+    return townWalk(w, rand);
   return mk(rand() < 0.2 ? "bummeln" : funPick(w, rand));
 }
 
@@ -461,6 +479,12 @@ export function step(w: World, dt: number, rand: () => number = Math.random): st
   a.left -= dt;
   if (sleeping && n.energy >= 100 && !isNight(w.t)) a.left = 0;
   if (a.left > 0) return null;
+  // zurück vom Stadtbummel (WH-AK-40): Spaß, vielleicht ein Brot, ein Satz für den Brief
+  if (a.kind === "stadt") {
+    const back = townBack(w, a);
+    w.activity = chooseActivity(w, rand);
+    return back;
+  }
   // niemand an der Tür (WH-AK-36): zurück zu dem, was er vorher gemacht hat
   if (a.kind === "tuer") {
     w.activity = a.prev && a.prev.kind !== "tuer" ? a.prev : chooseActivity(w, rand);
@@ -530,6 +554,7 @@ const REQ: Record<Request, ActivityKind> = {
   baden: "baden",
   flugzeuge: "flugzeuge",
   computer: "computer",
+  stadt: "stadt",
 };
 
 /** Anklopfen und bitten – immer mit Antwort (WH-AK-04) */
@@ -548,6 +573,12 @@ export function ask(
   if (r === "schlafen") {
     ok = n.energy < 80 || isNight(w.t);
     no = "Ich bin noch gar nicht müde!";
+  } else if (r === "stadt") {
+    const why = townWeather(w);
+    ok = why === null && n.energy >= 20 && n.hunger >= 20;
+    no =
+      why ??
+      (n.energy < 20 ? "Jetzt nicht, ich bin so müde …" : "Erst brauche ich etwas zu essen.");
   } else if (r === "flugzeuge" || r === "computer") {
     ok = n.energy >= 20;
     no = "Jetzt nicht, ich bin so müde …";
@@ -568,7 +599,7 @@ export function ask(
   // mit offenem Dachboden schaut er durchs Teleskop
   const room =
     (kind === "flugzeuge" || kind === "computer") && atticOpen(w) ? "dachboden" : ACT[kind].room;
-  w.activity = { kind, room, left: ACT[kind].seconds };
+  w.activity = kind === "stadt" ? townWalk(w, rand) : { kind, room, left: ACT[kind].seconds };
   befriend(w, 1);
   const yes: Record<Request, string> = {
     musik: "Gern! Ich spiele dir etwas vor.",
@@ -579,6 +610,7 @@ export function ask(
     baden: "Plitsch, platsch – ab in die Wanne!",
     flugzeuge: "Au ja, ich schau mal raus!",
     computer: "Mal sehen, was am Computer los ist!",
+    stadt: "Au ja, ich geh ein bisschen bummeln!",
   };
   return { ok, text: yes[r] };
 }
@@ -588,6 +620,37 @@ export function befriend(w: World, by: number) {
   w.friendship = Math.min(100, w.friendship + by);
 }
 export const atticOpen = (w: World) => w.friendship >= ATTIC_AT;
+
+/** Von selbst bummeln gehen (im Testmodus aus, damit Tests nicht zufällig draußen landen) */
+export const TOWN = { auto: true };
+/** Regen an manchen Tagen (immer gleich je Spieltag) */
+export const rainy = (w: World) => (dayOf(w.t) * 7919 + 13) % 5 === 0;
+/** Darf er gerade in die Stadt? null = ja, sonst der freundliche Grund */
+export function townWeather(w: World): string | null {
+  if (isNight(w.t)) return "Nachts bleibe ich lieber drin.";
+  if (rainy(w)) return "Bei dem Regen? Lieber nicht!";
+  return null;
+}
+/** Stadtbummel beginnen: Bäckerei, wenn im Schrank Platz ist (meistens), sonst Spielzeugladen */
+export function townWalk(w: World, rand: () => number = Math.random): Activity {
+  const shop: Shop = foodCount(w) < MAX_FOOD && rand() < 0.7 ? "baeckerei" : "spielzeug";
+  return { kind: "stadt", room: "dachboden", left: ACT.stadt.seconds, shop };
+}
+/** Was er am Laden sagt */
+export const SHOP_LINES: Record<Shop, string> = {
+  baeckerei: "Mmh, hier riecht es nach frischen Brezeln!",
+  spielzeug: "Oh, ein neuer Kreisel im Schaufenster!",
+};
+/** wieder da: Spaß +15 %, aus der Bäckerei ein Brot (wenn Platz ist) */
+export function townBack(w: World, a: Activity): string {
+  w.needs.fun = clamp(w.needs.fun + 15);
+  remember(w, "Heute war ich in der Stadt bummeln.");
+  if (a.shop === "baeckerei" && foodCount(w) < MAX_FOOD) {
+    w.food.brot = (w.food.brot ?? 0) + 1;
+    return "Wieder da! Ich habe ein Brot mitgebracht. 🍞";
+  }
+  return "Wieder da! Das war ein schöner Bummel.";
+}
 
 /** Direkt an die Wichteltür klopfen (WH-AK-36) */
 export const KNOCK = { times: 3, within: 5, pause: 60 };

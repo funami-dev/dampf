@@ -26,6 +26,10 @@ import {
   activityInfo,
   ask,
   atticOpen,
+  KEY,
+  rainy,
+  TOWN,
+  SHOP_LINES,
   computerLine,
   knockDoor,
   newKnocks,
@@ -41,7 +45,6 @@ import {
   hasLight,
   isNight,
   notePlane,
-  load,
   newWichtel,
   bellRings,
   save,
@@ -56,8 +59,19 @@ import {
   type Room,
   type Store,
   type World,
+  type Shop,
 } from "./logic/wichtel.ts";
 import { debugEnabled } from "./debug.ts";
+import {
+  MAX_HOUSES,
+  addHouse,
+  houseStore,
+  listHouses,
+  openHouse,
+  readIndex,
+  removeHouse,
+  shareSound,
+} from "./logic/houses.ts";
 import {
   SURPRISE_ICON,
   calendar,
@@ -105,7 +119,7 @@ const stage = mountGameShell({
 });
 stage.style.background = "#2b2233";
 
-const store: Store = {
+const raw: Store = {
   get: (k) => {
     try {
       return localStorage.getItem(k);
@@ -121,6 +135,15 @@ const store: Store = {
     }
   },
 };
+/** Mehrere Häuser (WH-AK-39): der Spielstand des offenen Hauses liegt unter seinem Schlüssel */
+let houseId: string | null = null;
+const store: Store = {
+  get: (k) => (houseId ? houseStore(raw, houseId) : raw).get(k),
+  set: (k, v) => {
+    if (k === KEY && !houseId) return; // ohne offenes Haus wird nichts gespeichert
+    (houseId ? houseStore(raw, houseId) : raw).set(k, v);
+  },
+};
 const sound = new Sound();
 
 // --- Flugzeuge über dem Haus (WH-AK-19/20): Live-Daten vom Dampf-Worker --------------------
@@ -133,6 +156,7 @@ const FLIGHTS_URL = debugEnabled
 const BOARD_URL = debugEnabled
   ? (new URLSearchParams(location.search).get("board") ?? "")
   : ((import.meta.env.VITE_BOARD_URL as string | undefined) ?? "");
+TOWN.auto = !debugEnabled;
 /** Datum fürs Weihnachtliche (WH-AK-38); im Testmodus nur mit ?datum=JJJJ-MM-TT */
 const TEST_DATE = debugEnabled ? parseYmd(new URLSearchParams(location.search).get("datum")) : null;
 const today = (): Ymd | null => (debugEnabled ? TEST_DATE : ymdOf(new Date()));
@@ -172,8 +196,7 @@ const reduced =
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const slow = reduced ? REDUCED_MOTION_SLOWDOWN : 1;
 
-let world: World | null = load(store);
-if (world) catchUp(world, Date.now());
+let world: World | null = null;
 let paused = false;
 let bubble = "";
 let bubbleUntil = 0;
@@ -217,6 +240,7 @@ layer.innerHTML = `
     <button class="wh-btn wh-icon" type="button" data-b="computer" aria-label="💻 Computer" title="Computer" hidden>💻</button>
     <button class="wh-btn wh-icon" type="button" data-b="letters" aria-label="Briefe" title="Briefe">✉️<span class="wh-badge" data-h="unread" hidden></span></button>
     <button class="wh-btn wh-icon" type="button" data-b="advent" aria-label="📅 Adventskalender" title="Adventskalender" hidden>📅</button>
+    <button class="wh-btn wh-icon" type="button" data-b="houses" aria-label="🏠 Häuser" title="Häuser">🏠</button>
   </div>`;
 stage.append(layer);
 const $ = <E extends HTMLElement>(s: string) => layer.querySelector<E>(s)!;
@@ -279,7 +303,12 @@ function openSetup() {
     <button class="wh-btn wh-primary" type="button" data-go>Einziehen!</button>`,
     "Wer zieht ein?",
   );
-  el.querySelector("[data-x]")!.remove();
+  // gibt es schon Häuser, geht es zurück zur Liste (WH-AK-39)
+  const back = el.querySelector<HTMLButtonElement>("[data-x]")!;
+  if (readIndex(raw).ids.length) {
+    back.textContent = "← Zurück";
+    back.addEventListener("click", () => openHouses());
+  } else back.remove();
   el.querySelectorAll<HTMLButtonElement>("[data-c]").forEach((b) =>
     b.addEventListener("click", () => {
       hat = b.dataset.c!;
@@ -300,13 +329,125 @@ function openSetup() {
     "click",
     tap(() => {
       const name = el.querySelector<HTMLInputElement>("input")!.value;
-      world = newWichtel({ name, hat, pet });
-      save(store, world);
+      const w = newWichtel({ name, hat, pet });
+      const id = addHouse(raw, w);
+      if (!id) return;
+      houseId = id;
+      world = w;
+      resetRuntime();
+      sound.setVolume(w.volume, w.muted);
       closeDrawer();
       showUi(true);
       say(`Hallo! Ich bin ${world.name}. ${GREET[world.trait]}`, 7);
     }),
   );
+}
+
+// --- Mehrere Wichtelhäuser (WH-AK-39) --------------------------------------------------
+/** Startbildschirm: alle Häuser als Karten, dazu „➕ Neues Wichtelhaus“ */
+function openHouses() {
+  if (world && houseId) {
+    save(store, world);
+    shareSound(raw, world.volume, world.muted);
+  }
+  world = null;
+  houseId = null;
+  resetRuntime();
+  closeBoard();
+  showUi(false);
+  const list = listHouses(raw);
+  if (!list.length) {
+    openSetup();
+    return;
+  }
+  const full = list.length >= MAX_HOUSES;
+  const el = drawer(
+    `<h2>🏠 Deine Wichtelhäuser</h2>
+    <ul class="wh-houses">${list
+      .map(
+        ({ id, world: w }) => `<li>
+        <button class="wh-btn wh-house" type="button" data-open="${id}" aria-label="${escapeHtml(w.name)} öffnen">
+          <img alt="" src="${wichtelArt(w.hat, "stand").toDataURL()}">
+          <span><b>${escapeHtml(w.name)}</b><small>${PETS[w.pet]} · Tag ${dayOf(w.t) + 1} · ❤️ ${Math.round(w.friendship)}</small></span>
+        </button>
+        <button class="wh-btn wh-icon" type="button" data-del="${id}" aria-label="${escapeHtml(w.name)} ausziehen">🗑️</button>
+      </li>`,
+      )
+      .join("")}</ul>
+    <button class="wh-btn wh-primary" type="button" data-new ${full ? "disabled" : ""}>➕ Neues Wichtelhaus</button>
+    ${full ? `<p class="wh-hint">Höchstens ${MAX_HOUSES} Häuser.</p>` : ""}`,
+    "Wichtelhäuser",
+  );
+  el.querySelector("[data-x]")!.remove();
+  el.classList.add("wh-scroll", "wh-solid");
+  el.querySelectorAll<HTMLButtonElement>("[data-open]").forEach((b) =>
+    b.addEventListener(
+      "click",
+      tap(() => enterHouse(b.dataset.open!)),
+    ),
+  );
+  el.querySelectorAll<HTMLButtonElement>("[data-del]").forEach((b) =>
+    b.addEventListener(
+      "click",
+      tap(() => confirmMoveOut(b.dataset.del!)),
+    ),
+  );
+  el.querySelector("[data-new]")!.addEventListener("click", tap(openSetup));
+}
+function confirmMoveOut(id: string) {
+  const w = listHouses(raw).find((x) => x.id === id)?.world;
+  if (!w) return;
+  const el = drawer(
+    `<h2>🗑️ Ausziehen?</h2><p>Soll ${escapeHtml(w.name)} wirklich ausziehen? Das kann man nicht rückgängig machen.</p>
+    <div class="wh-choices"><button class="wh-btn" type="button" data-yes>Ja, ausziehen</button>
+    <button class="wh-btn wh-primary" type="button" data-no>Nein</button></div>`,
+    "Ausziehen",
+  );
+  el.querySelector("[data-x]")!.remove();
+  el.querySelector("[data-yes]")!.addEventListener(
+    "click",
+    tap(() => {
+      removeHouse(raw, id);
+      openHouses();
+    }),
+  );
+  el.querySelector("[data-no]")!.addEventListener("click", tap(openHouses));
+}
+function enterHouse(id: string) {
+  const w = openHouse(raw, id);
+  if (!w) return;
+  catchUp(w, Date.now());
+  houseId = id;
+  world = w;
+  resetRuntime();
+  closeDrawer();
+  showUi(true);
+  sound.setVolume(w.volume, w.muted);
+  say(`Schön, dass du wieder da bist!`, 5);
+}
+/** beim Hauswechsel: alles Vorübergehende vom vorigen Haus vergessen */
+function resetRuntime() {
+  walker.init = false;
+  task = null;
+  calm = null;
+  arrivedFor = null;
+  lightFor = null;
+  peeking = false;
+  nobodyFor = null;
+  toks.length = 0;
+  knocks.at = [];
+  knocks.pauseUntil = -Infinity;
+  doorOpenUntil = 0;
+  doorZoomUntil = 0;
+  bubble = "";
+  bubbleUntil = 0;
+  followOff = null;
+  outsideX = null;
+  followBox = null;
+  wasFollowing = false;
+  doorZoomUntil = 0;
+  closeZoom();
+  $(".wh-zoombar").hidden = true;
 }
 
 function showUi(on: boolean) {
@@ -381,6 +522,22 @@ function openGift() {
   );
 }
 
+/**
+ * Stadtbummel-Ablauf (WH-AK-40) aus der Restzeit: an der Tür, hin zum Laden, dort stehen,
+ * zurück, wieder an der Tür. along = 0 (Tür) … 1 (Laden).
+ */
+function townPhase(a: { left: number }) {
+  const p = Math.max(0, Math.min(1, 1 - a.left / activityInfo("stadt").seconds));
+  const along =
+    p < 0.08 ? 0 : p < 0.4 ? (p - 0.08) / 0.32 : p < 0.6 ? 1 : p < 0.92 ? 1 - (p - 0.6) / 0.32 : 0;
+  return {
+    p,
+    along,
+    walking: (p >= 0.08 && p < 0.4) || (p >= 0.6 && p < 0.92),
+    atShop: p >= 0.4 && p < 0.6,
+  };
+}
+
 /** Tür im Bild angetippt: klopfen; beim dritten Mal in 5 s kommt er (WH-AK-36) */
 function knockAt() {
   if (!world) return;
@@ -413,6 +570,7 @@ function openKnock() {
     ["baden", "🛁 Geh doch baden!"],
     ["flugzeuge", "✈️ Schau mal die Flugzeuge!"],
     ["computer", "💻 Benutz den Computer!"],
+    ["stadt", "🏙️ Geh in die Stadt!"],
   ];
   const el = drawer(
     `<h2>🚪 Anklopfen</h2><p>Worum möchtest du ${escapeHtml(w.name)} bitten?</p>
@@ -590,6 +748,7 @@ function openSound() {
     w.muted = mute.checked;
     sound.setVolume(w.volume, w.muted);
     save(store, w);
+    shareSound(raw, w.volume, w.muted);
   };
   range.addEventListener("input", apply);
   mute.addEventListener("change", apply);
@@ -603,6 +762,7 @@ $('[data-b="book"]').addEventListener("click", tap(openPlaneBook));
 $('[data-b="letters"]').addEventListener("click", tap(openLetters));
 $('[data-b="computer"]').addEventListener("click", tap(openBoard));
 $('[data-b="advent"]').addEventListener("click", tap(openAdvent));
+$('[data-b="houses"]').addEventListener("click", tap(openHouses));
 $('[data-b="sound"]').addEventListener("click", tap(openSound));
 $('[data-b="menu"]').addEventListener("click", (e) => {
   e.stopPropagation();
@@ -718,7 +878,24 @@ function tick(dt: number) {
   // Mahlzeiten und der leere Schrank sind wichtig: die sagt er immer (WH-AK-34)
   const important =
     w.activity !== before &&
-    (w.activity.kind === "leer" || w.activity.meal !== undefined || before.kind === "tuer");
+    (w.activity.kind === "leer" ||
+      w.activity.meal !== undefined ||
+      before.kind === "tuer" ||
+      before.kind === "stadt");
+  // Stadtbummel (WH-AK-40): Tür auf beim Raus- und Reingehen, am Laden etwas sagen, ✕ zeigen
+  const out =
+    w.activity.kind === "stadt" && arrivedFor === w.activity ? townPhase(w.activity) : null;
+  if (out && (out.p < 0.1 || out.p > 0.9)) doorOpenUntil = Math.max(doorOpenUntil, clock + 0.3);
+  if (out && out.atShop && shopSaidFor !== w.activity && w.activity.shop) {
+    shopSaidFor = w.activity;
+    say(SHOP_LINES[w.activity.shop], 5);
+  }
+  const fol = following();
+  if (fol !== wasFollowing) {
+    wasFollowing = fol;
+    $(".wh-zoombar").hidden = !fol && !zoom.room;
+    if (fol) $('[data-b="zoomlight"]').hidden = true;
+  }
   // an der Tür angekommen: Tür auf, hinzoomen, rausschauen (WH-AK-36)
   peeking = w.activity.kind === "tuer" && arrivedFor === w.activity;
   if (peeking) {
@@ -807,7 +984,6 @@ function tick(dt: number) {
 }
 
 /** Wetter je Tag (immer gleich für denselben Tag) */
-const rainy = (w: World) => (dayOf(w.t) * 7919 + 13) % 5 === 0;
 
 function updateHud() {
   const w = world!;
@@ -885,12 +1061,90 @@ const TOK_SECONDS = 0.9;
 const toks: { at: number; side: number }[] = [];
 let tokCount = 0;
 let peeking = false;
+/** Stadtbummel (WH-AK-40): wo er draußen gerade ist (null = drinnen), Folgen abgeschaltet für */
+let outsideX: number | null = null;
+let followOff: unknown = null;
+let followBox: { x: number; y: number; w: number; h: number } | null = null;
+let shopSaidFor: unknown = null;
+let wasFollowing = false;
+const following = () => outsideX !== null && !!world && followOff !== world.activity;
 let nobodyFor: unknown = null;
 /** Laptop im Wohnzimmer zum Antippen (WH-AK-37) */
 let laptopHit: { x: number; y: number; w: number; h: number } | null = null;
 /** wie oft die Glocke geläutet hat (Test-Hook) */
 let bells = 0;
 type Rect = (x: number, y: number, w: number, h: number, c: number, a?: number) => void;
+
+/** Wo die Läden stehen (Mitte, Hausplan-Koordinaten), für den Stadtbummel (WH-AK-40) */
+const shopX = (shop: Shop, W0: number) => (shop === "baeckerei" ? 33 : W0 - 35);
+/** Kleine Stadt: Bäckerei links, Spielzeugladen rechts, dazwischen Stadthäuser; frei gezeichnet */
+function drawTown(
+  R: Rect,
+  g: Phaser.GameObjects.Graphics,
+  X: (x: number) => number,
+  Y: (y: number) => number,
+  W0: number,
+  cx: number,
+  surf: number,
+  night: boolean,
+  december: boolean,
+) {
+  const warm = 0xffd98a;
+  const glass = night ? warm : 0xbcd8ec;
+  const house = (x: number, w: number, h: number, wall: number, roof: number) => {
+    R(x, surf - h, w, h, night ? mixDark(wall) : wall);
+    g.fillStyle(night ? mixDark(roof) : roof, 1);
+    g.fillTriangle(
+      X(x - 3),
+      Y(surf - h),
+      X(x + w / 2),
+      Y(surf - h - w * 0.42),
+      X(x + w + 3),
+      Y(surf - h),
+    );
+    R(x + 6, surf - h + 7, 8, 8, glass, night ? 0.9 : 1);
+    R(x + w - 14, surf - h + 7, 8, 8, glass, night ? 0.9 : 1);
+    R(x + w / 2 - 5, surf - 14, 10, 14, 0x6b4a2e);
+  };
+  // Bäckerei mit Brezel-Schild
+  house(6, 54, 46, 0xf0d9a8, 0xb5532f);
+  R(10, surf - 22, 14, 10, glass);
+  R(11, surf - 15, 4, 2, 0xc58a3a);
+  R(17, surf - 15, 5, 2, 0xc58a3a);
+  g.lineStyle(2, 0x9a5a22, 1);
+  g.strokeCircle(X(48), Y(surf - 28), 4);
+  R(45, surf - 34, 6, 1, 0x3a3a44);
+  // Spielzeugladen mit bunten Sachen im Fenster
+  const tx = W0 - 62;
+  house(tx, 54, 42, 0xcfe0f0, 0x3f6fb5);
+  R(tx + 34, surf - 20, 16, 11, glass);
+  R(tx + 36, surf - 14, 4, 4, 0xe04b4b);
+  R(tx + 42, surf - 15, 3, 5, 0xf6c400);
+  R(tx + 46, surf - 13, 3, 3, 0x27ae60);
+  // weitere Stadthäuser, wo Platz ist (Querformat)
+  const leftEnd = cx - 134;
+  if (leftEnd - 66 >= 44) {
+    if (december) {
+      // Weihnachtsmarkt-Stand mit Lichterkette
+      const mx = 70;
+      R(mx, surf - 18, 40, 18, 0x8a5a2e);
+      g.fillStyle(0xc0392b, 1);
+      g.fillTriangle(X(mx - 4), Y(surf - 18), X(mx + 20), Y(surf - 34), X(mx + 44), Y(surf - 18));
+      for (let i = 0; i < 6; i++)
+        R(mx + 2 + i * 7, surf - 19, 2, 2, [warm, 0xff5a5a, 0x4fc3f7][i % 3]!);
+      R(mx + 6, surf - 12, 28, 3, 0xf2e2c0);
+    } else house(70, Math.min(54, leftEnd - 72), 52, 0xe8c9b0, 0x7a4a3a);
+  }
+  const rightStart = cx + 118;
+  if (tx - 6 - rightStart >= 44)
+    house(rightStart, Math.min(54, tx - 8 - rightStart), 50, 0xd9e2c4, 0x6a7a3a);
+}
+const mixDark = (c: number) => {
+  const r = (c >> 16) & 255;
+  const g = (c >> 8) & 255;
+  const b = c & 255;
+  return (Math.round(r * 0.45) << 16) | (Math.round(g * 0.45) << 8) | Math.round(b * 0.5);
+};
 
 /** Reformationskirche mit Stufen und Wichteltür; frei gezeichnet (WH-AK-35) */
 function drawChurch(
@@ -1119,6 +1373,12 @@ function closeZoom() {
 }
 $('[data-b="zoomclose"]').addEventListener("click", (e) => {
   e.stopPropagation();
+  // beim Stadtbummel: nicht mehr folgen, wieder das ganze Bild (WH-AK-40)
+  if (following() && world) {
+    followOff = world.activity;
+    if (!zoom.room) $(".wh-zoombar").hidden = true;
+    return;
+  }
   closeZoom();
 });
 $('[data-b="zoomlight"]').addEventListener("click", (e) => {
@@ -1309,12 +1569,14 @@ class HouseScene extends Phaser.Scene {
       }
     }
     // Anklopfen (WH-AK-35): kurz auf die Wichteltür, hat Vorrang vor der Raum-Ansicht
-    const toDoor = clock < doorZoomUntil ? 1 : 0;
+    const fol = following() && !!followBox;
+    const toDoor = clock < doorZoomUntil || fol ? 1 : 0;
     doorP = reduced
       ? toDoor
       : Math.max(0, Math.min(1, doorP + ((toDoor ? 1 : -1) * dt) / ZOOM_SECONDS));
     if (doorP > 0 && doorHit) {
-      const q = doorHit;
+      // beim Stadtbummel folgt die Ansicht ihm (WH-AK-40)
+      const q = fol && followBox ? followBox : doorHit;
       const e = doorP * doorP * (3 - 2 * doorP);
       const Z = Math.min(3, Wd / (q.w * 1.12), Hd / (q.h * 1.12));
       cam.setZoom(1 + (Z - 1) * e);
@@ -1377,11 +1639,13 @@ class HouseScene extends Phaser.Scene {
     const hx0 = L.houseX;
     const hx1 = L.houseX + houseW();
     const surf = top - L.roofH;
-    // Bäume links und rechts auf der Wiese (wiegen sich langsam)
+    // die Stadt links und rechts der Kirche (WH-AK-40)
+    const td = today();
+    drawTown(R, g, X, Y, W0, cx, surf, night, !!td && td.m === 12);
+    // Bäume ganz außen, falls Platz ist (Querformat)
     for (const [tx, s] of [
-      [W0 * 0.05, 1],
-      [W0 * 0.94, 0.9],
-      [W0 * 0.125, 0.7],
+      [-30, 1],
+      [W0 + 30, 0.9],
     ] as const) {
       const sw = (sway(clock / slow, IDLE_CYCLES.baeume!, tx / 100) - 0.5) * 4;
       R(tx - 3, surf - 40 * s, 6, 40 * s, 0x6b4a2e);
@@ -2022,6 +2286,27 @@ class HouseScene extends Phaser.Scene {
         .setScale(k * 0.32)
         .setFlipX(Math.floor(clock / 2) % 2 === 0);
     }
+    // draußen in der Stadt (WH-AK-40): klein auf der Straße, zur Tür hinaus und zurück
+    outsideX = null;
+    followBox = null;
+    const out =
+      w.activity.kind === "stadt" && arrivedFor === w.activity && doorAt
+        ? townPhase(w.activity)
+        : null;
+    if (out && doorAt && w.activity.shop) {
+      const sx = shopX(w.activity.shop, L.width);
+      const ex = doorAt.x + (sx - doorAt.x) * out.along;
+      const walking = out.walking;
+      const fr = walking ? (Math.floor(clock * 4) % 2 ? "walk0" : "walk1") : "stand";
+      const dir = out.p < 0.5 ? Math.sign(sx - doorAt.x) : Math.sign(doorAt.x - sx);
+      this.img("wichtel", `w-${w.hat}-${fr}`, () => wichtelArt(w.hat, fr))
+        .setOrigin(0.5, 1)
+        .setPosition(X(ex), Y(doorAt.y - (walking ? Math.abs(Math.sin(clock * 4)) * 0.6 : 0)))
+        .setScale(k * 0.32)
+        .setFlipX(out.atShop ? sx < doorAt.x : dir < 0);
+      outsideX = ex;
+      followBox = { x: X(ex - 40), y: Y(doorAt.y - 50), w: 80 * k, h: 60 * k };
+    }
     // Laptop im Wohnzimmer, solange er ihn benutzt (WH-AK-37)
     laptopHit = null;
     if (w.activity.kind === "computer" && w.activity.room === "wohnzimmer" && !walker.moving) {
@@ -2090,9 +2375,10 @@ class HouseScene extends Phaser.Scene {
     const half = this.bubble.displayWidth / 2 + 4 / z;
     let bx = X(Math.max(110, Math.min(L.width - 110, x)));
     if (peeking && doorAt) bx = X(doorAt.x);
+    if (outsideX !== null) bx = X(outsideX);
     if (z > 1 && view.width > 0) bx = Math.max(view.x + half, Math.min(view.right - half, bx));
     // an der Tür: Blase über der Tür (WH-AK-36)
-    if (peeking && doorAt) this.bubble.setPosition(bx, Y(doorAt.y - 16));
+    if ((peeking || outsideX !== null) && doorAt) this.bubble.setPosition(bx, Y(doorAt.y - 16));
     else this.bubble.setPosition(bx, Y(y) - (48 * k) / Math.max(1, z * 0.6));
     void BREATH_CYCLE;
     void DAY;
@@ -2110,17 +2396,17 @@ new Phaser.Game({
   banner: false,
 });
 
-if (world) {
-  showUi(true);
-  sound.setVolume(world.volume, world.muted);
-  say(`Schön, dass du wieder da bist!`, 5);
-} else openSetup();
+// Start: gibt es schon Häuser, zuerst die Liste (WH-AK-39)
+if (readIndex(raw).ids.length) openHouses();
+else openSetup();
 
 if (debugEnabled) {
   window.__dampf = {
     state: () => ({
       screen: !world
-        ? "setup"
+        ? overlay?.getAttribute("aria-label") === "Wichtelhäuser"
+          ? "houses"
+          : "setup"
         : paused
           ? "paused"
           : (overlay?.getAttribute("aria-label") ?? "house"),
@@ -2171,6 +2457,8 @@ if (debugEnabled) {
       doorZoom: doorP,
       bells,
       peeking,
+      outside: outsideX !== null,
+      follow: following(),
       toks: toks.filter((t) => clock - t.at < TOK_SECONDS).length,
       laptop: !!laptopHit,
       advent: {

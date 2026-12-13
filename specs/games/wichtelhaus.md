@@ -220,6 +220,42 @@ Das Spiel macht **keine Gesundheitsversprechen**.
 - Beschreibung auf der Startseite: „Ein kleiner Wichtel wohnt unter der Reformationskirche – der
   Eingang ist in den Treppenstufen. …“
 
+## Mehrere Wichtelhäuser (Version 1.17, Feedback `fb_tz6gn433`)
+
+- **Startbildschirm „🏠 Deine Wichtelhäuser“:** Gibt es schon mindestens ein Wichtelhaus, kommt
+  beim Öffnen zuerst diese Liste. Je Haus eine Karte mit Mützenfarbe, Name, Haustier, „Tag N“ und
+  ❤️ Freundschaft; Antippen öffnet das Haus (die Zeit holt nach wie bisher, WH-AK-05). Darunter
+  „➕ Neues Wichtelhaus“ → der bekannte Einzug („Wer zieht ein?“).
+- **Menü:** Im Spiel gibt es den Knopf „🏠 Häuser“ (in der Knopfleiste bzw. im Menü auf dem
+  Handy). Er speichert das aktuelle Haus und zeigt den Startbildschirm.
+- **Höchstens 6 Häuser.** Ist das Maximum erreicht, ist „➕ Neues Wichtelhaus“ ausgegraut mit
+  Hinweis „Höchstens 6 Häuser“.
+- **Auszug:** Auf jeder Karte ein kleiner Knopf „🗑️“ → Nachfrage „Soll {Name} wirklich ausziehen?
+  Das kann man nicht rückgängig machen.“ mit „Ja, ausziehen“ / „Nein“.
+- **Bestehender Spielstand** wird das erste Haus der Liste – nichts geht verloren.
+- Jedes Haus läuft nur, solange es offen ist (die anderen holen beim Öffnen nach, höchstens ein
+  Spieltag wie bisher). Lautstärke und Stummschaltung gelten für alle Häuser gemeinsam.
+
+## Stadtbummel (Version 1.17, Feedback `fb_ktdp20by`)
+
+- **Die Stadt oben:** Links und rechts der Kirche stehen statt nur Bäumen ein paar kleine,
+  frei gezeichnete **Stadthäuser** mit Giebeln, eine **Bäckerei** 🥨 und ein **Spielzeugladen**
+  🧸; im Dezember ein kleiner **Weihnachtsmarkt-Stand** mit Lichterkette. Keine echte Stadt wird
+  nachgebildet oder genannt.
+- **Rausgehen:** Ab und zu (tagsüber, wenn er satt und ausgeschlafen ist und es nicht regnet)
+  geht der Wichtel von selbst bummeln; beim Anklopfen gibt es die Bitte **„🏙️ Geh in die
+  Stadt!“**. Nachts: „Nachts bleibe ich lieber drin.“; bei Regen: „Bei dem Regen? Lieber nicht!“;
+  sehr müde: freundliches Nein.
+- **Ablauf:** Er geht hoch und durch die Wichteltür hinaus (Tür geht auf), läuft klein über die
+  Straße an den Häusern entlang, bleibt an einem Laden stehen und sagt etwas („Mmh, hier riecht es
+  nach frischen Brezeln!“, „Oh, ein neuer Kreisel im Schaufenster!“), dann geht er zurück und
+  durch die Tür wieder hinein. Etwa 40 Sekunden.
+- **Kamera:** Solange er draußen ist, folgt die Ansicht ihm sanft (gezoomt wie beim Anklopfen);
+  „✕ Zurück zum Haus“ zeigt wieder das ganze Bild. Bei `prefers-reduced-motion` ohne Zoom-Bewegung.
+- **Mitbringsel:** Aus der Bäckerei bringt er ein **Brot** mit (wenn im Schrank Platz ist);
+  sonst nur ein Lächeln. Der Bummel macht Spaß (+15 %) und steht im Brief des Tages
+  („Heute war ich in der Stadt bummeln.“).
+
 ## Grafik (Feedback `fb_81lnbuac`)
 
 - **Feinere Pixel-Art:** Ein Bildpunkt ist eine Haus-Einheit (ein Raum ist 120 bzw. 150 × 110
@@ -501,6 +537,14 @@ Flugverkehr** vorbei – live, aber ruhig.
   Kalender sind da (Test-Hook), Knopf „📅 Adventskalender“ öffnet 24 Türchen, „5“ öffnen →
   Sprechblase, „6“ ist zu; nach Neuladen ist 5 noch offen. Mit `datum=2026-12-24`: Geschenke unter
   dem Baum. Mit `datum=2026-02-01`: kein Baum, kein Kalender, kein Knopf.
+- **WH-AK-39** (Vitest) Häuserliste: alter Spielstand wird Haus 1; Haus anlegen, wechseln,
+  ausziehen; höchstens 6; Lautstärke gemeinsam. (E2E) Mit einem Haus startet der Startbildschirm,
+  „➕ Neues Wichtelhaus“ → Einzug → zweites Haus; „🏠 Häuser“ zeigt beide Karten; erstes öffnen →
+  sein Name; Auszug mit Nachfrage entfernt eine Karte; nach Neuladen bleibt die Liste.
+- **WH-AK-40** (Vitest) Stadtbummel: Bitte tagsüber ok, nachts/Regen/müde freundliches Nein;
+  Ablauf raus → Laden → zurück; danach weitere Tätigkeit; Brot nur bei Platz im Schrank; Spaß
+  +15 %; Satz im Brief. (E2E) „🏙️ Geh in die Stadt!“ → er ist draußen (Test-Hook), die Ansicht
+  folgt ihm (Zoom > 1), eine Laden-Sprechblase erscheint, danach ist er wieder drinnen.
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;
