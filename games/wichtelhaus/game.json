@@ -1,14 +1,24 @@
 {
   "slug": "wichtelhaus",
   "title": "Wichtelhaus",
-  "description": "Ein kleiner Wichtel lebt in seinem Haus. Schau ihm zu, bring ihm Essen und Geschenke – ganz in Ruhe.",
+  "description": "Ein kleiner Wichtel wohnt unter der Reformationskirche – der Eingang ist in den Treppenstufen. Schau ihm zu, bring ihm Essen und Geschenke – ganz in Ruhe.",
   "thumbnail": "thumbnail.png",
   "controls": { "keyboard": true, "touch": true },
   "status": "published",
   "order": 100,
   "addedAt": "2026-11-10",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "changelog": [
+    {
+      "version": "1.14.0",
+      "date": "2026-12-13",
+      "time": "14:48",
+      "items": [
+        "Neu: Der Wichtel wohnt jetzt unter der ⛪ Reformationskirche!",
+        "Seine kleine Tür ist in den Treppenstufen – beim Anklopfen geht sie einen Spalt auf",
+        "Mittags läutet ganz leise die Kirchenglocke 🔔"
+      ]
+    },
     {
       "version": "1.13.0",
       "date": "2026-12-06",

@@ -15,8 +15,10 @@ export interface Layout {
   houseX: number;
   /** Breite des Treppenhauses zwischen den beiden Räumen */
   stairW: number;
-  /** Dachhöhe über der obersten Etage */
+  /** Dachhöhe über der obersten Etage (jetzt: Höhle unter den Kirchenstufen) */
   roofH: number;
+  /** Platz für Stufen und Kirche über der Erde (WH-AK-35) */
+  churchH: number;
   /** Platz jedes Raums; der Dachboden hat floor = floors */
   rooms: Record<Room, { floor: number; col: number }>;
 }
@@ -54,6 +56,7 @@ export function layoutFor(width: number, height: number): Layout {
     houseX: margin,
     stairW,
     roofH: 78,
+    churchH: 100,
     rooms: ROOMS_PLAN,
   };
 }
@@ -86,7 +89,7 @@ export function stairOffset(l: Layout, ground: number, y: number): { dx: number;
 
 /** Höhe, die Haus, Dach und Ränder zusammen brauchen */
 export const neededHeight = (l: Layout) =>
-  TOP_MARGIN + l.roofH + l.floors * l.floorH + BOTTOM_MARGIN;
+  TOP_MARGIN + l.churchH + l.roofH + l.floors * l.floorH + BOTTOM_MARGIN;
 
 /**
  * Maßstab und Lage im Bild: das Haus füllt die Breite aus, steht unten auf der Wiese, und

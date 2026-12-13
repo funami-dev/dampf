@@ -136,6 +136,31 @@ Das Spiel macht **keine Gesundheitsversprechen**.
   leuchten, der Wichtel schläft meist.
 - **Fenster nach draußen:** Himmel, Bäume, Wetter (Sonne, Wolken, ab und zu Regen).
 
+## Unter der Reformationskirche (Feedback `fb_izmk42zl`, Version 1.14)
+
+- **Wo der Wichtel wohnt:** Sein Haus liegt **unter der Reformationskirche**. Den Querschnitt mit
+  Treppenhaus, 6 Räumen und Dachboden sieht man weiter wie ein Puppenhaus, aber ringsum ist **Erde**
+  (mit Wurzeln und Steinen) statt Wiese und Dach. Die Kammer ganz oben (bisher „Dachboden“) ist
+  die schräge **Höhle direkt unter den Stufen**; sie heißt weiter Dachboden.
+- **Oben die Kirche:** Auf der Erde (Wiese mit Bäumen links und rechts) steht die Kirche: eine Mauer
+  aus hellem Stein mit großem **Holzportal mit Bogen** (Haupteingang), rundem Fenster darüber und
+  einem **Turm mit Spitzdach** an der Seite. Zum Portal führen **breite Treppenstufen**. Wird es
+  oben knapp (Querformat), ist die Kirche oben abgeschnitten. Frei gezeichnet, keine Nachbildung
+  einer echten Kirche; keine Stadt wird genannt.
+- **Der Eingang:** In einer der Treppenstufen ist eine winzige runde **Wichteltür** mit Türklopfer
+  und kleiner Laterne.
+- **Anklopfen:** Der Knopf „Anklopfen“ zoomt kurz (etwa 3 s) auf die Wichteltür; sie geht einen
+  Spalt auf, warmes Licht fällt heraus. Die Auswahl „Worum möchtest du … bitten?“ bleibt wie bisher.
+  Bei `prefers-reduced-motion` ohne Zoom-Bewegung.
+- **Fenster** sind **Lichtschächte**: Man sieht durchs Glas weiter den Himmel (Tag, Nacht, Wetter).
+- **Flugzeuge** fliegen weiter über die Kirche (am Himmel darüber).
+- **Nachts** schimmern die Kirchenfenster leise warm, die Laterne an der Wichteltür leuchtet sanft
+  (kein Blinken).
+- **Glocke:** Um 12 Uhr Spielzeit läutet einmal eine leise, weiche Glocke (in der eingestellten
+  Lautstärke, stumm bei Stummschaltung), höchstens einmal je Spieltag.
+- Beschreibung auf der Startseite: „Ein kleiner Wichtel wohnt unter der Reformationskirche – der
+  Eingang ist in den Treppenstufen. …“
+
 ## Grafik (Feedback `fb_81lnbuac`)
 
 - **Feinere Pixel-Art:** Ein Bildpunkt ist eine Haus-Einheit (ein Raum ist 120 bzw. 150 × 110
@@ -395,6 +420,10 @@ Flugverkehr** vorbei – live, aber ruhig.
   verbraucht höchstens fünf Vorräte. (E2E) Leerer Schrank, Zeit auf eine Mahlzeit stellen →
   Sprechblase mit der Beschwerde, 🧺 leuchtet; einkaufen → das Leuchten ist weg, der Schrank zeigt
   den Vorrat; bei vollem Schrank zeigt „Einkaufen“ „Der Schrank ist voll!“.
+- **WH-AK-35** (Vitest) Der Plan hat Platz für die Kirche über der Erde, das Haus passt weiter ins
+  Bild. (E2E) Kirche mit Portal, Stufen und Wichteltür sind zu sehen (Test-Hook); Anklopfen zoomt
+  auf die Wichteltür und danach wieder zurück; Fenster zeigen weiter den Himmel; kein seitliches
+  Scrollen auf dem Handy. Glocke: zur Mittagszeit einmal je Spieltag (Test-Hook).
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;
