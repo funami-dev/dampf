@@ -744,3 +744,37 @@ test("WH-AK-34: leerer Schrank zur Mahlzeit – Beschwerde, 🧺 leuchtet, voll 
   await expect(page.getByRole("button", { name: "🍞 Brot" })).toBeDisabled();
   expectNoErrors(errors);
 });
+
+test("WH-AK-35: Unter der Reformationskirche – Wichteltür, Anklopfen, Glocke", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await moveIn(page);
+  type Church = {
+    church: boolean;
+    door: { x: number; y: number; open: boolean } | null;
+    doorZoom: number;
+    bells: number;
+  };
+  const st = async () => (await state(page)) as unknown as Church & WhState;
+  await expect.poll(async () => (await st()).church).toBe(true);
+  expect((await st()).door?.open).toBe(false);
+  await press(page, "Anklopfen");
+  await expect(page.getByText(/Worum möchtest du/)).toBeVisible();
+  await expect.poll(async () => (await st()).doorZoom).toBeGreaterThan(0.5);
+  expect((await st()).door?.open).toBe(true);
+  expect((await st()).zoom).toBeGreaterThan(1.2);
+  await expect.poll(async () => (await st()).doorZoom, { timeout: 10_000 }).toBe(0);
+  expect((await st()).zoom).toBe(1);
+  // Glocke zur Mittagszeit
+  const b0 = (await st()).bells;
+  await page.evaluate(() => (window.__dampf as Hooks).setTime(0.355));
+  await expect.poll(async () => (await st()).bells, { timeout: 15_000 }).toBe(b0 + 1);
+  if (isMobile(page)) {
+    const noScroll = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+    expect(noScroll).toBe(true);
+  }
+  expectNoErrors(errors);
+});

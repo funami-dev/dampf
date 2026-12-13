@@ -68,4 +68,17 @@ describe("WH-AK-13: Hausplan", () => {
       expect(f.ground + BOTTOM_MARGIN).toBeCloseTo(f.visibleH);
     }
   });
+
+  it("WH-AK-35: Platz für Stufen und Kirche über der Erde", () => {
+    for (const [w, h] of [
+      [375, 600],
+      [1300, 700],
+    ] as const) {
+      const l = layoutFor(w, h);
+      const f = fit(l, w, h);
+      const surface = f.ground - l.floors * l.floorH - l.roofH;
+      expect(surface).toBeGreaterThanOrEqual(l.churchH);
+      expect(neededHeight(l) * f.k).toBeLessThanOrEqual(h + 0.01);
+    }
+  });
 });

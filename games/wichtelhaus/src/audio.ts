@@ -105,6 +105,16 @@ export class Sound {
     this.tone(140, 0, 0.18, 0.35, "triangle");
     this.tone(140, 0.28, 0.18, 0.3, "triangle");
   }
+  /** leise, weiche Kirchenglocke: drei Schläge mit Obertönen (WH-AK-35) */
+  bell() {
+    for (let k = 0; k < 3; k++)
+      for (const [m, lv] of [
+        [1, 0.1],
+        [2.01, 0.04],
+        [2.76, 0.025],
+      ] as const)
+        this.tone(330 * m, k * 1.8, 2.6, lv);
+  }
   /** kleine, langsame Melodie (Pentatonik) */
   melody() {
     const notes = [523, 587, 659, 784, 880];

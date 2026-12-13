@@ -38,6 +38,7 @@ import {
   notePlane,
   load,
   newWichtel,
+  bellRings,
   save,
   shop,
   step,
@@ -357,6 +358,10 @@ function openKnock() {
   if (!world) return;
   const w = world;
   sound.knock();
+  // Wichteltür in der Kirchenstufe: kurz hinzoomen, sie geht einen Spalt auf (WH-AK-35)
+  closeZoom();
+  doorZoomUntil = clock + 3;
+  doorOpenUntil = clock + 4;
   const asks: [Request, string][] = [
     ["musik", "🎵 Spiel etwas vor!"],
     ["basteln", "🔨 Bastel etwas!"],
@@ -621,7 +626,13 @@ function tick(dt: number) {
   const w = world;
   // Die Tätigkeit läuft erst, wenn er angekommen ist (sonst wäre sie bei langen Wegen schon vorbei)
   const before = w.activity;
+  const prevT = w.t;
   const text = step(w, dt);
+  // Kirchenglocke zur Mittagszeit, einmal je Spieltag (WH-AK-35)
+  if (bellRings(prevT, w.t)) {
+    bells++;
+    sound.bell();
+  }
   if (walker.moving && w.activity === before) before.left += dt;
   // Mahlzeiten und der leere Schrank sind wichtig: die sagt er immer (WH-AK-34)
   const important =
@@ -759,6 +770,132 @@ function updateScope(w: World) {
 }
 
 // --- Grafik ---------------------------------------------------------------------
+/** Wichteltür in der untersten Kirchenstufe (WH-AK-35): Fläche fürs Zoomen, offen bis */
+let doorHit: { x: number; y: number; w: number; h: number } | null = null;
+let doorOpenUntil = 0;
+let doorZoomUntil = 0;
+let doorP = 0;
+/** wie oft die Glocke geläutet hat (Test-Hook) */
+let bells = 0;
+type Rect = (x: number, y: number, w: number, h: number, c: number, a?: number) => void;
+
+/** Reformationskirche mit Stufen und Wichteltür; frei gezeichnet (WH-AK-35) */
+function drawChurch(
+  R: Rect,
+  g: Phaser.GameObjects.Graphics,
+  X: (x: number) => number,
+  Y: (y: number) => number,
+  k: number,
+  cx: number,
+  surf: number,
+  night: boolean,
+) {
+  const stone = night ? 0x7d7468 : 0xe2d6bd;
+  const stoneDark = night ? 0x5e574e : 0xc2b496;
+  const joint = night ? 0x4e483f : 0xb9aa8c;
+  const warm = 0xffd98a;
+  // Turm rechts (hinter der Fassade), mit Spitzdach und Uhr
+  const tx0 = cx + 70;
+  const tw = 42;
+  const tTop = surf - 40 - 150;
+  R(tx0, tTop, tw, 150, stoneDark);
+  for (let y = tTop + 6; y < surf - 40; y += 8) R(tx0, y, tw, 1, joint);
+  g.fillStyle(night ? 0x2f4a48 : 0x4f7d74, 1);
+  g.fillTriangle(X(tx0 - 4), Y(tTop), X(tx0 + tw / 2), Y(tTop - 56), X(tx0 + tw + 4), Y(tTop));
+  R(tx0 + tw / 2 - 1, tTop - 66, 2, 12, night ? 0x8a7a40 : 0xc9a227);
+  R(tx0 + tw / 2 - 4, tTop - 62, 8, 2, night ? 0x8a7a40 : 0xc9a227);
+  g.fillStyle(night ? 0xcfc6b0 : 0xf4f0e6, 1);
+  g.fillCircle(X(tx0 + tw / 2), Y(tTop + 24), 9 * k);
+  g.lineStyle(1.5 * k, 0x3a3a44, 1);
+  g.lineBetween(X(tx0 + tw / 2), Y(tTop + 24), X(tx0 + tw / 2), Y(tTop + 18));
+  g.lineBetween(X(tx0 + tw / 2), Y(tTop + 24), X(tx0 + tw / 2 + 5), Y(tTop + 24));
+  R(tx0 + tw / 2 - 3, tTop + 46, 6, 16, night ? warm : 0x3a3a50, night ? 0.75 : 1);
+  // Fassade mit Giebel
+  const fx0 = cx - 85;
+  const fw = 170;
+  const fTop = surf - 40 - 88;
+  R(fx0, fTop, fw, 88, stone);
+  for (let y = fTop + 7, row = 0; y < surf - 40; y += 8, row++) {
+    R(fx0, y, fw, 1, joint);
+    for (let x = fx0 + (row % 2) * 8; x < fx0 + fw; x += 16) R(x, y - 7, 1, 7, joint, 0.6);
+  }
+  g.fillStyle(stone, 1);
+  g.fillTriangle(X(fx0 - 4), Y(fTop + 1), X(cx), Y(fTop - 42), X(fx0 + fw + 4), Y(fTop + 1));
+  R(fx0 - 4, fTop - 2, fw + 8, 3, stoneDark);
+  // Fenster: hohe Bogenfenster links und rechts, Rundfenster über dem Portal
+  const glass = night ? warm : 0x6f8fb8;
+  for (const wx of [cx - 58, cx + 46]) {
+    R(wx, fTop + 22, 12, 36, glass, night ? 0.8 : 1);
+    g.fillStyle(glass, night ? 0.8 : 1);
+    g.fillCircle(X(wx + 6), Y(fTop + 22), 6 * k);
+    R(wx + 5, fTop + 16, 2, 42, stoneDark);
+  }
+  g.fillStyle(stoneDark, 1);
+  g.fillCircle(X(cx), Y(fTop - 8), 12 * k);
+  g.fillStyle(glass, night ? 0.85 : 1);
+  g.fillCircle(X(cx), Y(fTop - 8), 9 * k);
+  R(cx - 9, fTop - 9, 18, 2, stoneDark);
+  R(cx - 1, fTop - 17, 2, 18, stoneDark);
+  if (night) {
+    g.fillStyle(warm, 0.1);
+    g.fillCircle(X(cx), Y(fTop + 30), 70 * k);
+  }
+  // Hauptportal mit Bogen
+  const py = surf - 40;
+  g.fillStyle(stoneDark, 1);
+  g.fillCircle(X(cx), Y(py - 42), 21 * k);
+  R(cx - 21, py - 42, 42, 42, stoneDark);
+  g.fillStyle(night ? 0x4a2e18 : 0x7a4a26, 1);
+  g.fillCircle(X(cx), Y(py - 40), 17 * k);
+  R(cx - 17, py - 40, 34, 40, night ? 0x4a2e18 : 0x7a4a26);
+  R(cx - 1, py - 56, 2, 56, night ? 0x2e1c10 : 0x5a3418);
+  for (const hy of [py - 30, py - 12]) {
+    R(cx - 15, hy, 12, 2, 0x3a3a44);
+    R(cx + 3, hy, 12, 2, 0x3a3a44);
+  }
+  R(cx - 5, py - 22, 2, 3, 0xc9a227);
+  R(cx + 3, py - 22, 2, 3, 0xc9a227);
+  // Treppenstufen zum Portal: unten eine hohe Stufe (mit Wichteltür), darüber drei flache
+  const steps = [
+    [256, 16],
+    [228, 8],
+    [204, 8],
+    [180, 8],
+  ] as const;
+  let sy = surf;
+  for (const [sw, sh] of steps) {
+    R(cx - sw / 2, sy - sh, sw, sh, stoneDark);
+    R(cx - sw / 2, sy - sh, sw, 2, stone);
+    sy -= sh;
+  }
+  // Wichteltür in der untersten Stufe, links vom Portal
+  const dx = cx - 70;
+  const open = clock < doorOpenUntil;
+  g.fillStyle(night ? 0x3a2a1c : 0x5a3a22, 1);
+  g.fillCircle(X(dx), Y(surf - 9), 6.5 * k);
+  R(dx - 6.5, surf - 9, 13, 9, night ? 0x3a2a1c : 0x5a3a22);
+  if (open) {
+    g.fillStyle(warm, 0.95);
+    g.fillCircle(X(dx), Y(surf - 9), 5 * k);
+    R(dx - 5, surf - 9, 10, 9, warm, 0.95);
+    R(dx - 5, surf - 13, 4, 13, night ? 0x6a4424 : 0x8a5a2e);
+  } else {
+    g.fillStyle(night ? 0x6a4424 : 0x8a5a2e, 1);
+    g.fillCircle(X(dx), Y(surf - 9), 5 * k);
+    R(dx - 5, surf - 9, 10, 9, night ? 0x6a4424 : 0x8a5a2e);
+    R(dx - 0.5, surf - 13, 1, 13, night ? 0x4a2e18 : 0x6a4424);
+    R(dx + 2, surf - 6, 2, 2, 0xc9a227);
+  }
+  // Laterne neben der Tür
+  R(dx + 9, surf - 15, 4, 5, night ? warm : 0xf2e2a0, night ? 0.95 : 0.8);
+  R(dx + 9, surf - 16, 4, 1, 0x3a3a44);
+  if (night || open) {
+    g.fillStyle(warm, night ? 0.18 : 0.12);
+    g.fillCircle(X(dx + 6), Y(surf - 10), 16 * k);
+  }
+  doorHit = { x: X(dx - 34), y: Y(surf - 44), w: 68 * k, h: 52 * k };
+}
+
 // Hausplan je nach Bildformat (WH-AK-13); wird in draw() neu bestimmt
 let L: Layout = layoutFor(480, 600);
 let GROUND = 520;
@@ -988,6 +1125,19 @@ class HouseScene extends Phaser.Scene {
         zoom.room = null;
       }
     }
+    // Anklopfen (WH-AK-35): kurz auf die Wichteltür, hat Vorrang vor der Raum-Ansicht
+    const toDoor = clock < doorZoomUntil ? 1 : 0;
+    doorP = reduced
+      ? toDoor
+      : Math.max(0, Math.min(1, doorP + ((toDoor ? 1 : -1) * dt) / ZOOM_SECONDS));
+    if (doorP > 0 && doorHit) {
+      const q = doorHit;
+      const e = doorP * doorP * (3 - 2 * doorP);
+      const Z = Math.min(3, Wd / (q.w * 1.12), Hd / (q.h * 1.12));
+      cam.setZoom(1 + (Z - 1) * e);
+      cam.centerOn(Wd / 2 + (q.x + q.w / 2 - Wd / 2) * e, Hd / 2 + (q.y + q.h / 2 - Hd / 2) * e);
+      return;
+    }
     const q = zoom.room ? roomHits.find((h) => h.r === zoom.room) : null;
     if (!q || zoom.p === 0) {
       if (cam.zoom !== 1 || cam.scrollX || cam.scrollY) cam.setZoom(1).setScroll(0, 0);
@@ -1038,55 +1188,60 @@ class HouseScene extends Phaser.Scene {
         const sy = (i * 53) % Math.max(60, floorY(L.floors - 1) - L.roofH);
         R(sx, sy, 2, 2, 0xffffff, 0.35 + 0.35 * sway(clock / slow, 9, i * 0.13));
       }
-    // Hügel und Bäume (wiegen sich langsam)
-    g.fillStyle(night ? 0x22362a : 0x7fae6a, 1);
-    g.fillEllipse(X(W0 * 0.17), Y(GROUND + 20), 360 * k, 160 * k);
-    g.fillEllipse(X(W0 * 0.87), Y(GROUND + 30), 360 * k, 140 * k);
+    // Unter der Reformationskirche (WH-AK-35): oben Wiese mit Kirche, darunter Erde
+    const top = floorY(L.floors - 1);
+    const cx = W0 / 2;
+    const hx0 = L.houseX;
+    const hx1 = L.houseX + houseW();
+    const surf = top - L.roofH;
+    // Bäume links und rechts auf der Wiese (wiegen sich langsam)
     for (const [tx, s] of [
       [W0 * 0.05, 1],
       [W0 * 0.94, 0.9],
       [W0 * 0.125, 0.7],
     ] as const) {
       const sw = (sway(clock / slow, IDLE_CYCLES.baeume!, tx / 100) - 0.5) * 4;
-      R(tx - 3, GROUND - 40 * s, 6, 40 * s, 0x6b4a2e);
+      R(tx - 3, surf - 40 * s, 6, 40 * s, 0x6b4a2e);
       g.fillStyle(night ? 0x1f3a26 : 0x4f8a43, 1);
-      g.fillCircle(X(tx + sw), Y(GROUND - 52 * s), 22 * s * k);
+      g.fillCircle(X(tx + sw), Y(surf - 52 * s), 22 * s * k);
     }
-    g.fillStyle(night ? 0x2c3b2a : 0x6a9a58, 1);
-    g.fillRect(0, Y(GROUND), Wd, Hd - Y(GROUND));
     // Regen (langsam fallende, dünne Striche)
     if (w && rainy(w)) {
       g.lineStyle(1 * k, 0xcfe3f2, 0.35);
       for (let i = 0; i < 60; i++) {
         const rx = (i * 41) % W0;
-        const ry = ((i * 67 + clock * 90) % (GROUND + 40)) - 20;
+        const ry = ((i * 67 + clock * 90) % (surf + 40)) - 20;
         g.lineBetween(X(rx), Y(ry), X(rx - 3), Y(ry + 10));
       }
     }
-    // Haus: flaches Dach mit Dachboden, darunter die Etagen (WH-AK-13)
-    const top = floorY(L.floors - 1);
-    const cx = W0 / 2;
-    const hx0 = L.houseX;
-    const hx1 = L.houseX + houseW();
-    g.fillStyle(0x7a3b2e, 1);
-    // Schornstein (hinter dem Dach)
-    const chx = hx1 - 70;
-    R(chx, top - L.roofH * 0.62 - 18, 16, 30, night ? 0x5a3a30 : 0x8a4a3a);
-    for (let y = 0; y < 30; y += 5) R(chx, top - L.roofH * 0.62 - 18 + y, 16, 1, 0x6a3a2c);
-    R(chx - 2, top - L.roofH * 0.62 - 21, 20, 4, 0x55433a);
-    g.fillStyle(night ? 0x5a2c22 : 0x7a3b2e, 1);
-    g.fillTriangle(X(hx0 - 20), Y(top + 2), X(cx), Y(top - L.roofH), X(hx1 + 20), Y(top + 2));
-    // Dachziegel: Reihen mit versetzten Fugen
+    drawChurch(R, g, X, Y, k, cx, surf, night);
+    // Erde mit Steinen und Wurzeln, oben ein Streifen Gras
+    g.fillStyle(night ? 0x2e2219 : 0x6b4a32, 1);
+    g.fillRect(0, Y(surf), Wd, Hd - Y(surf));
+    for (let i = 0; i < 70; i++) {
+      const sx = (i * 89) % W0;
+      const sy = surf + 8 + ((i * 47) % Math.max(40, GROUND + 60 - surf));
+      if (sx > hx0 - 6 && sx < hx1 + 6 && sy > surf + 14 && sy < GROUND + 4) continue;
+      R(sx, sy, 5 + (i % 3) * 2, 3 + (i % 2) * 2, night ? 0x3d3026 : 0x8a7058);
+    }
+    g.lineStyle(1.5 * k, night ? 0x3a2a1c : 0x4e3420, 0.8);
+    for (let i = 0; i < 8; i++) {
+      const rx = (i * 131) % W0;
+      if (rx > hx0 - 10 && rx < hx1 + 10) continue;
+      g.lineBetween(X(rx), Y(surf + 2), X(rx + 6 - (i % 3) * 6), Y(surf + 26 + (i % 4) * 8));
+    }
+    g.fillStyle(night ? 0x2c3b2a : 0x6a9a58, 1);
+    g.fillRect(0, Y(surf - 3), Wd, 5 * k);
+    // schmaler Gang von der Wichteltür hinunter zur Kammer unter den Stufen
     {
-      const apex = top - L.roofH;
-      const half = (y: number) => ((hx1 + 20 - cx) * (y - apex)) / (top + 2 - apex);
-      for (let y = apex + 6, row = 0; y < top; y += 6, row++) {
-        const hw = half(y);
-        R(cx - hw, y, hw * 2, 1, night ? 0x40201a : 0x5e2a20);
-        for (let x = cx - hw + (row % 2) * 5; x < cx + hw - 2; x += 10)
-          R(x, y + 1, 1, 5, night ? 0x40201a : 0x6a3226);
-        R(cx - hw, y + 1, hw * 2, 1, night ? 0x6a3a30 : 0x9a5040, 0.5);
-      }
+      const gx = cx - 70;
+      const apex = top - L.roofH + 20;
+      const d = Math.abs(gx - cx) / (cx - (hx0 + 18));
+      const yEnd = apex + (top - apex) * d;
+      R(gx - 5, surf, 10, yEnd - surf + 2, night ? 0x1e1610 : 0x3a2a20);
+      for (let y = surf + 5; y < yEnd; y += 6) R(gx - 4, y, 8, 1, night ? 0x4a3a2a : 0x8a6a4a);
+      R(gx - 5, surf, 1, yEnd - surf, night ? 0x4a3a2a : 0x8a6a4a);
+      R(gx + 4, surf, 1, yEnd - surf, night ? 0x4a3a2a : 0x8a6a4a);
     }
     const dim = night ? 0.55 : 1;
     // Dachboden
@@ -1690,6 +1845,16 @@ if (debugEnabled) {
       pantry: world ? { ...world.food } : {},
       wantsShopping: world?.wantsShopping ?? false,
       glow: $('[data-b="shop"]').classList.contains("wh-glow"),
+      church: !!doorHit,
+      door: doorHit
+        ? {
+            x: doorHit.x + doorHit.w / 2,
+            y: doorHit.y + doorHit.h / 2,
+            open: clock < doorOpenUntil,
+          }
+        : null,
+      doorZoom: doorP,
+      bells,
     }),
     setBoard: (r: BoardReply | null) => {
       boardStub = r;

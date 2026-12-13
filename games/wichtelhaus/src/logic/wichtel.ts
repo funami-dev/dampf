@@ -639,3 +639,13 @@ export function load(s: Store): World | null {
     return null;
   }
 }
+
+/** Kirchenglocke (WH-AK-35): einmal am Tag zur Mittagszeit, kurz vor dem Mittagessen */
+export const BELL_AT = 0.36;
+/** Läutet sie zwischen `prev` und `now` (Spielzeit in Sekunden)? */
+export function bellRings(prev: number, now: number): boolean {
+  if (now <= prev || now - prev > DAY / 2) return false;
+  const a = timeOfDay(prev);
+  const b = timeOfDay(now);
+  return a <= b ? a < BELL_AT && b >= BELL_AT : a < BELL_AT || b >= BELL_AT;
+}
