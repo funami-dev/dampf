@@ -228,6 +228,10 @@ export interface World {
   lastComplaint: number;
   /** Mahlzeit, die nach der aktuellen Tätigkeit dran ist (-1 = keine) */
   pendingMeal: number;
+  /** Adventskalender (WH-AK-38): Jahr des Kalenders und geöffnete Türchen */
+  advent: { year: number; open: number[] };
+  /** Jahr, in dem er schon „Frohe Weihnachten!“ gesagt hat */
+  xmasSaid: number;
 }
 
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
@@ -272,6 +276,8 @@ export function newWichtel(
     wantsShopping: false,
     lastComplaint: -1,
     pendingMeal: -1,
+    advent: { year: 0, open: [] },
+    xmasSaid: 0,
   };
 }
 
@@ -699,6 +705,16 @@ export function load(s: Store): World | null {
         num(d.pendingMeal) && d.pendingMeal >= 0 && d.pendingMeal < MEALS.length
           ? d.pendingMeal
           : -1,
+      advent:
+        d.advent && num(d.advent.year) && Array.isArray(d.advent.open)
+          ? {
+              year: d.advent.year,
+              open: [
+                ...new Set(d.advent.open.filter((n) => Number.isInteger(n) && n >= 1 && n <= 24)),
+              ],
+            }
+          : { year: 0, open: [] },
+      xmasSaid: num(d.xmasSaid) ? d.xmasSaid : 0,
     };
   } catch {
     return null;
