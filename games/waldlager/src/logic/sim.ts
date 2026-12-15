@@ -1275,8 +1275,34 @@ function followOwner(w: World, s: State, a: Animal, p: Player, dt: number) {
   a.tx = p.x;
   a.ty = p.y;
   const step = Math.min(d - FRIEND.follow + 0.05, (d > 3 ? 4.5 : 2.2) * dt);
+  const bx = a.x;
+  const by = a.y;
   moveBody(w, s, a, ((p.x - a.x) / d) * step, ((p.y - a.y) / d) * step);
+  // hängt er an einem Hindernis fest, hüpft er nach kurzer Zeit auf ein Feld neben dir
+  const stuck = Math.hypot(a.x - bx, a.y - by) < step * 0.3 && d > FRIEND.follow + 0.6;
+  stuckFor.set(a, stuck ? (stuckFor.get(a) ?? 0) + dt : 0);
+  if ((stuckFor.get(a) ?? 0) < 1.5) return;
+  stuckFor.set(a, 0);
+  const px = Math.floor(p.x);
+  const py = Math.floor(p.y);
+  for (const [dx, dy] of [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, -1],
+    [1, 1],
+    [-1, 1],
+    [1, -1],
+  ] as const)
+    if (free(w, s, px + dx, py + dy)) {
+      a.x = a.tx = px + dx + 0.5;
+      a.y = a.ty = py + dy + 0.5;
+      return;
+    }
 }
+/** wie lange ein Tierfreund schon festhängt (Sekunden) */
+const stuckFor = new WeakMap<Animal, number>();
 
 /** Liegt (x, y) im Lichtkegel der Taschenlampe? (WL-AK-79/86) */
 export function inFlashCone(

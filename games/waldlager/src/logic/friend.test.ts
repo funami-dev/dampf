@@ -129,6 +129,33 @@ describe("WL-AK-119: Tierfreund", () => {
     expect(a.friend).toBe("me");
   });
 
+  it("hängt er hinter einem Hindernis fest, kommt er trotzdem nach", () => {
+    const { w, s, p } = setup();
+    p.berries = 5;
+    FRIEND.chance = 1;
+    const k = besides(w, s, p, land);
+    act(w, s, p);
+    const a = s.animals[k]!;
+    // Spieler auf ein freies Feld, zu dem der direkte Weg durch Wasser/Bäume führt
+    let target: [number, number] | null = null;
+    for (let y = 1; y < w.size - 1 && !target; y++)
+      for (let x = 1; x < w.size - 1 && !target; x++) {
+        const d = Math.hypot(x + 0.5 - a.x, y + 0.5 - a.y);
+        if (
+          d > 5 &&
+          d < 8 &&
+          free(w, s, x, y) &&
+          !free(w, s, Math.floor((x + a.x) / 2), Math.floor((y + a.y) / 2))
+        )
+          target = [x, y];
+      }
+    expect(target).not.toBeNull();
+    p.x = target![0] + 0.5;
+    p.y = target![1] + 0.5;
+    for (let i = 0; i < 80; i++) stepWorld(w, s, 0.1);
+    expect(Math.hypot(a.x - p.x, a.y - p.y)).toBeLessThan(3);
+  });
+
   it("wer Beeren hat, vor dem läuft das Tier nicht weg", () => {
     const { w, s, p } = setup();
     const k = besides(w, s, p, land);
