@@ -38,6 +38,8 @@ interface WhState {
   outside: boolean;
   follow: boolean;
   toks: number;
+  dings: number;
+  girl: boolean;
   laptop: boolean;
   advent: { season: boolean; calendar: boolean; open: number[]; gifts: boolean };
 }
@@ -52,6 +54,7 @@ interface Hooks {
   setBoard(r: unknown): void;
   deskPoint(): { x: number; y: number } | null;
   doorPoint(): { x: number; y: number } | null;
+  bellPoint(): { x: number; y: number } | null;
   switchPoint(r: string): { x: number; y: number } | null;
   setTime(frac: number): void;
   setFood(f: Record<string, number>): void;
@@ -979,5 +982,44 @@ test("WH-AK-40: Stadtbummel", async ({ page }) => {
     .not.toBe("stadt");
   expect((await state(page)).outside).toBe(false);
   await expect.poll(async () => (await state(page)).bubble).toMatch(/Wieder da!/);
+  expectNoErrors(errors);
+});
+
+test("WH-AK-41: Wichtel-Mädchen beim Einzug, bleibt nach Neuladen", async ({ page }) => {
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByLabel("Name des Wichtels").fill("Lina");
+  await press(page, "👧 Wichtel-Mädchen");
+  await expect(page.getByRole("button", { name: "👧 Wichtel-Mädchen" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await press(page, "Igel");
+  await press(page, "Einziehen!");
+  await expect.poll(async () => (await state(page)).screen).toBe("house");
+  expect((await state(page)).girl).toBe(true);
+  await reopen(page);
+  expect((await state(page)).girl).toBe(true);
+  expectNoErrors(errors);
+});
+
+test("WH-AK-42: Klingeln – DING-DONG! und er kommt an die Tür", async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await moveIn(page);
+  await page.evaluate(() => {
+    const h = window.__dampf as Hooks;
+    h.setTime(0.3);
+    h.setNeeds({ hunger: 90, energy: 90, fun: 90, clean: 90 });
+  });
+  expect((await state(page)).girl).toBe(false);
+  const pt = (await page.evaluate(() => (window.__dampf as Hooks).bellPoint()))!;
+  expect(pt).not.toBeNull();
+  if (isMobile(page)) await page.touchscreen.tap(pt.x, pt.y);
+  else await page.mouse.click(pt.x, pt.y);
+  expect((await state(page)).dings).toBe(1);
+  await expect.poll(async () => (await state(page)).bubble).toMatch(/Wer klingelt denn da\?/);
+  expect((await state(page)).activity).toBe("tuer");
   expectNoErrors(errors);
 });

@@ -105,6 +105,11 @@ export class Sound {
     this.tone(140, 0, 0.18, 0.35, "triangle");
     this.tone(140, 0.28, 0.18, 0.3, "triangle");
   }
+  /** leises „Ding-Dong“ der Wichtelklingel (WH-AK-42) */
+  ring() {
+    this.tone(784, 0, 0.5, 0.18, "sine");
+    this.tone(622, 0.35, 0.7, 0.18, "sine");
+  }
   /** leise, weiche Kirchenglocke: drei Schläge mit Obertönen (WH-AK-35) */
   bell() {
     for (let k = 0; k < 3; k++)

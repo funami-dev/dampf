@@ -32,6 +32,10 @@ import {
   SHOP_LINES,
   computerLine,
   knockDoor,
+  ringDoor,
+  RING_NOBODY,
+  RING_SLEEPY,
+  words,
   newKnocks,
   KNOCK_SLEEPY,
   NOBODY,
@@ -287,8 +291,13 @@ const menuOpen = () => $(".wh-bar").classList.contains("open");
 function openSetup() {
   let hat = HAT_COLORS[0]!;
   let pet: Pet = "katze";
+  let girl = false;
   const el = drawer(
     `<h2>Wer zieht ein?</h2>
+    <div class="wh-choices" role="group" aria-label="Mädchen oder Junge">
+      <button type="button" class="wh-btn" data-g="w" aria-pressed="false">👧 Wichtel-Mädchen</button>
+      <button type="button" class="wh-btn" data-g="m" aria-pressed="true">👦 Wichtel-Junge</button>
+    </div>
     <label class="wh-field">Name des Wichtels <input type="text" maxlength="12" placeholder="Wichtel" autocomplete="off" /></label>
     <div class="wh-choices" role="group" aria-label="Mützenfarbe">${HAT_COLORS.map(
       (c) =>
@@ -317,6 +326,14 @@ function openSetup() {
       );
     }),
   );
+  el.querySelectorAll<HTMLButtonElement>("[data-g]").forEach((b) =>
+    b.addEventListener("click", () => {
+      girl = b.dataset.g === "w";
+      el.querySelectorAll("[data-g]").forEach((x) =>
+        x.setAttribute("aria-pressed", String(x === b)),
+      );
+    }),
+  );
   el.querySelectorAll<HTMLButtonElement>("[data-p]").forEach((b) =>
     b.addEventListener("click", () => {
       pet = b.dataset.p as Pet;
@@ -329,7 +346,7 @@ function openSetup() {
     "click",
     tap(() => {
       const name = el.querySelector<HTMLInputElement>("input")!.value;
-      const w = newWichtel({ name, hat, pet });
+      const w = newWichtel({ name, hat, pet, girl });
       const id = addHouse(raw, w);
       if (!id) return;
       houseId = id;
@@ -367,8 +384,8 @@ function openHouses() {
       .map(
         ({ id, world: w }) => `<li>
         <button class="wh-btn wh-house" type="button" data-open="${id}" aria-label="${escapeHtml(w.name)} öffnen">
-          <img alt="" src="${wichtelArt(w.hat, "stand").toDataURL()}">
-          <span><b>${escapeHtml(w.name)}</b><small>${PETS[w.pet]} · Tag ${dayOf(w.t) + 1} · ❤️ ${Math.round(w.friendship)}</small></span>
+          <img alt="" src="${wichtelArt(w.hat, "stand", w.girl).toDataURL()}">
+          <span><b>${escapeHtml(w.name)}</b><small>${w.girl ? "👧" : "👦"} · ${PETS[w.pet]} · Tag ${dayOf(w.t) + 1} · ❤️ ${Math.round(w.friendship)}</small></span>
         </button>
         <button class="wh-btn wh-icon" type="button" data-del="${id}" aria-label="${escapeHtml(w.name)} ausziehen">🗑️</button>
       </li>`,
@@ -452,7 +469,10 @@ function resetRuntime() {
 
 function showUi(on: boolean) {
   // Menü-Knopf zeigt den eigenen Wichtel (Feedback fb_0h1ppn9r)
-  if (on && world) h("fabimg").setAttribute("src", wichtelArt(world.hat, "stand").toDataURL());
+  if (on && world)
+    h("fabimg").setAttribute("src", wichtelArt(world.hat, "stand", world.girl).toDataURL());
+  if (on && world)
+    $(".wh-needs").setAttribute("aria-label", `So geht es ${words(world).demWichtel}`);
   $(".wh-top").hidden = !on;
   $(".wh-bar").hidden = !on;
   $('[data-b="menu"]').hidden = !on;
@@ -504,7 +524,7 @@ function openGift() {
   const all = Object.keys(GIFTS) as Gift[];
   const left = all.filter((g) => !giftedToday(w, g)).length;
   const el = drawer(
-    `<h2>🎁 Geschenk</h2><p>${left ? "Was möchtest du schenken? Jedes Geschenk einmal am Tag." : "Heute hat er schon alles bekommen. Morgen wieder!"}</p>
+    `<h2>🎁 Geschenk</h2><p>${left ? "Was möchtest du schenken? Jedes Geschenk einmal am Tag." : `Heute hat ${words(w).er} schon alles bekommen. Morgen wieder!`}</p>
     <div class="wh-choices wh-gifts">${all
       .map(
         (g) =>
@@ -548,6 +568,17 @@ function knockAt() {
   const r = knockDoor(world, knocks, clock);
   if (r === "kommt") say(activityInfo("tuer").text, 4);
   else if (r === "murmelt") say(KNOCK_SLEEPY, 5);
+}
+
+/** Klingelknopf neben der Tür (WH-AK-42): einmal reicht */
+function ringAt() {
+  if (!world) return;
+  sound.ring();
+  toks.push({ at: clock, side: 1, bell: true });
+  if (toks.length > 3) toks.shift();
+  const r = ringDoor(world, knocks, clock);
+  if (r === "kommt") say("Wer klingelt denn da?", 4);
+  else if (r === "murmelt") say(RING_SLEEPY, 5);
 }
 
 function openKnock() {
@@ -662,7 +693,7 @@ function openCalm() {
 function openBreath() {
   calm = { kind: "ruhemoment", started: clock };
   const el = drawer(
-    `<h2>Atme mit dem Wichtel</h2>
+    `<h2>Atme mit ${words(world ?? { girl: false }).demWichtel}</h2>
     <div class="wh-lantern" aria-hidden="true"><i></i></div>
     <p class="wh-breath" aria-live="polite">Einatmen</p>
     <button class="wh-btn wh-primary" type="button" data-done>Fertig</button>`,
@@ -904,11 +935,11 @@ function tick(dt: number) {
     // erst links und rechts schauen, dann (noch an der Tür) schimpfen
     if (w.activity.left < 3.5 && nobodyFor !== w.activity) {
       nobodyFor = w.activity;
-      say(NOBODY, 5);
+      say(w.activity.bell ? RING_NOBODY : NOBODY, 5);
     }
   }
   // „Niemand da“ hat er schon an der Tür gesagt (WH-AK-36)
-  const saidAtDoor = text === NOBODY && nobodyFor === before;
+  const saidAtDoor = (text === NOBODY || text === RING_NOBODY) && nobodyFor === before;
   if (text && !saidAtDoor && (clock > bubbleUntil || important)) say(text, important ? 5 : 4);
   // Heiligabend: einmal „Frohe Weihnachten!“ (WH-AK-38)
   const td = today();
@@ -1047,6 +1078,7 @@ function updateScope(w: World) {
 // --- Grafik ---------------------------------------------------------------------
 /** Wichteltür in der untersten Kirchenstufe (WH-AK-35): Fläche fürs Zoomen, offen bis */
 let doorHit: { x: number; y: number; w: number; h: number } | null = null;
+let bellHit: { x: number; y: number; w: number; h: number } | null = null;
 let doorOpenUntil = 0;
 let doorZoomUntil = 0;
 let doorP = 0;
@@ -1058,7 +1090,7 @@ let doorWiggleUntil = 0;
 const WIGGLE = 0.6;
 /** Comic-Blasen „TOK!“ je Klopfer (WH-AK-36), abwechselnd links und rechts */
 const TOK_SECONDS = 0.9;
-const toks: { at: number; side: number }[] = [];
+const toks: { at: number; side: number; bell?: boolean }[] = [];
 let tokCount = 0;
 let peeking = false;
 /** Stadtbummel (WH-AK-40): wo er draußen gerade ist (null = drinnen), Folgen abgeschaltet für */
@@ -1257,6 +1289,12 @@ function drawChurch(
     R(dx - 0.5, surf - 13, 1, 13, night ? 0x4a2e18 : 0x6a4424);
     R(dx + 2, surf - 6, 2, 2, 0xc9a227);
   }
+  // Klingelknopf links neben der Tür (WH-AK-42)
+  const rung = toks.some((t) => t.bell && clock - t.at < 0.3);
+  R(cx - 70 - 12, surf - 11, 4, 5, 0xb08d3c);
+  g.fillStyle(rung ? 0xfff3a0 : 0xf2c94c, 1);
+  g.fillCircle(X(cx - 70 - 10), Y(surf - 8.5), 1.3 * k);
+  bellHit = { x: X(cx - 70 - 22), y: Y(surf - 20), w: 20 * k, h: 22 * k };
   // Laterne neben der Tür
   R(dx + 9, surf - 15, 4, 5, night ? warm : 0xf2e2a0, night ? 0.95 : 0.8);
   R(dx + 9, surf - 16, 4, 1, 0x3a3a44);
@@ -1435,6 +1473,10 @@ class HouseScene extends Phaser.Scene {
       const box = (q: { x: number; y: number; w: number; h: number } | null) =>
         !!q && x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h;
       // direkt an die Wichteltür klopfen (WH-AK-36)
+      if (!hit && world && !paused && box(bellHit)) {
+        ringAt();
+        return;
+      }
       if (!hit && world && !paused && box(doorHit)) {
         knockAt();
         return;
@@ -1530,20 +1572,27 @@ class HouseScene extends Phaser.Scene {
       const a = clock - t.at;
       const s = a < 0.12 ? 0.6 + (a / 0.12) * 0.5 : 1.1 - Math.min(0.1, a - 0.12);
       const alpha = a > TOK_SECONDS - 0.25 ? (TOK_SECONDS - a) / 0.25 : 1;
-      const cx = X(doorAt.x + t.side * 28);
+      const cx = X(doorAt.x + t.side * (t.bell ? 40 : 28));
       const cy = Y(doorAt.y - 34);
       const r = 22 * k * s;
       const pts: Phaser.Math.Vector2[] = [];
       for (let j = 0; j < 24; j++) {
         const rr = j % 2 ? r * 0.72 : r;
         const ang = (j / 24) * Math.PI * 2 + t.side * 0.2;
-        pts.push(new Phaser.Math.Vector2(cx + Math.cos(ang) * rr * 1.35, cy + Math.sin(ang) * rr));
+        pts.push(
+          new Phaser.Math.Vector2(
+            cx + Math.cos(ang) * rr * (t.bell ? 2.3 : 1.35),
+            cy + Math.sin(ang) * rr,
+          ),
+        );
       }
-      f.fillStyle(0xffd23f, alpha);
+      // „DING-DONG!“ beim Klingeln (WH-AK-42): breiter und hellblau
+      f.fillStyle(t.bell ? 0x9fd8ff : 0xffd23f, alpha);
       f.fillPoints(pts, true);
       f.lineStyle(Math.max(2, 2.5 * k), 0x15151c, alpha);
       f.strokePoints(pts, true, true);
       tx.setVisible(true)
+        .setText(t.bell ? "DING-DONG!" : "TOK!")
         .setPosition(cx, cy)
         .setScale(k * s * 0.8)
         .setAngle(t.side * -8)
@@ -2258,7 +2307,7 @@ class HouseScene extends Phaser.Scene {
     const flip = walker.facing < 0;
     if (sleeping) {
       // liegt im Bett, Zzz sanft
-      this.img("wichtel", `sleep-${w.hat}`, () => sleeperArt(w.hat))
+      this.img("wichtel", `sleep-${w.hat}${w.girl ? "-g" : ""}`, () => sleeperArt(w.hat, w.girl))
         .setOrigin(0.5, 1)
         .setPosition(X(x), Y(walker.y - 10))
         .setScale(k)
@@ -2270,7 +2319,9 @@ class HouseScene extends Phaser.Scene {
     } else {
       const frame = walker.moving ? (Math.floor(clock * 4) % 2 ? "walk0" : "walk1") : "stand";
       const inTub = bathing && !walker.moving;
-      this.img("wichtel", `w-${w.hat}-${frame}`, () => wichtelArt(w.hat, frame))
+      this.img("wichtel", `w-${w.hat}${w.girl ? "-g" : ""}-${frame}`, () =>
+        wichtelArt(w.hat, frame, w.girl),
+      )
         .setOrigin(0.5, 1)
         .setPosition(X(x), Y(inTub ? walker.y - 6 : y))
         .setScale(k)
@@ -2280,7 +2331,9 @@ class HouseScene extends Phaser.Scene {
     }
     // schaut aus der Wichteltür, erst nach links, dann nach rechts (WH-AK-36)
     if (peeking && doorAt) {
-      this.img("wichtel", `w-${w.hat}-stand`, () => wichtelArt(w.hat, "stand"))
+      this.img("wichtel", `w-${w.hat}${w.girl ? "-g" : ""}-stand`, () =>
+        wichtelArt(w.hat, "stand", w.girl),
+      )
         .setOrigin(0.5, 1)
         .setPosition(X(doorAt.x), Y(doorAt.y))
         .setScale(k * 0.32)
@@ -2299,7 +2352,9 @@ class HouseScene extends Phaser.Scene {
       const walking = out.walking;
       const fr = walking ? (Math.floor(clock * 4) % 2 ? "walk0" : "walk1") : "stand";
       const dir = out.p < 0.5 ? Math.sign(sx - doorAt.x) : Math.sign(doorAt.x - sx);
-      this.img("wichtel", `w-${w.hat}-${fr}`, () => wichtelArt(w.hat, fr))
+      this.img("wichtel", `w-${w.hat}${w.girl ? "-g" : ""}-${fr}`, () =>
+        wichtelArt(w.hat, fr, w.girl),
+      )
         .setOrigin(0.5, 1)
         .setPosition(X(ex), Y(doorAt.y - (walking ? Math.abs(Math.sin(clock * 4)) * 0.6 : 0)))
         .setScale(k * 0.32)
@@ -2460,6 +2515,8 @@ if (debugEnabled) {
       outside: outsideX !== null,
       follow: following(),
       toks: toks.filter((t) => clock - t.at < TOK_SECONDS).length,
+      dings: toks.filter((t) => t.bell && clock - t.at < TOK_SECONDS).length,
+      girl: world?.girl ?? false,
       laptop: !!laptopHit,
       advent: {
         season: inSeason(),
@@ -2476,6 +2533,8 @@ if (debugEnabled) {
       boardReply = r;
       boardView?.show(r, Date.now());
     },
+    bellPoint: () =>
+      bellHit ? toScreen(bellHit.x + bellHit.w / 2, bellHit.y + bellHit.h / 2) : null,
     doorPoint: () =>
       doorHit ? toScreen(doorHit.x + doorHit.w / 2, doorHit.y + doorHit.h / 2) : null,
     deskPoint: () => {

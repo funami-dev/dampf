@@ -195,6 +195,8 @@ export interface Activity {
   prev?: Activity;
   /** Stadtbummel (WH-AK-40): zu welchem Laden er geht */
   shop?: Shop;
+  /** an der Tür (WH-AK-42): es hat geklingelt statt geklopft */
+  bell?: boolean;
 }
 
 export type Shop = "baeckerei" | "spielzeug";
@@ -210,6 +212,8 @@ export interface World {
   name: string;
   hat: string;
   pet: Pet;
+  /** Wichtel-Mädchen (WH-AK-41); fehlt bei alten Spielständen → Junge */
+  girl: boolean;
   trait: Trait;
   needs: Needs;
   /** Spielzeit in Sekunden */
@@ -260,7 +264,7 @@ export const foodCount = (w: World) => Object.values(w.food).reduce((a, b) => a 
 
 /** Neuer Wichtel (WH-AK-01) */
 export function newWichtel(
-  opts: { name?: string; hat?: string; pet?: Pet },
+  opts: { name?: string; hat?: string; pet?: Pet; girl?: boolean },
   rand: () => number = Math.random,
 ): World {
   const traits = Object.keys(TRAITS) as Trait[];
@@ -269,6 +273,7 @@ export function newWichtel(
     name: (opts.name ?? "").trim().slice(0, 12) || "Wichtel",
     hat: opts.hat && HAT_COLORS.includes(opts.hat) ? opts.hat : HAT_COLORS[0]!,
     pet: opts.pet ?? "katze",
+    girl: opts.girl === true,
     trait: traits[Math.floor(rand() * traits.length)]!,
     needs: { hunger: 80, energy: 80, fun: 80, clean: 80 },
     t: DAY * 0.2,
@@ -488,7 +493,7 @@ export function step(w: World, dt: number, rand: () => number = Math.random): st
   // niemand an der Tür (WH-AK-36): zurück zu dem, was er vorher gemacht hat
   if (a.kind === "tuer") {
     w.activity = a.prev && a.prev.kind !== "tuer" ? a.prev : chooseActivity(w, rand);
-    return NOBODY;
+    return a.bell ? RING_NOBODY : NOBODY;
   }
   finish(w, a);
   const pm = w.pendingMeal;
@@ -533,7 +538,7 @@ export function giveGift(w: World, g: Gift): string {
   const day = dayOf(w.t);
   if (w.giftsToday.day !== day) w.giftsToday = { day, given: [] };
   if (w.giftsToday.given.includes(g))
-    return `${GIFTS[g].name} hat er heute schon bekommen. Morgen wieder!`;
+    return `${GIFTS[g].name} hat ${words(w).er} heute schon bekommen. Morgen wieder!`;
   w.giftsToday.given.push(g);
   w.lastGiftDay = day;
   if (!w.gifts.includes(g)) w.gifts.push(g);
@@ -678,6 +683,34 @@ export function knockDoor(w: World, k: Knocks, now: number): "klopf" | "kommt" |
   return "kommt";
 }
 
+export const RING_NOBODY = "Ding-Dong? … Wieder keiner da! Klingelstreiche sind das!";
+export const RING_SLEEPY = "Mmh … wer klingelt denn da mitten in der Nacht …";
+/**
+ * Klingeln (WH-AK-42): einmal reicht. „ding“ (nur Geräusch, z. B. in der Pause), „kommt“ oder
+ * „murmelt“. Klopfen und Klingeln teilen sich die Pause.
+ */
+export function ringDoor(w: World, k: Knocks, now: number): "ding" | "kommt" | "murmelt" {
+  if (now < k.pauseUntil || w.activity.kind === "tuer") return "ding";
+  k.at = [];
+  k.pauseUntil = now + KNOCK.pause;
+  if (w.activity.kind === "schlafen") return "murmelt";
+  w.activity = {
+    kind: "tuer",
+    room: "dachboden",
+    left: ACT.tuer.seconds,
+    prev: w.activity,
+    bell: true,
+  };
+  return "kommt";
+}
+
+/** Wörter passend zu Wichtel-Mädchen oder -Junge (WH-AK-41) */
+export function words(w: Pick<World, "girl">) {
+  return w.girl
+    ? { er: "sie", Er: "Sie", ihm: "ihr", wichtel: "Wichtelin", demWichtel: "der Wichtelin" }
+    : { er: "er", Er: "Er", ihm: "ihm", wichtel: "Wichtel", demWichtel: "dem Wichtel" };
+}
+
 /** Nächste Ankunft auf der Flugtafel (nur die Teile, die der Wichtel braucht) */
 export interface ArrivalsLike {
   arrivals: { time: number; city: string; status: string }[];
@@ -733,6 +766,7 @@ export function load(s: Store): World | null {
       ...w,
       ...d,
       hat: w.hat,
+      girl: d.girl === true,
       food: d.food && typeof d.food === "object" ? d.food : {},
       gifts: Array.isArray(d.gifts) ? d.gifts.filter((g) => g in GIFTS) : [],
       giftsToday:
