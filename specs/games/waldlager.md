@@ -341,19 +341,21 @@ bei Gefahr zu einer stacheligen Kugel zusammen.“).
 
 ### Tierfreund (Version 1.42, Feedback `fb_w6bvdgtd`)
 
-- Steht man nah (höchstens 2 Felder) bei einem **Landtier** und hat 🫐 Beeren, gibt es im
-  Aktionsrad „🫐 Füttern“ (kostet 1 Beere). Das Tier läuft dann **nicht** davon.
+- Wer 🫐 Beeren dabeihat, vor dem laufen Landtiere **nicht davon**: Sie bleiben neugierig stehen.
+  Steht man nah (höchstens 2 Felder) bei einem Landtier, gibt es im Aktionsrad „🫐 Füttern“
+  (kostet 1 Beere).
 - Mit **20 % Chance** wird es danach dein **Tierfreund**: Über ihm erscheint kurz ein ❤️ und die
-  Meldung „Der Igel ist jetzt dein Freund!“. Sonst frisst es nur („Mmh, lecker!“) und bleibt stehen.
-- Ein Tierfreund **folgt dir** in etwa 1–2 Feldern Abstand (läuft um Hindernisse, schwimmt nicht).
-  Wer zu weit weg ist (mehr als 12 Felder, z. B. nach dem Floß), wartet dort, wo er ist, und kommt
-  wieder mit, sobald man zurückkehrt.
+  Meldung „❤️ Neuer Tierfreund: Igel!“. Sonst frisst es nur („Mmh, lecker! 🫐“).
+- Ein Tierfreund **folgt dir** in etwa 1–2 Feldern Abstand (schwimmt nicht). Wer zu weit weg ist
+  (mehr als 12 Felder, z. B. nach dem Floß), wartet dort, wo er ist, und kommt wieder mit, sobald
+  man zurückkehrt.
 - Jeder Spieler hat **höchstens einen** Tierfreund; ein neuer Freund ersetzt den alten, der dann
-  wieder frei herumläuft. Tagaktive Freunde schlafen nachts neben dem Spieler, nachtaktive gehen
-  am Morgen ihrer Wege (Freundschaft endet freundlich: „Die Eule fliegt schlafen.“).
-- Nicht möglich bei Vögeln, Fledermäusen, Schmetterlingen, Fischen, dem Hai und dem Einhorn.
-- Nur zum Spaß: keine Hilfe beim Sammeln, keine Regeln. Der Freund übersteht Speichern/Laden und
-  ist im Mehrspieler bei allen zu sehen.
+  wieder frei herumläuft. Tagaktive Freunde bleiben auch nachts bei dir, nachtaktive gehen am
+  Morgen ihrer Wege (sie verstecken sich tagsüber ohnehin).
+- Nicht möglich bei Vögeln, Fledermäusen, Schmetterlingen, Fischen, dem Hai, dem Einhorn und dem
+  Braunbären.
+- Nur zum Spaß: keine Hilfe beim Sammeln, keine Regeln. Der Freund übersteht Speichern/Laden (er
+  steht dann neben dir) und ist im Mehrspieler bei allen zu sehen.
 
 ### Entdecken und Tierbuch
 
@@ -1665,10 +1667,10 @@ Figur steht.
   nächsten Morgen vorspulen → „💀 🌙 1 Nacht“; „Spiel vorbei“ nennt die Nächte.
 - **WL-AK-119** (Vitest) Tierfreund (`fb_w6bvdgtd`): Füttern nur bei Landtier ≤ 2 Felder und
   ≥ 1 Beere, kostet 1 Beere; mit 20 % (gestellter Zufall) wird es Freund, sonst nicht; höchstens
-  ein Freund, neuer ersetzt alten; Freund folgt (Abstand ≤ 2 nach einigen Schritten), wartet bei
-  > 12 Feldern; nicht bei Vögeln/Hai/Einhorn; übersteht Speichern/Laden und Schnappschuss.
-  > (E2E) Neben ein Landtier teleportieren, Zufall „Freund“ gestellt → „🫐 Füttern“ → Meldung, Tier
-  > folgt nach ein paar Schritten (Test-Hook).
+  ein Freund, neuer ersetzt alten; Freund folgt (Abstand unter 3 nach einigen Sekunden), wartet
+  bei mehr als 12 Feldern; mit Beeren läuft das Tier nicht weg; nicht bei Vögeln, Hai, Einhorn
+  und Bär; übersteht Speichern/Laden. (E2E) Neben ein Landtier teleportieren, Zufall „Freund“
+  gestellt → „🫐 Füttern“ → Meldung, Tier folgt nach ein paar Schritten (Test-Hook).
 - **WL-AK-96** (Vitest, Worker) Flugtafel: Aus gestellten Radardaten und Strecken entstehen
   richtig sortierte Ankünfte (im Anflug mit geschätzter Zeit bis 10 Min; gelandet mit Zeit des
   ersten Sehens, nach 5 Min weg) und Abflüge (rollt; gestartet bis 5 Min zurück); ohne bekannte

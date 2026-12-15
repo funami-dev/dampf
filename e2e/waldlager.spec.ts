@@ -88,6 +88,7 @@ interface WlState {
   snow: boolean;
   flakes: number;
   weather: { kind: string; on: boolean; drops: number; ripples: number };
+  friend: { kind: string; dist: number } | null;
   snowmen: number;
   ghost: "ok" | "bad" | null;
   balls: number;
@@ -113,6 +114,8 @@ interface Hooks {
   nearestBush(): [number, number] | null;
   buildSpot(): [number, number, number, number] | null;
   nearestAnimal(): [number, number, string] | null;
+  friendSpot(): [number, number, number, number] | null;
+  setFriendChance(c: number): void;
   riverSpot(): [number, number, number, number] | null;
   lakeSpot(): [number, number, number, number] | null;
   fishSpot(): [number, number, number, number] | null;
@@ -2625,5 +2628,52 @@ test("WL-AK-81: Echtes Wetter – Regen, Schnee, ausschaltbar", async ({ page })
   await expect(clock).not.toContainText("❄️");
   expect((await state(page)).weather).toMatchObject({ kind: "sonne", on: false });
   expect((await state(page)).snow).toBe(false);
+  await expectNoErrors(errors);
+});
+
+test("WL-AK-119: Tier füttern – Tierfreund folgt", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors, tap, resume } = await startGame(page);
+  await hooks(page, (h) => {
+    h.setTime(200);
+    h.give({ berries: 3 });
+    h.setFriendChance(1);
+  });
+  await resume();
+  const spot = (await hooks(page, (h) => h.friendSpot()))!;
+  expect(spot).not.toBeNull();
+  await page.evaluate(
+    ([x, y, fx, fy]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5, fx, fy),
+    spot,
+  );
+  await expect.poll(async () => (await state(page)).action).toBe("feed");
+  if (isMobile(page)) await tap("Aktion");
+  else await page.keyboard.press("e");
+  await expect.poll(async () => (await state(page)).friend).not.toBeNull();
+  expect((await state(page)).me.berries).toBe(2);
+  await expect(page.locator(".wl-toast")).toContainText("Neuer Tierfreund");
+  // ein paar Felder weiter: der Freund kommt hinterher
+  const me = (await state(page)).me;
+  const far = await page.evaluate(
+    ([px, py]) => {
+      const h = window.__dampf as Hooks;
+      for (let r = 4; r <= 7; r++)
+        for (const [dx, dy] of [
+          [r, 0],
+          [-r, 0],
+          [0, r],
+          [0, -r],
+        ])
+          if (h.cell(Math.floor(px!) + dx!, Math.floor(py!) + dy!).free)
+            return [Math.floor(px!) + dx!, Math.floor(py!) + dy!];
+      return null;
+    },
+    [me.x, me.y],
+  );
+  expect(far).not.toBeNull();
+  await page.evaluate(([x, y]) => (window.__dampf as Hooks).teleport(x! + 0.5, y! + 0.5), far!);
+  await expect
+    .poll(async () => (await state(page)).friend?.dist ?? 99, { timeout: 20_000 })
+    .toBeLessThan(3);
   await expectNoErrors(errors);
 });

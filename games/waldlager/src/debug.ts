@@ -48,6 +48,10 @@ export interface DebugHooks {
   hammockSpot(): [number, number, number, number] | null;
   /** Inventar setzen (Holz, Beeren, Fische) */
   give(items: Partial<Record<string, number>>): void;
+  /** Stehfeld neben einem fütterbaren Tier: [x, y, Blick fx, fy] (WL-AK-119) */
+  friendSpot(): [number, number, number, number] | null;
+  /** Chance auf einen Tierfreund setzen (Test-Hilfe, WL-AK-119) */
+  setFriendChance(c: number): void;
   /** nächstes sichtbares, noch nicht entdecktes Tier: [x, y, Art] */
   nearestAnimal(): [number, number, string] | null;
   /** Weltzeit setzen (Sekunden, 600 = ein Tag) */

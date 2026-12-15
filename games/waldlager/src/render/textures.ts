@@ -795,6 +795,13 @@ function addAnimals(tex: Phaser.Textures.TextureManager) {
   g.fillRect(2, 0, 1, 5);
   g.fillRect(0, 2, 5, 1);
   tex.addCanvas("sparkle", c);
+  // Herz über dem neuen Tierfreund (WL-AK-119)
+  const [hc, hg] = canvas(7, 6);
+  hg.fillStyle = "#e74c3c";
+  [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."].forEach((row, y) =>
+    [...row].forEach((ch, x) => ch === "X" && hg.fillRect(x, y, 1, 1)),
+  );
+  tex.addCanvas("heart", hc);
   // Regenbogenspur (WL-AK-37): kleiner Bogen in Regenbogenfarben mit Glitzerpunkt
   const [r, rg] = canvas(14, 7);
   ["#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#3498db", "#9b59b6"].forEach((col, i) => {
