@@ -1581,7 +1581,7 @@ class HouseScene extends Phaser.Scene {
         const ang = (j / 24) * Math.PI * 2 + t.side * 0.2;
         pts.push(
           new Phaser.Math.Vector2(
-            cx + Math.cos(ang) * rr * (t.bell ? 2.3 : 1.35),
+            cx + Math.cos(ang) * rr * (t.bell ? 2.6 : 1.35),
             cy + Math.sin(ang) * rr,
           ),
         );
@@ -1594,7 +1594,7 @@ class HouseScene extends Phaser.Scene {
       tx.setVisible(true)
         .setText(t.bell ? "DING-DONG!" : "TOK!")
         .setPosition(cx, cy)
-        .setScale(k * s * 0.8)
+        .setScale(k * s * (t.bell ? 0.6 : 0.8))
         .setAngle(t.side * -8)
         .setAlpha(alpha);
     });
