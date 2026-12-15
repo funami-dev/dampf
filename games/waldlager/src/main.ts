@@ -36,6 +36,9 @@ import {
   eat,
   fishHere,
   free,
+  FRIEND,
+  canBefriend,
+  friendOf,
   hiddenAt,
   isStump,
   visibleAnimals,
@@ -435,6 +438,7 @@ const ACTION_EMOJI: Record<ActionKind, string> = {
   hang: "🪢",
   hammock: "😴",
   santagift: "🎁",
+  feed: "🫐",
 };
 /** Texturen mit Schnee-Variante (`key~s`) */
 const snowKeys = new Set<string>();
@@ -641,8 +645,12 @@ const canPlay = () => screen === "play" && !paused && !overlay;
 function doAct() {
   if (!canPlay()) return;
   if (mode === "guest") return guestSend({ v: 1, k: "act" });
-  toast(act(world, state, me()), 1.2);
+  const m = act(world, state, me());
+  toast(m, m?.startsWith("❤️") ? 3 : 1.2);
 }
+/** Tierfreund (WL-AK-119): wann das Herz über dem Tier verschwindet */
+const heartUntil = new WeakMap<object, number>();
+const friendSeen = new WeakMap<object, string | undefined>();
 /** Essen (WL-AK-42): eine Sorte → direkt; mehrere → Auswahl-Leiste */
 type EatKind = FoodKind | "tea" | "sweets" | "sip";
 /** Schluck aus der Flasche bietet die Essen-Leiste an, sobald man etwas Durst hat (WL-AK-102) */
@@ -2735,6 +2743,14 @@ class WorldScene extends Phaser.Scene {
         const sp = place(`sp:${k}`, "sparkle", a.x + Math.sin(time / 300) * 0.6, a.y - 0.4);
         sp.setAlpha(0.5 + 0.5 * Math.sin(time / 150)).setDepth(s.depth + 1);
       } else s.setAlpha(1);
+      // ❤️ über dem neuen Tierfreund (WL-AK-119)
+      if (a.friend !== undefined && friendSeen.get(a) !== a.friend) heartUntil.set(a, time + 2000);
+      friendSeen.set(a, a.friend);
+      const love = a.friend !== undefined ? (heartUntil.get(a) ?? 0) - time : 0;
+      if (love > 0)
+        place(`hz:${k}`, "heart", a.x, a.y - 0.2 - (1 - love / 2000) * 0.6)
+          .setDepth(s.depth + 2)
+          .setAlpha(Math.min(1, love / 500));
       const prev = this.prevX.get(a);
       const sx = isoX(a.x, a.y);
       if (prev !== undefined && Math.abs(sx - prev) > 0.01) s.setFlipX(sx < prev);
@@ -3809,6 +3825,12 @@ if (debugEnabled) {
         snow: snowy(),
         flakes,
         weather: { kind: weather(), on: weatherOn, drops, ripples },
+        friend: (() => {
+          const k = friendOf(state, meId);
+          const a = state.animals[k];
+          const p = state.players[meId];
+          return a && p ? { kind: a.kind, dist: Math.hypot(a.x - p.x, a.y - p.y) } : null;
+        })(),
         prints: tracks.prints.length,
         snowmen: state.snowmen.length,
         balls: state.balls.length,
@@ -4065,6 +4087,27 @@ if (debugEnabled) {
           }
         }
       return best;
+    },
+    friendSpot: () => {
+      const p = me();
+      const list = state.animals
+        .filter((a) => canBefriend(a.kind) && a.kind !== "schaf" && !hiddenAt(a.kind, state.total))
+        .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+      for (const a of list)
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const) {
+          const x = Math.floor(a.x) + dx;
+          const y = Math.floor(a.y) + dy;
+          if (free(world, state, x, y)) return [x, y, -dx, -dy] as [number, number, number, number];
+        }
+      return null;
+    },
+    setFriendChance: (c: number) => {
+      FRIEND.chance = c;
     },
     nearestAnimal: () => {
       const p = me();

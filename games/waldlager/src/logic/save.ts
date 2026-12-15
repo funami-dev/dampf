@@ -1,4 +1,5 @@
 import {
+  canBefriend,
   HARDCORE,
   COLORS,
   FLASK,
@@ -372,6 +373,20 @@ export function load(store: Store): { world: World; state: State; me: string } |
     });
     // eingeschlossen gespeichert (z. B. neben der Hängematte) → befreien (WL-AK-109)
     unstick(world, state, p);
+    // Tierfreund (WL-AK-119): kommt neben dem Spieler wieder mit
+    if (typeof me.pal === "string" && canBefriend(me.pal)) {
+      p.pal = me.pal;
+      const spot = nearestFree(world, state, Math.floor(p.x) + 1, Math.floor(p.y));
+      state.animals.push({
+        kind: me.pal,
+        x: spot.x + 0.5,
+        y: spot.y + 0.5,
+        tx: spot.x + 0.5,
+        ty: spot.y + 0.5,
+        fleeing: false,
+        friend: p.id,
+      });
+    }
     if (onLake(world, p.home.x, p.home.y)) p.home = { x: Math.floor(p.x), y: Math.floor(p.y) };
     return { world, state, me: me.id };
   } catch {

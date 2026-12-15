@@ -117,6 +117,8 @@ const RADIUS = 0.3;
 const REACH = 1.3;
 
 export interface Player {
+  /** Art des Tierfreunds (WL-AK-119), damit er Speichern/Laden übersteht */
+  pal?: string;
   id: string;
   name: string;
   color: string;
@@ -264,6 +266,8 @@ export interface Animal {
   fleeing: boolean;
   /** Nummer der Herde (nur Schafe, WL-AK-63) */
   herd?: number;
+  /** Tierfreund von Spieler (id), folgt ihm (WL-AK-119) */
+  friend?: string;
 }
 
 export interface State {
@@ -1187,6 +1191,17 @@ function stepAnimals(w: World, s: State, dt: number, night: boolean) {
   const players = Object.values(s.players);
   stepHerds(w, s, dt, night);
   for (const a of s.animals) {
+    if (a.friend !== undefined) {
+      const owner = s.players[a.friend];
+      // nachtaktive Freunde gehen am Morgen ihrer Wege; ohne Spieler keine Freundschaft
+      if (!owner || hiddenAt(a.kind, s.total)) {
+        if (owner) delete owner.pal;
+        delete a.friend;
+      } else {
+        followOwner(w, s, a, owner, dt);
+        continue;
+      }
+    }
     if (hiddenAt(a.kind, s.total)) continue;
     const h = a.herd !== undefined ? s.herds[a.herd] : undefined;
     // Schafe: Ziel zu weit von der Herdenmitte → neues Ziel bei der Herde
@@ -1199,6 +1214,13 @@ function stepAnimals(w: World, s: State, dt: number, night: boolean) {
     const sea = sp?.habitat === "meer";
     // mit Wichtelring sehen die Tiere einen nicht (WL-AK-68)
     const near = players.find((p) => !p.ringOn && Math.hypot(p.x - a.x, p.y - a.y) < 4);
+    // wer Beeren dabei hat, vor dem bleiben Landtiere neugierig stehen (WL-AK-119)
+    if (near && near.berries > 0 && canBefriend(a.kind)) {
+      a.tx = a.x;
+      a.ty = a.y;
+      a.fleeing = false;
+      continue;
+    }
     if (near) {
       const d = Math.hypot(a.x - near.x, a.y - near.y) || 1;
       a.tx = a.x + ((a.x - near.x) / d) * 5;
@@ -1239,6 +1261,21 @@ function stepAnimals(w: World, s: State, dt: number, night: boolean) {
       a.ty = a.y;
     }
   }
+}
+
+/** Tierfreund läuft dem Spieler hinterher (WL-AK-119); zu weit weg → er wartet */
+function followOwner(w: World, s: State, a: Animal, p: Player, dt: number) {
+  const d = Math.hypot(p.x - a.x, p.y - a.y);
+  a.fleeing = false;
+  if (d > FRIEND.wait || d < FRIEND.follow) {
+    a.tx = a.x;
+    a.ty = a.y;
+    return;
+  }
+  a.tx = p.x;
+  a.ty = p.y;
+  const step = Math.min(d - FRIEND.follow + 0.05, (d > 3 ? 4.5 : 2.2) * dt);
+  moveBody(w, s, a, ((p.x - a.x) / d) * step, ((p.y - a.y) / d) * step);
 }
 
 /** Liegt (x, y) im Lichtkegel der Taschenlampe? (WL-AK-79/86) */
@@ -1312,7 +1349,46 @@ export type ActionKind =
   | "fill"
   | "hang"
   | "hammock"
-  | "santagift";
+  | "santagift"
+  | "feed";
+
+/** Tierfreund (WL-AK-119): Füttern-Reichweite, Chance, Abstand beim Folgen, Warte-Abstand */
+export const FRIEND = { reach: 2, chance: 0.2, follow: 1.6, wait: 12 };
+/** Diese Tiere kann man nicht füttern (fliegen, schwimmen, Einhorn, Bär) */
+const NO_FRIEND = new Set([
+  "fledermaus",
+  "waldkauz",
+  "uhu",
+  "buntspecht",
+  "eichelhaeher",
+  "rotkehlchen",
+  "graureiher",
+  "stockente",
+  "zitronenfalter",
+  "hai",
+  UNICORN,
+  BEAR,
+]);
+export const canBefriend = (kind: string) => !NO_FRIEND.has(kind) && !!speciesById(kind);
+/** Tierfreund eines Spielers (Index in s.animals) oder -1 */
+export const friendOf = (s: State, id: string) => s.animals.findIndex((a) => a.friend === id);
+
+/** Füttern (WL-AK-119): 1 Beere; mit 20 % wird das Tier Tierfreund */
+export function feed(s: State, p: Player, k: number): string {
+  const a = s.animals[k];
+  if (!a || p.berries < 1) return "Du hast keine Beeren.";
+  p.berries--;
+  a.tx = a.x;
+  a.ty = a.y;
+  a.fleeing = false;
+  if (a.friend === p.id) return "Mmh, lecker! 🫐";
+  if (nextRand(s) >= FRIEND.chance) return "Mmh, lecker! 🫐";
+  const old = friendOf(s, p.id);
+  if (old >= 0) delete s.animals[old]!.friend;
+  a.friend = p.id;
+  p.pal = a.kind;
+  return `❤️ Neuer Tierfreund: ${speciesById(a.kind)?.name ?? "Tier"}!`;
+}
 
 /** Fischstelle hat gerade Fische (sonst ruht sie nach einem Fang) */
 export const fishHere = (s: State, k: number) => !((s.fishRest[k] ?? 0) > s.total);
@@ -1462,6 +1538,14 @@ export function actionFor(
       });
     }
   }
+  // Tier füttern (WL-AK-119): Landtier in Reichweite und Beeren dabei
+  if (p.berries > 0)
+    s.animals.forEach((a, k) => {
+      if (a.friend === p.id || !canBefriend(a.kind) || hiddenAt(a.kind, s.total)) return;
+      const d = Math.hypot(a.x - p.x, a.y - p.y);
+      if (d <= FRIEND.reach)
+        opts.push({ kind: "feed", label: "🫐 Füttern", target: k, d: d - 0.6 });
+    });
   // Schnee nehmen (WL-AK-85): nur in der Weihnachtszeit, auf Schnee und wenn sonst nichts geht
   if (!opts.length && s.xmas && p.snowballs < SNOWBALL.pocket && snowAt(w, p.x, p.y))
     opts.push({ kind: "snow", label: "❄️ Schnee nehmen", target: -1, d: 0 });
@@ -1507,6 +1591,8 @@ export function act(w: World, s: State, p: Player): string | null {
       p.wood = Math.min(LIMITS.wood, p.wood + TREE.wood);
       return `+${TREE.wood} Holz`;
     }
+    case "feed":
+      return feed(s, p, a.target);
     case "pick": {
       if (p.berries >= LIMITS.berries) return "Deine Taschen sind voll.";
       const n = Math.min(s.berries[a.target]!, LIMITS.berries - p.berries);
