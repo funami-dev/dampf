@@ -55,6 +55,11 @@ Das Spiel macht **keine Gesundheitsversprechen**.
 
 - **Beim ersten Start:** Name (max. 12 Zeichen), Mützenfarbe (6 Farben) und Haustier (Katze,
   Igel oder kleiner Drache). Danach immer derselbe Wichtel (gespeichert im Browser).
+- **Wichtel-Mädchen oder Wichtel-Junge** (Version 1.18, Feedback `fb_8l96p6v0`): Beim Einzug
+  („Wer zieht ein?“) zwei Knöpfe „👧 Wichtel-Mädchen“ / „👦 Wichtel-Junge“ (Standard: Junge, wie
+  bisher). Das Mädchen hat zwei kleine Zöpfe unter der Mütze und ein Kleid statt Hose und Bart.
+  Texte, Sprechblasen und Briefe sprechen passend von ihr bzw. ihm („Sie schläft“, „Deine
+  Wichtelin …“). Alte Spielstände bleiben Junge. In der Häuserliste steht das passende Symbol.
 - **Charakter:** zufällig eine von vier Vorlieben – musikalisch, bastelt gern, liest gern,
   Langschläfer. Die Vorliebe macht die passende Tätigkeit etwas häufiger und glücklicher.
 - **Bedürfnisse** (0–100, Anzeige als kleine Symbole mit Balken): 🍲 Hunger, 💤 Müdigkeit,
@@ -181,6 +186,18 @@ Das Spiel macht **keine Gesundheitsversprechen**.
   Zoom-Bewegung.
 - Der Knopf „🚪 Anklopfen“ unten bleibt wie bisher (Bitten-Auswahl).
 - Das Feedback war in der Anzeige am Ende abgeschnitten; umgesetzt wird der lesbare Teil.
+
+### Klingeln an der Wichteltür (Version 1.18, Feedback `fb_67jszeo9`)
+
+- Neben der Wichteltür hängt ein **kleiner Klingelknopf** (gelber Punkt im Messingrahmen). Ihn
+  antippen = **klingeln**: leises „Ding-Dong“ und eine comicartige Sprechblase **„DING-DONG!“**
+  (wie TOK!, aber hellblau), die Tür wackelt nicht.
+- **Einmal klingeln reicht** (anders als Klopfen): Der Wichtel kommt wie beim dreimaligen Klopfen an
+  die Tür, schaut heraus, findet niemanden und meckert freundlich, z. B. „Ding-Dong? … Wieder
+  keiner da! Klingelstreiche sind das!“.
+- Es gelten dieselben **Ruhe-Regeln** wie beim Klopfen: Schläft er, murmelt er nur im Bett; danach
+  1 Minute Pause (Klingeln macht dann nur das Geräusch und die Sprechblase). Klopfen und Klingeln
+  teilen sich diese Pause.
 
 ### Adventskalender und Weihnachtsbaum (Version 1.16, Feedback `fb_yv7gog25`)
 
@@ -545,6 +562,12 @@ Flugverkehr** vorbei – live, aber ruhig.
   Ablauf raus → Laden → zurück; danach weitere Tätigkeit; Brot nur bei Platz im Schrank; Spaß
   +15 %; Satz im Brief. (E2E) „🏙️ Geh in die Stadt!“ → er ist draußen (Test-Hook), die Ansicht
   folgt ihm (Zoom > 1), eine Laden-Sprechblase erscheint, danach ist er wieder drinnen.
+- **WH-AK-41** (Vitest) Mädchen oder Junge: neuer Wichtel speichert die Wahl; alter Spielstand
+  ohne Angabe → Junge; Texte und Briefe nutzen „sie/ihr/Wichtelin“ bzw. „er/ihm/Wichtel“. (E2E)
+  Einzug mit „👧 Wichtel-Mädchen“ → Test-Hook meldet Mädchen; nach Neuladen bleibt es.
+- **WH-AK-42** (Vitest) Klingeln: ein Klingeln holt ihn an die Tür (wie dreimal Klopfen); schläft
+  er → nur Murmeln; danach 1 Minute Pause, die auch fürs Klopfen gilt. (E2E) Klingelknopf antippen
+  → „DING-DONG!“-Blase, Wichtel ist an der Tür (Test-Hook).
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;
