@@ -1543,8 +1543,11 @@ export function actionFor(
     s.animals.forEach((a, k) => {
       if (a.friend === p.id || !canBefriend(a.kind) || hiddenAt(a.kind, s.total)) return;
       const d = Math.hypot(a.x - p.x, a.y - p.y);
+      // schaut man das Tier an, geht Füttern vor (auch vor dem Aufhängen, −0,25)
+      const ahead = buildSpot(p);
+      const facing = ahead.x === Math.floor(a.x) && ahead.y === Math.floor(a.y);
       if (d <= FRIEND.reach)
-        opts.push({ kind: "feed", label: "🫐 Füttern", target: k, d: d - 0.6 });
+        opts.push({ kind: "feed", label: "🫐 Füttern", target: k, d: facing ? -0.3 : d - 0.6 });
     });
   // Schnee nehmen (WL-AK-85): nur in der Weihnachtszeit, auf Schnee und wenn sonst nichts geht
   if (!opts.length && s.xmas && p.snowballs < SNOWBALL.pocket && snowAt(w, p.x, p.y))
