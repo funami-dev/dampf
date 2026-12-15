@@ -312,7 +312,7 @@ export function furnitureArt(key: string, w: number, h: number): HTMLCanvasEleme
 
 // --- Wichtel und Haustiere -----------------------------------------------------------
 /** Wichtel von der Seite (Blick nach rechts); Spiegeln für links */
-export function wichtelArt(hat: string, frame: (typeof WICHTEL.frames)[number]) {
+export function wichtelArt(hat: string, frame: (typeof WICHTEL.frames)[number], girl = false) {
   const { w, h } = WICHTEL;
   const [c, g] = canvas(w, h);
   const skin = "#f5d0b0";
@@ -336,17 +336,37 @@ export function wichtelArt(hat: string, frame: (typeof WICHTEL.frames)[number]) 
   R(g, cx + 2, 23, 1, 1, "#ffffff");
   R(g, cx + 4, 25, 3, 2, "#e8a487"); // Nase
   R(g, cx - 3, 24, 2, 1, "#f2b8a0"); // Wange
-  // Bart
-  for (let y = 27; y < 34; y++) {
-    const half = 6 - Math.floor((y - 27) / 2);
-    R(g, cx - half + 1, y, half * 2, 1, y % 2 ? "#ffffff" : "#eef0f2");
+  if (girl) {
+    // Wichtel-Mädchen (WH-AK-41): zwei Zöpfe unter der Mütze, Lächeln, Kleid
+    const hair = "#a0522d";
+    R(g, cx - 7, 21, 2, 8, hair);
+    R(g, cx + 5, 21, 2, 7, hair);
+    R(g, cx - 8, 29, 3, 2, shade(hair, 0.8));
+    R(g, cx + 5, 28, 3, 2, shade(hair, 0.8));
+    R(g, cx - 7, 28, 2, 1, hat); // Haarband
+    R(g, cx + 5, 27, 2, 1, hat);
+    R(g, cx + 1, 27, 3, 1, "#c0605a"); // Mund
+    R(g, cx - 4, 29, 8, 2, skin); // Hals
+    for (let y = 31; y < 40; y++) {
+      const half = 4 + Math.floor((y - 31) / 3);
+      R(g, cx - half, y, half * 2, 1, coat);
+      R(g, cx - half, y, 1, 1, shade(coat, 1.2));
+    }
+    R(g, cx - 6, 39, 12, 1, shade(coat, 0.75)); // Saum
+    R(g, cx - 4, 34, 8, 1, "#d4a017"); // Gürtelband
+  } else {
+    // Bart
+    for (let y = 27; y < 34; y++) {
+      const half = 6 - Math.floor((y - 27) / 2);
+      R(g, cx - half + 1, y, half * 2, 1, y % 2 ? "#ffffff" : "#eef0f2");
+    }
+    // Körper
+    R(g, cx - 5, 31, 10, 9, coat);
+    R(g, cx - 5, 31, 2, 9, shade(coat, 1.2));
+    R(g, cx + 3, 31, 2, 9, shade(coat, 0.8));
+    R(g, cx - 5, 37, 10, 1, "#3b2a1e"); // Gürtel
+    R(g, cx, 37, 2, 1, "#d4a017");
   }
-  // Körper
-  R(g, cx - 5, 31, 10, 9, coat);
-  R(g, cx - 5, 31, 2, 9, shade(coat, 1.2));
-  R(g, cx + 3, 31, 2, 9, shade(coat, 0.8));
-  R(g, cx - 5, 37, 10, 1, "#3b2a1e"); // Gürtel
-  R(g, cx, 37, 2, 1, "#d4a017");
   // Arm
   const swing = frame === "walk0" ? -1 : frame === "walk1" ? 1 : 0;
   R(g, cx - 1 + swing, 32, 3, 6, shade(coat, 0.85));
@@ -361,13 +381,15 @@ export function wichtelArt(hat: string, frame: (typeof WICHTEL.frames)[number]) 
 }
 
 /** schlafender Wichtel (liegt, Kopf rechts) */
-export function sleeperArt(hat: string) {
+export function sleeperArt(hat: string, girl = false) {
   const [c, g] = canvas(SLEEPER.w, SLEEPER.h);
   R(g, 0, 6, 20, 7, "#5d7a3a");
   R(g, 0, 6, 20, 1, "#7a9a52");
   R(g, 18, 4, 7, 7, "#f5d0b0");
   R(g, 22, 6, 2, 1, "#8a6a5a"); // geschlossenes Auge
-  R(g, 17, 9, 6, 4, "#ffffff");
+  if (girl)
+    R(g, 15, 9, 4, 2, "#a0522d"); // Zopf
+  else R(g, 17, 9, 6, 4, "#ffffff");
   for (let x = 0; x < 10; x++) R(g, 18 + x, 4 - Math.floor(x / 3), 1, 3, hat);
   R(g, 26, 0, 2, 2, "#fff8ee");
   return c;

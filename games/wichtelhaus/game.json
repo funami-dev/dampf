@@ -7,8 +7,17 @@
   "status": "published",
   "order": 100,
   "addedAt": "2026-11-10",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "changelog": [
+    {
+      "version": "1.18.0",
+      "date": "2026-12-15",
+      "time": "22:30",
+      "items": [
+        "Neu: Beim Einzug wählst du Wichtel-Mädchen 👧 oder Wichtel-Junge 👦",
+        "Neu: Neben der Wichteltür hängt eine Klingel – DING-DONG! 🔔"
+      ]
+    },
     {
       "version": "1.17.0",
       "date": "2026-12-13",
