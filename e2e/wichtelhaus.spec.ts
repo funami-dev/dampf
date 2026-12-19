@@ -42,6 +42,8 @@ interface WhState {
   girl: boolean;
   laptop: boolean;
   advent: { season: boolean; calendar: boolean; open: number[]; gifts: boolean };
+  planeModel: "keins" | "belohnung" | "geschenkt";
+  planeFlying: boolean;
 }
 interface Hooks {
   state(): WhState;
@@ -58,6 +60,7 @@ interface Hooks {
   switchPoint(r: string): { x: number; y: number } | null;
   setTime(frac: number): void;
   setFood(f: Record<string, number>): void;
+  fillPlaneBook(): void;
 }
 declare global {
   interface Window {
@@ -1022,4 +1025,48 @@ test("WH-AK-42: Klingeln – DING-DONG! und er kommt an die Tür", async ({ page
   await expect.poll(async () => (await state(page)).bubble).toMatch(/Wer klingelt denn da\?/);
   expect((await state(page)).activity).toBe("tuer");
   expectNoErrors(errors);
+});
+
+test("WH-AK-44: Flugzeugmodell – Belohnung, verschenken, damit spielen", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await moveIn(page);
+  await page.evaluate(() => {
+    const h = window.__dampf as Hooks;
+    h.setTime(0.3);
+    h.setNeeds({ hunger: 90, energy: 90, fun: 90, clean: 90 });
+  });
+  // vorher kein Modell in der Geschenkliste
+  await press(page, "Geschenk");
+  await expect(page.locator(".wh-gifts button")).toHaveCount(19);
+  await page.keyboard.press("Escape");
+  // volles Flugzeugbuch → Belohnung
+  await page.evaluate(() => (window.__dampf as Hooks).fillPlaneBook());
+  await expect.poll(async () => (await state(page)).bubble).toMatch(/Flugzeugmodell für dich/);
+  expect((await state(page)).planeModel).toBe("belohnung");
+  await press(page, "Flugzeugbuch");
+  await expect(page.getByRole("dialog", { name: "Flugzeugbuch" })).toContainText(
+    "Belohnung: Flugzeugmodell",
+  );
+  await press(page, "Schließen");
+  // verschenken
+  await press(page, "Geschenk");
+  await expect(page.locator(".wh-gifts button")).toHaveCount(20);
+  await press(page, "✈️ Flugzeugmodell");
+  await expect.poll(async () => (await state(page)).bubble).toMatch(/nur ganz klein/);
+  expect((await state(page)).planeModel).toBe("geschenkt");
+  await press(page, "Geschenk");
+  await expect(page.getByRole("button", { name: /Flugzeugmodell – gehört jetzt/ })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  // damit spielen
+  await press(page, "Anklopfen");
+  await press(page, "✈️ Spiel mit dem Flugzeug!");
+  await expect.poll(async () => (await state(page)).bubble).toMatch(/Brrrm|Jetzt/);
+  if ((await state(page)).activity === "modellflug")
+    await expect.poll(async () => (await state(page)).planeFlying, { timeout: 30_000 }).toBe(true);
+  // nach Neuladen gehört es ihm weiter
+  await reopen(page);
+  expect((await state(page)).planeModel).toBe("geschenkt");
+  await expectNoErrors(errors);
 });

@@ -37,7 +37,8 @@ export type Gift =
   | "sternkarte"
   | "kreisel"
   | "seife"
-  | "pflanze";
+  | "pflanze"
+  | "flugzeug";
 export type Room =
   "kueche" | "bad" | "wohnzimmer" | "musik" | "werkstatt" | "schlafzimmer" | "dachboden";
 export type ActivityKind =
@@ -56,7 +57,8 @@ export type ActivityKind =
   | "leer"
   | "computer"
   | "tuer"
-  | "stadt";
+  | "stadt"
+  | "modellflug";
 export type Request =
   | "musik"
   | "basteln"
@@ -66,7 +68,8 @@ export type Request =
   | "baden"
   | "flugzeuge"
   | "computer"
-  | "stadt";
+  | "stadt"
+  | "modellflug";
 
 export const HAT_COLORS = ["#c0392b", "#2e86c1", "#27ae60", "#8e44ad", "#d68910", "#16a085"];
 export const PETS: Record<Pet, string> = { katze: "Katze", igel: "Igel", drache: "kleiner Drache" };
@@ -104,6 +107,8 @@ export const GIFTS: Record<Gift, { name: string; icon: string; effect: Partial<N
   kreisel: { name: "Kreisel", icon: "🌀", effect: { fun: 15 } },
   seife: { name: "Duftseife", icon: "🧼", effect: { clean: 30 } },
   pflanze: { name: "Pflanze", icon: "🪴", effect: { fun: 10 } },
+  // Belohnung für das volle Flugzeugbuch, nur einmal (WH-AK-43, Feedback fb_p3v50wwf)
+  flugzeug: { name: "Flugzeugmodell", icon: "✈️", effect: { fun: 20 } },
 };
 
 /** Räume: Etage 0 = unten, 1 = oben, 2 = Dachboden; x = Mitte in Raumbreiten */
@@ -147,6 +152,8 @@ const ACT: Record<ActivityKind, { room: Room; seconds: number; text: string }> =
   tuer: { room: "dachboden", seconds: 7, text: "Wer klopft denn da?" },
   // Stadtbummel (WH-AK-40): hoch, durch die Wichteltür hinaus, zu einem Laden und zurück
   stadt: { room: "dachboden", seconds: 40, text: "Ich geh ein bisschen in die Stadt bummeln!" },
+  // mit dem Flugzeugmodell spielen (WH-AK-43)
+  modellflug: { room: "wohnzimmer", seconds: 20, text: "Brrrm … mein Flugzeug fliegt!" },
 };
 
 /** Fünf Mahlzeiten am Tag zu festen Tageszeiten (Feedback fb_ktqr52mr, WH-AK-34) */
@@ -251,7 +258,10 @@ export interface World {
   advent: { year: number; open: number[] };
   /** Jahr, in dem er schon „Frohe Weihnachten!“ gesagt hat */
   xmasSaid: number;
+  /** Flugzeugmodell (WH-AK-43): keins, als Belohnung bekommen, dem Wichtel geschenkt */
+  planeModel: PlaneModel;
 }
+export type PlaneModel = "keins" | "belohnung" | "geschenkt";
 
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
 export const dayOf = (t: number) => Math.floor(t / DAY);
@@ -298,6 +308,7 @@ export function newWichtel(
     pendingMeal: -1,
     advent: { year: 0, open: [] },
     xmasSaid: 0,
+    planeModel: "keins",
   };
 }
 
@@ -306,6 +317,26 @@ export function notePlane(w: World, c: string): boolean {
   if (!(CATEGORIES as string[]).includes(c) || w.planesSeen.includes(c as Category)) return false;
   w.planesSeen.push(c as Category);
   return true;
+}
+
+export const REWARD_TEXT = "Das Flugzeugbuch ist voll! Hier – ein Flugzeugmodell für dich!";
+/**
+ * Belohnung fürs volle Flugzeugbuch (WH-AK-43): einmal das Flugzeugmodell. Gibt den Satz
+ * zurück, wenn es gerade freigeschaltet wurde, sonst null.
+ */
+export function rewardPlaneModel(w: World): string | null {
+  if (w.planeModel !== "keins" || !CATEGORIES.every((c) => w.planesSeen.includes(c))) return null;
+  w.planeModel = "belohnung";
+  return REWARD_TEXT;
+}
+/** Geschenke, die man gerade auswählen kann (das Modell erst nach der Belohnung) */
+export function giftChoices(w: World): Gift[] {
+  return (Object.keys(GIFTS) as Gift[]).filter((g) => g !== "flugzeug" || w.planeModel !== "keins");
+}
+/** kann man das Geschenk gerade nicht geben? (heute schon / Modell gehört ihm schon) */
+export function giftUsed(w: World, g: Gift): boolean {
+  if (g === "flugzeug") return w.planeModel !== "belohnung";
+  return giftedToday(w, g);
 }
 
 /** Räume mit Licht (der Dachboden bleibt dunkel zum Sterne-Gucken) */
@@ -372,6 +403,7 @@ export function chooseActivity(w: World, rand: () => number = Math.random): Acti
 function funPick(w: World, rand: () => number): ActivityKind {
   const opts: ActivityKind[] = ["musik", "basteln", "lesen", "spielen"];
   if (w.friendship >= ATTIC_AT && isNight(w.t)) opts.push("sterne");
+  if (w.planeModel === "geschenkt") opts.push("modellflug");
   const fav = LIKES[w.trait];
   // Vorliebe doppelt gewichtet
   const pool = opts.flatMap((o) => (o === fav ? [o, o] : [o]));
@@ -438,6 +470,10 @@ function finish(w: World, a: Activity) {
     case "sterne":
       n.fun = clamp(n.fun + 35);
       remember(w, "Auf dem Dachboden habe ich Sterne gezählt.");
+      break;
+    case "modellflug":
+      n.fun = clamp(n.fun + 15);
+      remember(w, "Ich habe mein Flugzeugmodell fliegen lassen.");
       break;
     case "flugzeuge":
       n.fun = clamp(n.fun + 15);
@@ -536,6 +572,11 @@ export function giftedToday(w: World, g: Gift): boolean {
 /** Geschenk – jedes einmal pro Spieltag (WH-AK-04) */
 export function giveGift(w: World, g: Gift): string {
   const day = dayOf(w.t);
+  if (g === "flugzeug") {
+    if (w.planeModel === "keins") return "Ein Flugzeugmodell? Das hast du noch gar nicht.";
+    if (w.planeModel === "geschenkt") return "Das Flugzeugmodell gehört doch schon mir!";
+    w.planeModel = "geschenkt";
+  }
   if (w.giftsToday.day !== day) w.giftsToday = { day, given: [] };
   if (w.giftsToday.given.includes(g))
     return `${GIFTS[g].name} hat ${words(w).er} heute schon bekommen. Morgen wieder!`;
@@ -547,6 +588,7 @@ export function giveGift(w: World, g: Gift): string {
   remember(w, `Danke für das Geschenk (${GIFTS[g].name})!`);
   // das erste Geschenk am Tag zählt am meisten
   befriend(w, 2 / w.giftsToday.given.length);
+  if (g === "flugzeug") return "✈️ Ein echtes Flugzeug – nur ganz klein! Danke!";
   return `${GIFTS[g].icon} Oh, ${GIFTS[g].name}! Danke!`;
 }
 
@@ -560,6 +602,7 @@ const REQ: Record<Request, ActivityKind> = {
   flugzeuge: "flugzeuge",
   computer: "computer",
   stadt: "stadt",
+  modellflug: "modellflug",
 };
 
 /** Anklopfen und bitten – immer mit Antwort (WH-AK-04) */
@@ -575,6 +618,8 @@ export function ask(
   const kind = REQ[r];
   let ok: boolean;
   let no = "Jetzt gerade nicht, vielleicht gleich.";
+  if (r === "modellflug" && w.planeModel !== "geschenkt")
+    return { ok: false, text: "Ich habe doch gar kein Flugzeugmodell …" };
   if (r === "schlafen") {
     ok = n.energy < 80 || isNight(w.t);
     no = "Ich bin noch gar nicht müde!";
@@ -616,6 +661,7 @@ export function ask(
     flugzeuge: "Au ja, ich schau mal raus!",
     computer: "Mal sehen, was am Computer los ist!",
     stadt: "Au ja, ich geh ein bisschen bummeln!",
+    modellflug: "Au ja – Brrrm, mein Flugzeug startet!",
   };
   return { ok, text: yes[r] };
 }
@@ -812,6 +858,8 @@ export function load(s: Store): World | null {
             }
           : { year: 0, open: [] },
       xmasSaid: num(d.xmasSaid) ? d.xmasSaid : 0,
+      planeModel:
+        d.planeModel === "belohnung" || d.planeModel === "geschenkt" ? d.planeModel : "keins",
     };
   } catch {
     return null;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CATEGORIES } from "./planes.ts";
 import {
   STAIR_LIGHT,
   newStairLight,
@@ -19,6 +20,10 @@ import {
   FOODS,
   GIFTS,
   KEY,
+  REWARD_TEXT,
+  giftChoices,
+  giftUsed,
+  rewardPlaneModel,
   MAX_FOOD,
   ROOMS,
   activityInfo,
@@ -115,8 +120,10 @@ describe("WH-AK-03/04: Einkaufen, Geschenke, Bitten", () => {
     expect(shop(w, "obst")).toBe("Der Schrank ist voll!");
   });
   it("19 Geschenke, jedes einmal pro Spieltag, mit Wirkung; Freundschaft sinkt je weiterem", () => {
-    expect(Object.keys(GIFTS)).toHaveLength(19);
+    // 19 Geschenke + das Flugzeugmodell als Belohnung (WH-AK-43)
+    expect(Object.keys(GIFTS)).toHaveLength(20);
     const w = newWichtel({});
+    expect(giftChoices(w)).toHaveLength(19);
     w.friendship = 0;
     expect(giveGift(w, "ball")).toMatch(/Danke/);
     expect(w.friendship).toBeCloseTo(2);
@@ -337,5 +344,87 @@ describe("WH-AK-28: Flugzeugbuch", () => {
     expect(load(s)!.planesSeen).toEqual(["jumbo"]);
     s.data.set(KEY, JSON.stringify({ ...raw, planesSeen: "x" }));
     expect(load(s)!.planesSeen).toEqual([]);
+  });
+});
+
+describe("WH-AK-43: Flugzeugmodell als Belohnung", () => {
+  const mem = () => {
+    const m = new Map<string, string>();
+    return {
+      get: (k: string) => m.get(k) ?? null,
+      set: (k: string, v: string) => void m.set(k, v),
+    };
+  };
+  it("7 von 8 → kein Modell, mit der 8. Sorte genau einmal", () => {
+    const w = newWichtel({});
+    w.planesSeen = CATEGORIES.slice(0, -1);
+    expect(rewardPlaneModel(w)).toBeNull();
+    expect(w.planeModel).toBe("keins");
+    expect(giftChoices(w)).not.toContain("flugzeug");
+    expect(notePlane(w, CATEGORIES[CATEGORIES.length - 1]!)).toBe(true);
+    expect(rewardPlaneModel(w)).toBe(REWARD_TEXT);
+    expect(w.planeModel).toBe("belohnung");
+    expect(rewardPlaneModel(w)).toBeNull();
+    expect(giftChoices(w)).toContain("flugzeug");
+  });
+
+  it("gespeichert; alter Spielstand mit vollem Buch bekommt es beim Laden", () => {
+    const s = mem();
+    const w = newWichtel({});
+    w.planesSeen = [...CATEGORIES];
+    const old = { ...w } as Partial<typeof w>;
+    delete old.planeModel;
+    s.set(KEY, JSON.stringify(old));
+    const back = load(s)!;
+    expect(back.planeModel).toBe("keins");
+    expect(rewardPlaneModel(back)).toBe(REWARD_TEXT);
+    save(s, back);
+    expect(load(s)!.planeModel).toBe("belohnung");
+  });
+
+  it("verschenken nur einmal; danach gehört es ihm", () => {
+    const w = newWichtel({});
+    expect(giveGift(w, "flugzeug")).toMatch(/noch gar nicht/);
+    w.planeModel = "belohnung";
+    expect(giftUsed(w, "flugzeug")).toBe(false);
+    w.needs.fun = 50;
+    expect(giveGift(w, "flugzeug")).toMatch(/nur ganz klein/);
+    expect(w.planeModel).toBe("geschenkt");
+    expect(w.needs.fun).toBe(70);
+    expect(w.gifts).toContain("flugzeug");
+    expect(giftUsed(w, "flugzeug")).toBe(true);
+    w.t += DAY;
+    expect(giveGift(w, "flugzeug")).toMatch(/gehört doch schon/);
+    expect(giftUsed(w, "flugzeug")).toBe(true);
+  });
+
+  it("Spielen nur mit Modell, erhöht den Spaß", () => {
+    const w = newWichtel({});
+    w.needs = { hunger: 90, energy: 90, fun: 60, clean: 90 };
+    expect(ask(w, "modellflug", () => 0).ok).toBe(false);
+    w.planeModel = "geschenkt";
+    const r = ask(w, "modellflug", () => 0);
+    expect(r.ok).toBe(true);
+    expect(w.activity.kind).toBe("modellflug");
+    expect(w.activity.room).toBe("wohnzimmer");
+    const fun = w.needs.fun;
+    step(w, activityInfo("modellflug").seconds + 0.1, () => 0.99);
+    expect(w.needs.fun).toBeGreaterThan(fun);
+    expect(w.today).toContain("Ich habe mein Flugzeugmodell fliegen lassen.");
+  });
+
+  it("wählt es manchmal selbst, wenn ihm langweilig ist", () => {
+    const w = newWichtel({});
+    w.planeModel = "geschenkt";
+    w.t = DAY * 0.3;
+    w.needs = { hunger: 90, energy: 90, fun: 10, clean: 90 };
+    const kinds = new Set<string>();
+    for (let i = 0; i < 40; i++) kinds.add(chooseActivity(w, () => i / 40).kind);
+    expect(kinds.has("modellflug")).toBe(true);
+    const v = newWichtel({});
+    v.t = DAY * 0.3;
+    v.needs = { ...w.needs };
+    for (let i = 0; i < 40; i++)
+      expect(chooseActivity(v, () => i / 40).kind).not.toBe("modellflug");
   });
 });

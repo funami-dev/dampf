@@ -7,8 +7,18 @@
   "status": "published",
   "order": 100,
   "addedAt": "2026-11-10",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "changelog": [
+    {
+      "version": "1.19.0",
+      "date": "2026-12-19",
+      "time": "15:45",
+      "items": [
+        "Ist dein Flugzeugbuch voll, bekommst du ein Flugzeugmodell als Belohnung",
+        "Du kannst es deinem Wichtel schenken – dann steht es auf dem Regal",
+        "Neue Bitte: „Spiel mit dem Flugzeug!“ – Brrrm!"
+      ]
+    },
     {
       "version": "1.18.0",
       "date": "2026-12-15",

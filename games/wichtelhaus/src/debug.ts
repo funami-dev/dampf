@@ -22,6 +22,8 @@ export interface DebugHooks {
   switchPoint(r: string): { x: number; y: number } | null;
   /** Tageszeit setzen (Anteil am Tag, z. B. kurz vor einer Mahlzeit, WH-AK-34) */
   setTime(frac: number): void;
+  /** Flugzeugbuch bis auf eine Sorte füllen und die letzte „sehen“ (WH-AK-44) */
+  fillPlaneBook(): void;
   /** Vorräte setzen (WH-AK-34) */
   setFood(f: Record<string, number>): void;
 }

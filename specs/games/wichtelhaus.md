@@ -1,6 +1,6 @@
 # Spiel: Wichtelhaus
 
-**Status:** Abgenommen
+**Status:** Abgenommen · Abgenommen (Version 1.19 – Flugzeugmodell)
 **Slug:** `wichtelhaus`
 
 ## Zweck
@@ -236,6 +236,28 @@ Das Spiel macht **keine Gesundheitsversprechen**.
   Laptop im Wohnzimmer kann man, während er ihn benutzt, ebenfalls antippen.
 - Beschreibung auf der Startseite: „Ein kleiner Wichtel wohnt unter der Reformationskirche – der
   Eingang ist in den Treppenstufen. …“
+
+### Flugzeugmodell als Belohnung (Version 1.19, Feedback `fb_p3v50wwf`)
+
+- **Belohnung:** Sind alle 8 Sorten im Flugzeugbuch gesehen („8 von 8 gesehen“), sagt der Wichtel
+  einmal „Das Flugzeugbuch ist voll! Hier – ein Flugzeugmodell für dich!“, und im Buch steht unten
+  ein Bild des Modells mit „🎁 Belohnung: Flugzeugmodell“. Wer das Buch schon voll hat (alter
+  Spielstand), bekommt das Modell beim nächsten Laden. Es gibt genau **ein** Modell pro Haus.
+- **Verschenken:** In „Geschenk bringen“ erscheint dann als 20. Geschenk das **Flugzeugmodell ✈️**
+  (vorher nicht sichtbar). Es kann nur **einmal** verschenkt werden; danach steht es dort als
+  „gehört jetzt dem Wichtel ✓“ (ausgegraut). Wirkung: Spaß +20 %, Freundschaft wie bei anderen
+  Geschenken. Der Wichtel freut sich: „Ein echtes Flugzeug – nur ganz klein!“.
+- **Im Haus:** Danach steht das Modell sichtbar auf dem Regal im Wohnzimmer.
+- **Damit spielen:**
+  - Neue Tätigkeit „Flugzeug fliegen lassen“: Er hält das Modell hoch und „fliegt“ es langsam in
+    einem weichen Bogen durchs Zimmer (Zyklus ≥ 4 s), leises „Brrrm …“ in der Sprechblase.
+    Dauer etwa 20 s, Spaß +15 %.
+  - Er wählt sie manchmal selbst, wenn ihm langweilig ist (wie andere Spaß-Tätigkeiten).
+  - Beim Anklopfen gibt es die Bitte „✈️ Spiel mit dem Flugzeug!“ – nur wenn er das Modell hat;
+    er macht es je nach Laune (sonst freundliches „Jetzt nicht …“).
+  - Fliegt gerade ein echtes Flugzeug über das Haus, sagt er beim Spielen ab und zu (höchstens alle
+    2 Minuten) „Guck, genau wie meins!“.
+- Ruhe-Regeln gelten weiter: kein Druck, keine Punkte, nichts blinkt.
 
 ## Mehrere Wichtelhäuser (Version 1.17, Feedback `fb_tz6gn433`)
 
@@ -568,6 +590,14 @@ Flugverkehr** vorbei – live, aber ruhig.
 - **WH-AK-42** (Vitest) Klingeln: ein Klingeln holt ihn an die Tür (wie dreimal Klopfen); schläft
   er → nur Murmeln; danach 1 Minute Pause, die auch fürs Klopfen gilt. (E2E) Klingelknopf antippen
   → „DING-DONG!“-Blase, Wichtel ist an der Tür (Test-Hook).
+- **WH-AK-43** (Vitest) Flugzeugmodell: 7 von 8 Sorten → kein Modell, mit der 8. → Modell
+  freigeschaltet (einmal), gespeichert; alter Spielstand mit vollem Buch → Modell beim Laden; vor
+  der Freischaltung fehlt es in der Geschenkliste; nach dem Verschenken gehört es dem Wichtel und
+  ist nicht noch einmal verschenkbar; Spielen erhöht Spaß und ist nur mit Modell möglich.
+- **WH-AK-44** (E2E) Volles Flugzeugbuch (Test-Hook) → Belohnungs-Sprechblase und Modell im Buch →
+  „Geschenk bringen“ zeigt das Flugzeugmodell → verschenken → Test-Hook meldet „gehört dem
+  Wichtel“ → Anklopfen → „✈️ Spiel mit dem Flugzeug!“ → Test-Hook meldet die Tätigkeit
+  „Flugzeug fliegen lassen“ (oder ein freundliches Nein mit Sprechblase).
 - **WH-AK-10** Fokusverlust pausiert; Spiel erscheint im Portal mit Version 1.0.0.
 - **WH-AK-11** Ruhe-Regeln (Vitest + E2E): keine Zeitlimits, kein Verlieren, keine Punkte; alle
   Leerlauf-Animationen haben Zyklen ≥ 4 s (Atmen/Laterne 10 s); nichts blinkt schneller als 3 Hz;
