@@ -25,12 +25,13 @@ eigene Straße. Keine Aufgaben, keine Punkte, kein Zeitdruck – nur Erkunden.
 
 ## Daten (offen, mit Quellenangabe)
 
-| Was                                                       | Quelle                            | Lizenz                                   |
-| --------------------------------------------------------- | --------------------------------- | ---------------------------------------- |
-| Gebäude mit Dachform (LoD2)                               | Geobasis NRW (opengeodata.nrw.de) | Datenlizenz Deutschland – Zero 2.0       |
-| Straßen, Wege, Plätze, Gleise, Grün, Wasser, Bäume, Namen | OpenStreetMap                     | ODbL 1.0 („© OpenStreetMap-Mitwirkende“) |
+| Was                                                       | Quelle                             | Lizenz                                   |
+| --------------------------------------------------------- | ---------------------------------- | ---------------------------------------- |
+| Gebäude mit Dachform (LoD2)                               | Geobasis NRW (opengeodata.nrw.de)  | Datenlizenz Deutschland – Zero 2.0       |
+| Straßen, Wege, Plätze, Gleise, Grün, Wasser, Bäume, Namen | OpenStreetMap (über Overture Maps) | ODbL 1.0 („© OpenStreetMap-Mitwirkende“) |
 
-- **Aufbereitung vorab** mit einem Skript im Repo (`scripts/hilden-data.ts`), nicht im Browser:
+- **Aufbereitung vorab** mit Python-Skripten im Spiel-Ordner (`games/hilden/data-tools/`), nicht
+  im Browser:
   herunterladen, in Meter um einen festen Mittelpunkt umrechnen, Gebäude vereinfachen (Wände +
   Dachflächen, keine Fenster-Geometrie), in **Kacheln von 500 m × 500 m** zerlegen und kompakt
   speichern (`games/hilden/public/data/`). Die Daten liegen im Repo, damit Build und Tests ohne
@@ -98,7 +99,10 @@ eigene Straße. Keine Aufgaben, keine Punkte, kein Zeitdruck – nur Erkunden.
 - Je Kachel werden Gebäude zu **einem Mesh** zusammengefügt, Bäume als **Instancing**.
 - Reine Logik (Kachel-Auswahl nach Kamera, Koordinaten-Umrechnung, Sonnenstand, Link-Format,
   Speicherung) als testbares TypeScript.
-- Das Datenskript ist nur bei Datenupdates nötig (Netz: opengeodata.nrw.de, overpass-api.de).
+- Das Datenskript ist nur bei Datenupdates nötig (Netz: opengeodata.nrw.de und der öffentliche
+  Overture-Maps-Speicher auf Amazon S3, der die OSM-Daten fertig nach Ausschnitt filterbar
+  bereitstellt – der öffentliche Overpass-Server war dafür zu überlastet).
+- Straßen bekommen zusätzlich zu den OSM-Laternen etwa alle 35 m einen Lichtpunkt.
 
 ## Akzeptanzkriterien
 

@@ -1,42 +1,39 @@
-import type { JobId } from "./jobs.ts";
-import { BADGE_STARS } from "./jobs.ts";
+import type { View } from "./view.ts";
 
-export const KEY = "dampf.hilden.v1";
+export const KEY = "dampf.hilden.v2";
+export const OLD_KEYS = ["dampf.hilden.v1"];
 
 export interface SaveData {
-  version: 1;
-  house: 1 | 2 | 3 | null;
-  stars: Record<JobId, number>;
-  discovered: string[];
+  version: 2;
+  view: View | null;
+  /** Gewählte Tageszeit (0–24) oder null = echte Zeit */
+  hour: number | null;
 }
 
 export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem(key: string): void;
 }
 
-export const EMPTY: SaveData = Object.freeze({
-  version: 1,
-  house: null,
-  stars: Object.freeze({ post: 0, baker: 0, police: 0, fire: 0 }),
-  discovered: Object.freeze([]) as unknown as string[],
-}) as SaveData;
+export const EMPTY: SaveData = Object.freeze({ version: 2, view: null, hour: null }) as SaveData;
 
-const isCount = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 0;
+const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 export function load(store: KeyValueStore | null): SaveData {
   try {
+    for (const k of OLD_KEYS) store?.removeItem(k);
     const raw = store?.getItem(KEY);
     if (!raw) return EMPTY;
     const d = JSON.parse(raw) as Partial<SaveData> | null;
-    if (!d || d.version !== 1) return EMPTY;
-    if (d.house !== null && d.house !== undefined && ![1, 2, 3].includes(d.house)) return EMPTY;
-    const stars = { ...EMPTY.stars, ...(d.stars ?? {}) };
-    if (!Object.values(stars).every(isCount)) return EMPTY;
-    const discovered = Array.isArray(d.discovered)
-      ? d.discovered.filter((x) => typeof x === "string")
-      : [];
-    return { version: 1, house: d.house ?? null, stars, discovered };
+    if (!d || d.version !== 2) return EMPTY;
+    const v = d.view as Partial<View> | null | undefined;
+    const view =
+      v && num(v.x) && num(v.y) && num(v.h) && num(v.tilt) && num(v.rot)
+        ? { x: v.x, y: v.y, h: v.h, tilt: v.tilt, rot: v.rot }
+        : null;
+    const hour = num(d.hour) && d.hour >= 0 && d.hour <= 24 ? d.hour : null;
+    return { version: 2, view, hour };
   } catch {
     return EMPTY;
   }
@@ -51,12 +48,6 @@ export function save(store: KeyValueStore | null, data: SaveData): boolean {
     return false;
   }
 }
-
-export const addStar = (d: SaveData, job: JobId): SaveData => ({
-  ...d,
-  stars: { ...d.stars, [job]: d.stars[job] + 1 },
-});
-export const hasBadge = (d: SaveData, job: JobId) => d.stars[job] >= BADGE_STARS;
 
 export function browserStore(): KeyValueStore | null {
   try {
