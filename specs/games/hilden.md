@@ -1,6 +1,6 @@
 # Spiel: Mein Hilden
 
-**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß)
+**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß) · Entwurf (Version 2.2 – Boden)
 **Slug:** `hilden`
 **Name:** „Mein Hilden“
 
@@ -143,6 +143,29 @@ Augenhöhe durch die Straßen. Die Gebäude bleiben dieselben 3D-Gebäude wie vo
   Entlangrutschen. Startpunkt-Suche „nächster begehbarer Punkt auf einer Straße“ ebenfalls als
   Logik (aus den Straßen- und Wegeflächen, die schon in den Kacheln liegen).
 
+## Realistischerer Boden (Version 2.2, Entwurf)
+
+Vor allem zu Fuß soll der Boden nach Stadt aussehen statt nach einfarbigen Flächen. Alles bleibt
+im eigenen Miniatur-Stil (keine Fotos), Daten weiter aus OpenStreetMap.
+
+- **Gehwege mit Bordstein:** Entlang von Straßen in bebauten Gebieten (Wohn-, Sammel- und
+  Hauptstraßen) wird beidseitig ein ca. 2,5 m breiter Gehweg erzeugt – nicht an Feldwegen,
+  Autobahnen, Fußgängerzonen und nicht über Häuser oder Wasser. Er liegt **12 cm höher** als die
+  Fahrbahn und hat eine sichtbare Bordsteinkante. Das Männchen geht auf dem Gehweg entsprechend
+  höher (kein Stolpern, keine Kollision mit der Kante).
+- **Fahrbahnmarkierungen:** gestrichelte weiße Mittellinie auf Haupt- und Sammelstraßen;
+  **Zebrastreifen** dort, wo OSM einen markierten Überweg (Zebra, Ampel, „marked“) kennt,
+  quer zur Straße.
+- **Oberflächen mit Struktur** (berechnet im Shader, keine Bilder): Asphalt mit feinem Korn und
+  leichten Flecken, **Pflaster** in Fußgängerzonen und auf Plätzen sowie auf Wegen, die OSM als
+  gepflastert kennt, **Gehwegplatten** mit Fugen, Gras/Wiese mit Farbflecken, Wasser mit leichtem
+  Schimmer. Die Struktur ist nur in der Nähe sichtbar und verblasst mit der Entfernung – von oben
+  bleibt die Miniatur ruhig wie bisher.
+- **Kleine Dinge am Straßenrand** (aus OSM, nur in der Nähe gezeichnet): Laternenmasten (mit dem
+  Licht oben drauf), Bänke, Poller, Mülleimer und Brunnen als einfache Low-Poly-Formen.
+- **Größe und Tempo:** Die Daten wachsen um höchstens 4 MB (Gesamtgrenze bleibt 15 MB, je Kachel
+  1,5 MB); zu Fuß weiter flüssig auf dem Handy (Kleinkram nur im Umkreis von ca. 150 m).
+
 ## Akzeptanzkriterien
 
 - **HI-AK-20** (Vitest, Daten) Die Kacheln decken das ganze Stadtgebiet ab; es gibt mindestens
@@ -180,6 +203,16 @@ Augenhöhe durch die Straßen. Die Gebäude bleiben dieselben 3D-Gebäude wie vo
   Bereich; „👀“ schaltet in den Schulterblick (Männchen sichtbar) und zurück.
 - **HI-AK-34** (E2E) Vor der Reformationskirche erscheint ihr Info-Text; ein Link
   `#zu-fuss,…` startet zu Fuß an dieser Stelle.
+
+- **HI-AK-35** (Vitest, Daten) Gehwege: Entlang der Hofstraße gibt es Gehwegflächen, an der
+  Mittelstraße (Fußgängerzone) nicht; Gehwege überlappen keine Gebäude; Daten insgesamt
+  ≤ 15 MB, je Kachel ≤ 1,5 MB.
+- **HI-AK-36** (Vitest) Bordstein: Aus Gehweg-Dreiecken entstehen Kanten nur am Rand (nicht innen);
+  Bodenhöhe zu Fuß ist auf dem Gehweg 0,12 m, auf der Fahrbahn 0.
+- **HI-AK-37** (Vitest, Daten) Markierungen und Kleinkram: Es gibt Zebrastreifen, Mittellinien,
+  Bänke und Laternen in den Daten; ein Zebrastreifen liegt quer zur Straße.
+- **HI-AK-38** (E2E) Zu Fuß werden Gehwege, Markierungen und Kleinkram gezeichnet (Test-Hook:
+  Anzahl > 0); von oben aus großer Höhe wird kein Kleinkram gezeichnet.
 
 Die alten Kriterien HI-AK-01 bis HI-AK-11 (Raster, Matti, Haus, Berufe) entfallen mit 2.0.
 
