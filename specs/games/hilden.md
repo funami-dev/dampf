@@ -1,6 +1,6 @@
 # Spiel: Mein Hilden
 
-**Status:** Entwurf (Version 2.0 – Miniatur-Stadt)
+**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt)
 **Slug:** `hilden`
 **Name:** „Mein Hilden“
 
