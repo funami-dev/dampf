@@ -24,12 +24,22 @@ interface HiState {
   lightsOn: boolean;
   labels: string[];
   flying: boolean;
+  mode: "oben" | "zu-fuss";
+  walker: { x: number; y: number; dir: number; pitch: number } | null;
+  shoulder: boolean;
+  figureVisible: boolean;
+  camY: number;
+  wallDist: number | null;
+  inside: boolean;
+  transition: boolean;
 }
 interface Hooks {
   state(): HiState;
   placeScreen(id: string): [number, number] | null;
   place(id: string): [number, number] | null;
   setView(v: View): void;
+  faceWall(): number | null;
+  walkTo(x: number, y: number, dir: number): void;
 }
 
 declare global {
@@ -262,4 +272,156 @@ test("HI-AK-12: Fokusverlust pausiert", async ({ page }) => {
   await expect.poll(async () => (await state(page)).paused).toBe(true);
   await page.getByRole("button", { name: "Weiterspielen" }).click();
   await expect.poll(async () => (await state(page)).paused).toBe(false);
+});
+
+async function walking(page: Page) {
+  await expect
+    .poll(
+      async () => {
+        const s = await state(page);
+        return s.mode === "zu-fuss" && !s.transition && s.loading === 0;
+      },
+      { timeout: 60_000 },
+    )
+    .toBe(true);
+}
+
+test("HI-AK-32: Zu Fuß – Ego-Sicht, gehen, umschauen, Wand, zurück nach oben", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  test.setTimeout(180_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByRole("button", { name: "🚶 Zu Fuß" }).click();
+  await walking(page);
+  const s0 = await state(page);
+  expect(s0.camY).toBeCloseTo(1.6, 1);
+  expect(s0.inside).toBe(false);
+  expect(s0.hash).toMatch(/^#zu-fuss,/);
+
+  // Umschauen mit der Maus
+  const c = await stageCenter(page);
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.down();
+  await page.mouse.move(c.x + 160, c.y, { steps: 5 });
+  await page.mouse.up();
+  const s1 = await state(page);
+  expect(s1.walker!.dir).not.toBeCloseTo(s0.walker!.dir, 0);
+
+  // Zur nächsten Wand drehen und lange dagegen laufen: bleibt davor stehen
+  const d = await hooks(page, (h) => h.faceWall());
+  expect(d).not.toBeNull();
+  const before = (await state(page)).walker!;
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(1200);
+  const mid = (await state(page)).walker!;
+  expect(Math.hypot(mid.x - before.x, mid.y - before.y)).toBeGreaterThan(0.3);
+  await expect
+    .poll(async () => (await state(page)).wallDist!, { timeout: 30_000 })
+    .toBeLessThan(0.35);
+  await page.waitForTimeout(1500);
+  await page.keyboard.up("KeyW");
+  const s2 = await state(page);
+  expect(s2.inside).toBe(false);
+  expect(s2.wallDist!).toBeGreaterThan(0.25);
+
+  // Zurück nach oben über der aktuellen Stelle
+  await page.getByRole("button", { name: "🗺️ Von oben" }).click();
+  await expect.poll(async () => (await state(page)).mode).toBe("oben");
+  await expect.poll(async () => (await state(page)).flying, { timeout: 10_000 }).toBe(false);
+  const s3 = await state(page);
+  expect(Math.hypot(s3.view.x - s2.walker!.x, s3.view.y - s2.walker!.y)).toBeLessThan(5);
+  expect(s3.camY).toBeGreaterThan(100);
+  await expectNoErrors(errors);
+});
+
+test("HI-AK-33: Zu Fuß am Handy – Joystick, Wischen, Schulterblick", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobile");
+  test.setTimeout(150_000);
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByRole("button", { name: "🚶 Zu Fuß" }).tap();
+  await walking(page);
+  const vp = page.viewportSize()!;
+  const stick = page.getByRole("slider", { name: "Laufen" });
+  for (const el of [
+    stick,
+    page.getByRole("button", { name: "🗺️ Von oben" }),
+    page.getByRole("button", { name: "Schulterblick" }),
+    page.getByRole("button", { name: "Menü" }),
+  ]) {
+    await expect(el).toBeVisible();
+    const b = (await el.boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.y + b.height).toBeLessThanOrEqual(vp.height + 0.5);
+    expect(b.x + b.width).toBeLessThanOrEqual(vp.width + 0.5);
+  }
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, pts: { x: number; y: number }[]) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: pts.map((p, id) => ({ ...p, id })),
+    });
+
+  // Wischen rechts dreht den Blick
+  const s0 = await state(page);
+  const rx = vp.width * 0.75;
+  const ry = vp.height * 0.45;
+  await touch("touchStart", [{ x: rx, y: ry }]);
+  for (let k = 1; k <= 5; k++) await touch("touchMove", [{ x: rx - k * 15, y: ry }]);
+  await touch("touchEnd", []);
+  const s1 = await state(page);
+  expect(s1.walker!.dir).not.toBeCloseTo(s0.walker!.dir, 0);
+
+  // Joystick bewegt (in welche Richtung auch immer frei ist)
+  const b = (await stick.boundingBox())!;
+  const cx = b.x + b.width / 2;
+  const cy = b.y + b.height / 2;
+  let moved = 0;
+  for (const [dx, dy] of [
+    [0, -45],
+    [0, 45],
+    [45, 0],
+    [-45, 0],
+  ] as const) {
+    const p0 = (await state(page)).walker!;
+    await touch("touchStart", [{ x: cx, y: cy }]);
+    await touch("touchMove", [{ x: cx + dx, y: cy + dy }]);
+    await page.waitForTimeout(900);
+    await touch("touchEnd", []);
+    const p1 = (await state(page)).walker!;
+    moved = Math.max(moved, Math.hypot(p1.x - p0.x, p1.y - p0.y));
+    if (moved > 0.3) break;
+  }
+  expect(moved).toBeGreaterThan(0.3);
+
+  // Schulterblick zeigt das Männchen, nochmal tippen → Ego-Sicht
+  await page.getByRole("button", { name: "Schulterblick" }).tap();
+  await expect.poll(async () => (await state(page)).figureVisible).toBe(true);
+  expect((await state(page)).camY).toBeGreaterThan(1.9);
+  await page.getByRole("button", { name: "Schulterblick" }).tap();
+  await expect.poll(async () => (await state(page)).figureVisible).toBe(false);
+  expect((await state(page)).camY).toBeCloseTo(1.6, 1);
+  await expectNoErrors(errors);
+});
+
+test("HI-AK-34: Zu Fuß an der Reformationskirche, Link startet zu Fuß", async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = trackErrors(page);
+  await open(page);
+  const [x, y] = (await hooks(page, (h) => h.place("reformationskirche")))!;
+  await hooks(page, (h, a) => h.walkTo((a as number[])[0]!, (a as number[])[1]!, 0), [x, y]);
+  await walking(page);
+  await expect.poll(async () => (await state(page)).info).toMatch(/Reformationskirche/);
+  await expect(page.getByRole("dialog")).toContainText("Reformationskirche");
+
+  // Link übernimmt die Fußposition
+  await expect.poll(async () => (await state(page)).hash).toMatch(/^#zu-fuss,/);
+  const { hash, walker } = await state(page);
+  await page.goto("about:blank");
+  await page.goto(`/games/hilden/?e2e${hash}`);
+  await walking(page);
+  const s = await state(page);
+  expect(Math.hypot(s.walker!.x - walker!.x, s.walker!.y - walker!.y)).toBeLessThan(0.5);
+  expect(s.camY).toBeCloseTo(1.6, 1);
+  await expectNoErrors(errors);
 });

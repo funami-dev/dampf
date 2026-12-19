@@ -17,6 +17,8 @@ interface Item {
 }
 
 const MAX_DIST = { s: 950, p: 2600, e: 1800, w: 2400, o: 4200 } as const;
+/** Zu Fuß: nur was in der Nähe ist, wie Straßenschilder */
+const WALK_DIST = { s: 130, p: 110, e: 90, w: 90, o: 45 } as const;
 const BASE_PRIO = { o: 0, w: 20, p: 30, e: 40, s: 100 } as const;
 
 export class Labels {
@@ -50,7 +52,8 @@ export class Labels {
     };
   }
 
-  update(camera: THREE.PerspectiveCamera, width: number, height: number) {
+  update(camera: THREE.PerspectiveCamera, width: number, height: number, walking = false) {
+    const lift = walking ? 2.8 : 0.5;
     const cam = camera.position;
     const cands: { it: Item; sx: number; sy: number; ang: number; box: number[]; score: number }[] =
       [];
@@ -58,15 +61,15 @@ export class Labels {
       const dx = it.x - cam.x;
       const dz = -it.y - cam.z;
       const dist = Math.hypot(dx, dz, cam.y);
-      if (dist > it.maxDist) continue;
-      this.v.set(it.x, 0.5, -it.y).project(camera);
+      if (dist > (walking ? WALK_DIST[it.kind] : it.maxDist)) continue;
+      this.v.set(it.x, lift, -it.y).project(camera);
       if (this.v.z > 1 || Math.abs(this.v.x) > 1.1 || Math.abs(this.v.y) > 1.1) continue;
       const sx = (this.v.x * 0.5 + 0.5) * width;
       const sy = (-this.v.y * 0.5 + 0.5) * height;
       let ang = 0;
-      if (it.kind === "s") {
+      if (it.kind === "s" && !walking) {
         const r = (it.a * Math.PI) / 180;
-        this.w.set(it.x + Math.cos(r) * 10, 0.5, -(it.y + Math.sin(r) * 10)).project(camera);
+        this.w.set(it.x + Math.cos(r) * 10, lift, -(it.y + Math.sin(r) * 10)).project(camera);
         const ex = (this.w.x * 0.5 + 0.5) * width;
         const ey = (-this.w.y * 0.5 + 0.5) * height;
         ang = (Math.atan2(ey - sy, ex - sx) * 180) / Math.PI;

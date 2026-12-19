@@ -1,6 +1,6 @@
 # Spiel: Mein Hilden
 
-**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt)
+**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß)
 **Slug:** `hilden`
 **Name:** „Mein Hilden“
 
@@ -104,6 +104,45 @@ eigene Straße. Keine Aufgaben, keine Punkte, kein Zeitdruck – nur Erkunden.
   bereitstellt – der öffentliche Overpass-Server war dafür zu überlastet).
 - Straßen bekommen zusätzlich zu den OSM-Laternen etwa alle 35 m einen Lichtpunkt.
 
+## Zu Fuß unterwegs (Version 2.1)
+
+Neben der Vogelperspektive gibt es einen zweiten Modus: Man geht mit einem kleinen Männchen auf
+Augenhöhe durch die Straßen. Die Gebäude bleiben dieselben 3D-Gebäude wie von oben.
+
+- **Hineinspringen:** Knopf „🚶 Zu Fuß“ (oben, neben „Menü“). Das Männchen erscheint auf dem
+  Weg/der Straße, die der Bildmitte am nächsten liegt; die Kamera fährt weich hinunter. Knopf
+  „🗺️ Von oben“ bringt zurück in die Vogelperspektive über die Stelle, an der man gerade steht.
+- **Ansicht:** Standard ist die **Ego-Sicht** (Augenhöhe 1,6 m, Blickwinkel etwas weiter als von
+  oben). Mit „👀 Schulterblick“ (Taste V) sieht man das Männchen von schräg hinten; die Kamera
+  rückt vor Hauswänden näher heran, damit sie nicht in Gebäuden steckt.
+- **Das Männchen:** eigene, einfache Low-Poly-Figur (Kopf, Körper, Arme, Beine) mit
+  Laufbewegung; in der Ego-Sicht nicht zu sehen.
+- **Bewegung:** Gehen ca. 1,4 m/s, Rennen ca. 4 m/s. Das Männchen kann **nicht durch Häuser**
+  laufen (Wände aus den Gebäudedaten, es rutscht an Wänden entlang); Straßen, Plätze, Wiesen und
+  Wege sind frei begehbar. Das Gebiet endet am Rand der Kacheln.
+- **Bedienung zu Fuß:**
+
+  | Aktion        | Maus / Tastatur                       | Touch                     |
+  | ------------- | ------------------------------------- | ------------------------- |
+  | Gehen         | W A S D / Pfeile                      | Joystick links unten      |
+  | Rennen        | Umschalt                              | Joystick ganz ausdrücken  |
+  | Umschauen     | Maus ziehen (links oder rechts) / Q E | rechte Bildhälfte wischen |
+  | Schulterblick | V                                     | Knopf „👀“                |
+  | Zurück        | Esc → Menü, Knopf „🗺️ Von oben“       | Knopf „🗺️ Von oben“       |
+
+- **Beschriftungen zu Fuß:** Straßenschilder-Stil – nur Namen der nahen Straßen (bis ca. 60 m) und
+  der nahen Orte; ★-Wahrzeichen zeigen ihren Info-Text, wenn man davorsteht (bis ca. 25 m).
+- **Tag und Nacht** gelten genauso; nachts leuchten Fenster und Laternen auf Augenhöhe.
+- **Darstellung:** In der Nähe immer volle Gebäude und Bäume; Sichtweite zu Fuß ca. 700 m mit
+  Dunst. Die Wände bekommen von Nahem keine neue Geometrie (weiter nur die gemalten Fenster).
+- **Link und Speicherung:** Zu Fuß steht im Link `#zu-fuss,x,y,blickrichtung`; ein solcher Link
+  startet direkt zu Fuß an dieser Stelle. Gespeichert wird der zuletzt benutzte Modus mit Position
+  (`dampf.hilden.v2` bleibt, neues Feld `walk`).
+- **Technik:** Kollision als reine, testbare Logik: Wände aller geladenen Kacheln als Strecken
+  (aus den Dachkanten wie beim Zeichnen), das Männchen als Kreis (Radius 0,3 m), Wegschieben und
+  Entlangrutschen. Startpunkt-Suche „nächster begehbarer Punkt auf einer Straße“ ebenfalls als
+  Logik (aus den Straßen- und Wegeflächen, die schon in den Kacheln liegen).
+
 ## Akzeptanzkriterien
 
 - **HI-AK-20** (Vitest, Daten) Die Kacheln decken das ganze Stadtgebiet ab; es gibt mindestens
@@ -130,11 +169,25 @@ eigene Straße. Keine Aufgaben, keine Punkte, kein Zeitdruck – nur Erkunden.
 - **HI-AK-29** (E2E) Antippen der Reformationskirche zeigt ihren Info-Text.
 - **HI-AK-12** Fokusverlust pausiert die Darstellung (spart Akku).
 
+- **HI-AK-30** (Vitest) Kollision: Das Männchen kommt nicht durch eine Wand, rutscht schräg an ihr
+  entlang und bleibt in freien Bereichen unbehindert; Startpunkt liegt auf einer Straße und nicht
+  in einem Gebäude.
+- **HI-AK-31** (Vitest) Link `#zu-fuss,x,y,richtung` ↔ Zustand; kaputt → Vogelperspektive.
+- **HI-AK-32** (E2E Desktop) „Zu Fuß“ → Ego-Sicht auf Augenhöhe; W bewegt vorwärts, Maus ziehen
+  dreht den Blick; gegen eine Hauswand laufen bleibt davor stehen; „Von oben“ → zurück in die
+  Vogelperspektive über der aktuellen Stelle.
+- **HI-AK-33** (E2E Mobile) Joystick bewegt, Wischen rechts dreht den Blick; Knöpfe im sicheren
+  Bereich; „👀“ schaltet in den Schulterblick (Männchen sichtbar) und zurück.
+- **HI-AK-34** (E2E) Vor der Reformationskirche erscheint ihr Info-Text; ein Link
+  `#zu-fuss,…` startet zu Fuß an dieser Stelle.
+
 Die alten Kriterien HI-AK-01 bis HI-AK-11 (Raster, Matti, Haus, Berufe) entfallen mit 2.0.
 
-## Nicht-Ziele (Version 2.0)
+## Nicht-Ziele (Version 2.0/2.1)
 
-- Keine Spielfigur, keine Aufgaben, keine Punkte (Matti und die Berufe entfallen).
+- Keine Aufgaben, keine Punkte (Matti und die Berufe entfallen); das Männchen ist nur zum
+  Herumgehen da.
 - Kein Wetter, kein Verkehr, keine Passanten, kein Sound (vielleicht später).
+- Zu Fuß: kein Springen, keine Treppen/Brücken-Höhen (alles auf einer Ebene).
 - Keine Innenräume, keine Adresssuche, keine Hausnummern, kein Mehrspieler.
 - Keine Fotos/Luftbilder als Textur (nur eigener Miniatur-Stil).
