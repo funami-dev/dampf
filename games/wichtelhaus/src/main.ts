@@ -44,11 +44,13 @@ import {
   catchUp,
   dayOf,
   foodCount,
-  giftedToday,
+  giftChoices,
+  giftUsed,
   giveGift,
   hasLight,
   isNight,
   notePlane,
+  rewardPlaneModel,
   newWichtel,
   bellRings,
   save,
@@ -440,8 +442,11 @@ function enterHouse(id: string) {
   closeDrawer();
   showUi(true);
   sound.setVolume(w.volume, w.muted);
-  say(`Schön, dass du wieder da bist!`, 5);
+  // altes volles Flugzeugbuch: Belohnung beim Laden (WH-AK-43)
+  const reward = rewardPlaneModel(w);
+  say(reward ?? `Schön, dass du wieder da bist!`, reward ? 7 : 5);
 }
+let mineSaidAt = -Infinity;
 /** beim Hauswechsel: alles Vorübergehende vom vorigen Haus vergessen */
 function resetRuntime() {
   walker.init = false;
@@ -521,14 +526,14 @@ function openShop() {
 function openGift() {
   if (!world) return;
   const w = world;
-  const all = Object.keys(GIFTS) as Gift[];
-  const left = all.filter((g) => !giftedToday(w, g)).length;
+  const all = giftChoices(w);
+  const left = all.filter((g) => !giftUsed(w, g)).length;
   const el = drawer(
     `<h2>🎁 Geschenk</h2><p>${left ? "Was möchtest du schenken? Jedes Geschenk einmal am Tag." : `Heute hat ${words(w).er} schon alles bekommen. Morgen wieder!`}</p>
     <div class="wh-choices wh-gifts">${all
       .map(
         (g) =>
-          `<button class="wh-btn" type="button" data-g="${g}" ${giftedToday(w, g) ? "disabled" : ""}>${GIFTS[g].icon} ${GIFTS[g].name}</button>`,
+          `<button class="wh-btn" type="button" data-g="${g}" ${giftUsed(w, g) ? "disabled" : ""}>${GIFTS[g].icon} ${GIFTS[g].name}${g === "flugzeug" && w.planeModel === "geschenkt" ? ` – gehört jetzt ${words(w).demWichtel} ✓` : ""}</button>`,
       )
       .join("")}</div>`,
     "Geschenk",
@@ -602,6 +607,10 @@ function openKnock() {
     ["flugzeuge", "✈️ Schau mal die Flugzeuge!"],
     ["computer", "💻 Benutz den Computer!"],
     ["stadt", "🏙️ Geh in die Stadt!"],
+    // nur, wenn er das Flugzeugmodell hat (WH-AK-43)
+    ...(w.planeModel === "geschenkt"
+      ? ([["modellflug", "✈️ Spiel mit dem Flugzeug!"]] as [Request, string][])
+      : []),
   ];
   const el = drawer(
     `<h2>🚪 Anklopfen</h2><p>Worum möchtest du ${escapeHtml(w.name)} bitten?</p>
@@ -634,6 +643,14 @@ const TASKS: [string, string, () => void][] = [
 ];
 let task: { id: string; started: number; done: boolean } | null = null;
 
+/** Sorte ins Flugzeugbuch; ist es damit voll, gibt es das Flugzeugmodell (WH-AK-28/43) */
+function seePlane(w: World, c: Category) {
+  if (!notePlane(w, c)) return;
+  const reward = rewardPlaneModel(w);
+  say(`Neu im Flugzeugbuch: ${CATEGORY_NAMES[c]}!${reward ? ` ${reward}` : ""}`, reward ? 7 : 4);
+  save(store, w);
+}
+
 /** Flugzeugbuch: alle Sorten, gesehene mit Bild (WH-AK-28) */
 const planePics = new Map<Category, string>();
 function openPlaneBook() {
@@ -651,6 +668,13 @@ function openPlaneBook() {
         has ? CATEGORY_NAMES[c] : "?"
       }</span></li>`;
     }).join("")}</ul>
+    ${
+      world.planeModel === "keins"
+        ? ""
+        : `<p class="wh-reward">🎁 Belohnung: Flugzeugmodell ✈️${
+            world.planeModel === "geschenkt" ? ` – gehört jetzt ${words(world).demWichtel}` : ""
+          }</p>`
+    }
     <p><small>Tipp ein Flugzeug am Himmel an, dann kommt es ins Buch.</small></p>`,
     "Flugzeugbuch",
   );
@@ -972,6 +996,17 @@ function tick(dt: number) {
       say(watchRemark(traffic.planes, isNight(w.t), w.activity.room === "dachboden"), 6);
     }
   }
+  // mit dem Modell spielen, während ein echtes Flugzeug vorbeizieht (WH-AK-43)
+  if (
+    w.activity.kind === "modellflug" &&
+    arrivedFor === w.activity &&
+    traffic.planes.length > 0 &&
+    clock - mineSaidAt > 120 &&
+    clock > bubbleUntil
+  ) {
+    mineSaidAt = clock;
+    say("Guck, genau wie meins!", 4);
+  }
   updateScope(w);
   // Ruhe-Tätigkeit durch Halten (3 s)
   if (task && !task.done) {
@@ -1103,6 +1138,28 @@ const following = () => outsideX !== null && !!world && followOff !== world.acti
 let nobodyFor: unknown = null;
 /** Laptop im Wohnzimmer zum Antippen (WH-AK-37) */
 let laptopHit: { x: number; y: number; w: number; h: number } | null = null;
+/** spielt er gerade sichtbar mit dem Flugzeugmodell? (Test-Hook, WH-AK-44) */
+let planeFlying = false;
+
+/**
+ * Kleines Flugzeugmodell (WH-AK-43): weiß mit rotem Streifen, ~14 Einheiten lang.
+ * (cx, by) = Mitte unten, dir = Flugrichtung (1 rechts, -1 links).
+ */
+function modelPlane(
+  F: (x: number, y: number, w: number, h: number, c: number, a?: number) => void,
+  cx: number,
+  by: number,
+  dir: number,
+) {
+  const R = (x: number, y: number, w: number, h: number, c: number) =>
+    F(dir > 0 ? cx + x : cx - x - w, by + y, w, h, c);
+  R(-7, -5, 14, 3, 0xf4f6f7); // Rumpf
+  R(7, -4, 1, 2, 0xdfe4e8); // Nase
+  R(-7, -8, 2, 3, 0xc0392b); // Leitwerk
+  R(-6, -3, 12, 1, 0xc0392b); // Streifen
+  R(-1, -2, 5, 2, 0x9aa7b0); // Flügel
+  for (let i = 0; i < 3; i++) R(1 + i * 2, -5, 1, 1, 0x5dade2); // Fenster
+}
 /** wie oft die Glocke geläutet hat (Test-Hook) */
 let bells = 0;
 type Rect = (x: number, y: number, w: number, h: number, c: number, a?: number) => void;
@@ -1523,10 +1580,7 @@ class HouseScene extends Phaser.Scene {
         return;
       }
       tip.textContent = `✈️ ${hit.text}`;
-      if (world && notePlane(world, hit.cat)) {
-        say(`Neu im Flugzeugbuch: ${CATEGORY_NAMES[hit.cat]}!`, 4);
-        save(store, world);
-      }
+      if (world) seePlane(world, hit.cat);
       tip.style.left = `${Math.max(8, Math.min(r.width - 290, hit.x - 140))}px`;
       tip.style.top = `${Math.max(60, hit.y + 18)}px`;
       tip.hidden = false;
@@ -2172,6 +2226,14 @@ class HouseScene extends Phaser.Scene {
           ] as const)
             F(px + dx, sill + dy, ww, hh, 0x3f8a3a);
         }
+        // Flugzeugmodell oben auf dem Regal (WH-AK-43), außer er spielt gerade damit
+        if (
+          w?.planeModel === "geschenkt" &&
+          !(w.activity.kind === "modellflug" && arrivedFor === w.activity)
+        ) {
+          const rg = at("regal");
+          modelPlane(F, rg.x + rg.w / 2, rg.y - 1, 1);
+        }
         // ruhiges Kaminfeuer (Zyklus 6 s, kein Flackern)
         const kz = at("kamin");
         const fl = sway(clock / slow, IDLE_CYCLES.kerze!);
@@ -2362,6 +2424,20 @@ class HouseScene extends Phaser.Scene {
       outsideX = ex;
       followBox = { x: X(ex - 40), y: Y(doorAt.y - 50), w: 80 * k, h: 60 * k };
     }
+    // Flugzeugmodell fliegen lassen (WH-AK-43): weicher Bogen um ihn herum, Zyklus 6 s
+    planeFlying = false;
+    if (w.activity.kind === "modellflug" && !walker.moving) {
+      const ph = ((clock / slow) % 6) / 6;
+      const ang = ph * Math.PI * 2;
+      const px = walker.x + Math.sin(ang) * 16;
+      const py = walker.y - 28 - Math.cos(ang) * 5;
+      const T = (xx: number, yy: number, ww: number, hh: number, c: number, a = 1) => {
+        f.fillStyle(c, a);
+        f.fillRect(X(xx), Y(yy), ww * k, hh * k);
+      };
+      modelPlane(T, px, py, Math.cos(ang) >= 0 ? 1 : -1);
+      planeFlying = true;
+    }
     // Laptop im Wohnzimmer, solange er ihn benutzt (WH-AK-37)
     laptopHit = null;
     if (w.activity.kind === "computer" && w.activity.room === "wohnzimmer" && !walker.moving) {
@@ -2518,6 +2594,8 @@ if (debugEnabled) {
       dings: toks.filter((t) => t.bell && clock - t.at < TOK_SECONDS).length,
       girl: world?.girl ?? false,
       laptop: !!laptopHit,
+      planeModel: world?.planeModel ?? "keins",
+      planeFlying,
       advent: {
         season: inSeason(),
         calendar: !!calHit,
@@ -2581,6 +2659,11 @@ if (debugEnabled) {
     },
     setFriendship: (n: number) => {
       if (world) world.friendship = n;
+    },
+    fillPlaneBook: () => {
+      if (!world) return;
+      world.planesSeen = CATEGORIES.slice(0, -1);
+      seePlane(world, CATEGORIES[CATEGORIES.length - 1]!);
     },
   };
 }

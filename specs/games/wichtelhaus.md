@@ -1,6 +1,6 @@
 # Spiel: Wichtelhaus
 
-**Status:** Abgenommen · Entwurf (Version 1.19 – Flugzeugmodell)
+**Status:** Abgenommen · Abgenommen (Version 1.19 – Flugzeugmodell)
 **Slug:** `wichtelhaus`
 
 ## Zweck
