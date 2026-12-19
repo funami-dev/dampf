@@ -1,7 +1,7 @@
 {
   "slug": "hilden",
   "title": "Mein Hilden",
-  "description": "Lauf mit Matti in 3D durch Hilden, such dir ein Haus aus und arbeite als Postbote, Bäcker, Polizist oder bei der Feuerwehr.",
+  "description": "Ganz Hilden als 3D-Miniatur: dreh, zoom und find deine Straße – mit Tag und Nacht wie gerade draußen.",
   "thumbnail": "thumbnail.png",
   "controls": {
     "keyboard": true,
@@ -10,8 +10,20 @@
   "status": "published",
   "order": 50,
   "addedAt": "2026-11-01",
-  "version": "1.1.1",
+  "version": "2.0.0",
   "changelog": [
+    {
+      "version": "2.0.0",
+      "date": "2026-12-19",
+      "time": "11:45",
+      "items": [
+        "Ganz neu: Ganz Hilden als Miniatur-Stadt mit allen Häusern, Straßen, Parks und der Itter",
+        "Ziehen, drehen und zoomen – und deine eigene Straße finden",
+        "Tag und Nacht wie jetzt gerade in Hilden, nachts leuchten Fenster und Laternen",
+        "Im Menü: zu Orten wie Altem Markt, Hofstraße oder Wilhelm-Busch-Schule fliegen",
+        "Matti und die Berufe gibt es nicht mehr"
+      ]
+    },
     {
       "version": "1.1.1",
       "date": "2026-11-11",
