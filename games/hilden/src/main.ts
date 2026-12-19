@@ -39,6 +39,8 @@ import {
 } from "./render/tileMesh.ts";
 import { Labels } from "./render/labels.ts";
 import { buildFigure } from "./render/figure.ts";
+import { BusFleet, StopSigns, busWindowMaterial } from "./render/bus.ts";
+import { busesAt, outdated, prepare, type Bus, type O3, type O3Data } from "./logic/bus.ts";
 import {
   EYE,
   PITCH_LIMIT,
@@ -152,6 +154,38 @@ let paused = false;
 let overlay: HTMLElement | null = null;
 let dirty = true;
 let labels: Labels | null = null;
+// --- Ortsbus O3 (Version 2.3) ---
+let o3: O3 | null = null;
+const fleet = new BusFleet();
+scene.add(fleet.group);
+let stopSigns: StopSigns | null = null;
+let stopSignsShown = 0;
+/** Testzeit für die Busse (null = echte Zeit) */
+let busTime: number | null = null;
+let busUpdated = -Infinity;
+const busNow = () => new Date(busTime ?? Date.now());
+async function loadO3() {
+  try {
+    const r = await fetch(`${DATA}o3.json`);
+    if (!r.ok) return;
+    o3 = prepare((await r.json()) as O3Data);
+    stopSigns = new StopSigns(o3.data.stops);
+    scene.add(stopSigns.group);
+    dirty = true;
+  } catch {
+    o3 = null;
+  }
+}
+/** Busse bewegen: von nah jedes Bild, von weit oben 5× pro Sekunde */
+function updateBuses(now: number) {
+  if (!o3 || paused) return;
+  const near = !!walker || view.h < 400;
+  if (!near && now - busUpdated < 200) return;
+  busUpdated = now;
+  const buses = busesAt(o3, busNow());
+  if (buses.length || fleet.shown.length) dirty = true;
+  fleet.update(buses, o3.data.line, walker ? 1 : Math.max(1, Math.min(2.5, view.h / 300)));
+}
 let sun: Sun = sunPosition(new Date());
 let light: Light = lightFor(sun);
 let lastSun = 0;
@@ -195,6 +229,7 @@ async function start() {
     view = clampView({ x: w.x, y: w.y, h: 300, tilt: 45, rot: w.dir }, bounds);
   }
   labels = new Labels($(".hi-labels"), index.labels, index.places);
+  void loadO3();
   dirty = true;
 }
 
@@ -321,6 +356,7 @@ function updateSun(force = false) {
   hemi.groundColor.set(0xb7a98a).lerp(new THREE.Color(0x2a2f45), light.night);
   windowUniforms.uGlow.value = light.lightsOn ? Math.max(light.glow, 0.15) : 0;
   lampMaterial.opacity = light.lightsOn ? Math.max(light.glow, 0.15) : 0;
+  busWindowMaterial.emissiveIntensity = light.lightsOn ? 0.5 + light.glow * 0.4 : 0;
   stage.classList.toggle("hi-night", light.night > 0.55);
   dirty = true;
 }
@@ -790,8 +826,42 @@ function screenOf(x: number, y: number): [number, number] | null {
   return [r.left + (v.x * 0.5 + 0.5) * r.width, r.top + (-v.y * 0.5 + 0.5) * r.height];
 }
 
+const tapRay = new THREE.Raycaster();
+function busUnder(cx: number, cy: number): Bus | null {
+  const r = canvas.getBoundingClientRect();
+  tapRay.setFromCamera(
+    new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1),
+    camera,
+  );
+  const hit = fleet.pick(tapRay);
+  if (hit) return hit;
+  // von weit oben ist der Bus winzig: auch knapp daneben zählt
+  let best: Bus | null = null;
+  let bestD = 30;
+  for (const b of fleet.shown) {
+    const s = screenOf(b.x, b.y);
+    if (!s) continue;
+    const d = Math.hypot(s[0] - cx, s[1] - cy);
+    if (d < bestD) {
+      bestD = d;
+      best = b;
+    }
+  }
+  return best;
+}
+const busText = (b: Bus) =>
+  b.atStop && b.atStop !== b.nextStop
+    ? `hält gerade: ${b.atStop} · nächster Halt ${b.nextStop}`
+    : `nächster Halt ${b.nextStop}`;
+
 function tap(cx: number, cy: number) {
-  if (!index || walker) return;
+  if (!index) return;
+  const bus = busUnder(cx, cy);
+  if (bus && o3) {
+    showText(`🚌 ${o3.data.line} → ${bus.head}`, busText(bus));
+    return;
+  }
+  if (walker) return;
   let best: Place | null = null;
   let bestD = 44;
   for (const p of index.places) {
@@ -810,12 +880,15 @@ function tap(cx: number, cy: number) {
 
 let infoText: string | null = null;
 function showInfo(p: Place) {
-  infoText = p.info ?? p.n;
+  showText(`★ ${p.n}`, p.info ?? p.n);
+}
+function showText(title: string, text: string) {
+  infoText = `${title} · ${text}`;
   infoEl.innerHTML = "";
   const b = document.createElement("b");
-  b.textContent = `★ ${p.n}`;
+  b.textContent = title;
   const t = document.createElement("div");
-  t.textContent = infoText;
+  t.textContent = text;
   const close = document.createElement("button");
   close.className = "hi-btn";
   close.type = "button";
@@ -875,6 +948,13 @@ function openMenu() {
           `<button class="hi-btn" type="button" data-place="${p.id}">${p.star ? "★ " : ""}${p.n}</button>`,
       )
       .join("")}</div>
+    ${
+      o3
+        ? `<h3>Bus</h3><button class="hi-btn" type="button" data-a="bus">🚌 Bus ${o3.data.line} finden</button>${
+            outdated(o3, busNow()) ? "<p><small>Fahrplan veraltet</small></p>" : ""
+          }`
+        : ""
+    }
     <h3>Tageszeit</h3>
     <div class="hi-time">
       <input type="range" min="0" max="24" step="0.25" value="${hour}" aria-label="Tageszeit" />
@@ -888,7 +968,13 @@ function openMenu() {
     <p><small>Von oben: Verschieben: ziehen oder W A S D · Drehen/Neigen: rechte Maustaste oder Q E / R F,
       auf dem Handy mit zwei Fingern · Zoomen: Mausrad, + − oder zwei Finger · ★ antippen</small></p>
     <p><small>Quellen: Gebäude © Geobasis NRW (Datenlizenz Deutschland – Zero 2.0) ·
-      Straßen, Wege, Grün, Wasser, Bäume © OpenStreetMap-Mitwirkende (ODbL), über Overture Maps.</small></p>`);
+      Straßen, Wege, Grün, Wasser, Bäume © OpenStreetMap-Mitwirkende (ODbL), über Overture Maps.${
+        o3 ? ` · ${o3.data.attribution}` : ""
+      }</small></p>`);
+  el.querySelector('[data-a="bus"]')?.addEventListener("click", () => {
+    closeOverlay();
+    findBus();
+  });
   el.querySelectorAll<HTMLButtonElement>("[data-place]").forEach((b) =>
     b.addEventListener("click", () => {
       const p = index!.places.find((x) => x.id === b.dataset.place)!;
@@ -919,6 +1005,23 @@ function openMenu() {
   el.querySelector('[data-a="close"]')!.addEventListener("click", closeOverlay);
 }
 $('[data-b="menu"]').addEventListener("click", () => openMenu());
+
+/** „Bus O3 finden“: zum nächsten fahrenden Bus */
+function findBus() {
+  if (!o3) return;
+  const buses = busesAt(o3, busNow());
+  const from = walker ?? view;
+  const b = buses.sort(
+    (p, q) => Math.hypot(p.x - from.x, p.y - from.y) - Math.hypot(q.x - from.x, q.y - from.y),
+  )[0];
+  if (!b) {
+    showText(`🚌 ${o3.data.line}`, "Gerade fährt kein O3.");
+    return;
+  }
+  if (walker) tryStartWalk(b.x, b.y, walker.dir, false);
+  else flyTo({ x: b.x, y: b.y, h: 160, tilt: 50, rot: view.rot });
+  showText(`🚌 ${o3.data.line} → ${b.head}`, busText(b));
+}
 
 // --- Schleife ---
 function resize() {
@@ -958,6 +1061,7 @@ function frame(now: number) {
     scheduleHash();
   }
   updateSun();
+  updateBuses(now);
   if (!dirty && !queue.length && !inFlight) return;
   if (walker) applyWalkCamera(walker, now);
   else applyCamera();
@@ -966,6 +1070,7 @@ function frame(now: number) {
   drawnBuildings = shown.reduce((s, t) => s + (t.lod === 1 ? t.bigCount : t.buildingCount), 0);
   for (const t of shown) if (t.lamps) t.lamps.visible = light.lightsOn;
   updateDetail();
+  stopSignsShown = stopSigns?.update(walker, camera) ?? 0;
   groundUniforms.uTime.value = now / 1000;
   lampMaterial.size = walker ? 2.2 : 14;
   renderer.render(scene, camera);
@@ -1010,6 +1115,9 @@ if (debugEnabled) {
       inside: walker ? insideBuilding(nearWalls(), walker.x, walker.y) : false,
       transition: !!camTrans || !!pendingWalk,
       detail: { ...detailCounts },
+      buses: fleet.shown.length,
+      busOutdated: o3 ? outdated(o3, busNow()) : null,
+      stopSigns: stopSignsShown,
     }),
     faceWall: () => {
       if (!walker) return null;
@@ -1025,6 +1133,18 @@ if (debugEnabled) {
       dirty = true;
       return best.d;
     },
+    setBusTime: (iso) => {
+      busTime = iso === null ? null : Date.parse(iso);
+      busUpdated = -Infinity;
+      dirty = true;
+    },
+    busPoint: (i) => {
+      const b = fleet.shown[i];
+      if (!b) return null;
+      const s = screenOf(b.x, b.y);
+      return s ? [s[0], s[1] - 0] : null;
+    },
+    stops: () => (o3 ? o3.data.stops.map(([n, x, y]) => [n, x, y]) : []),
     walkTo: (x, y, dir) => {
       pendingWalk = { x, y, dir, exact: false };
       if (walker) {

@@ -1,6 +1,6 @@
 # Spiel: Mein Hilden
 
-**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß) · Abgenommen (Version 2.2 – Boden) · Entwurf (Version 2.3 – Ortsbus O3)
+**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß) · Abgenommen (Version 2.2 – Boden) · Abgenommen (Version 2.3 – Ortsbus O3)
 **Slug:** `hilden`
 **Name:** „Mein Hilden“
 
@@ -181,7 +181,8 @@ Fahrplan, ähnlich wie auf travic.app.
   beim Bauen über das Straßennetz der Karte gesucht (kürzester Weg auf befahrbaren Straßen) und als
   Linie in `o3.json` gespeichert.
 - **Aktualität:** Der freie Fahrplan gilt nur etwa einen Monat im Voraus. Ein monatlicher
-  GitHub-Ablauf holt ihn neu und öffnet einen PR (Merge wie immer nur auf Zuruf). Liegt das Datum
+  GitHub-Ablauf (am 1. und 15. des Monats) holt ihn neu, erhöht die Version (PATCH, Neuigkeit
+  „Neuer Fahrplan für den Ortsbus O3“) und öffnet einen PR (Merge wie immer nur auf Zuruf). Liegt das Datum
   außerhalb der Daten, fährt kein Bus, und im Menü steht „Fahrplan veraltet“ – keine ausgedachten
   Fahrten.
 - **Bus in der Welt:** schlichter 12-m-Stadtbus (eigenes Low-Poly-Modell, keine Firmenlogos),
@@ -252,7 +253,7 @@ Die alten Kriterien HI-AK-01 bis HI-AK-11 (Raster, Matti, Haus, Berufe) entfalle
 - **HI-AK-39** (Vitest) O3-Daten: Haltestellen Verwaltungsinstitut, Hilden S, Stadtpark und
   Erika-Siedlung vorhanden und im Gebiet; jede Fahrt hat steigende Zeiten; der Linienweg verbindet
   die Haltestellen (jede Haltestelle höchstens 30 m vom Weg); Datei ≤ 300 kB; Quellenangabe in
-  `index.json`.
+  `o3.json`.
 - **HI-AK-40** (Vitest) Busposition: vor der Abfahrt und nach der Ankunft kein Bus; zwischen
   Ankunft und Abfahrt steht er an der Haltestelle; zwischen zwei Haltestellen liegt er auf dem
   Linienweg, anteilig nach Zeit; Verkehrstage (Wochentag, Ausnahmen) werden beachtet; außerhalb

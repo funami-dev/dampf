@@ -10,8 +10,19 @@
   "status": "published",
   "order": 50,
   "addedAt": "2026-11-01",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "changelog": [
+    {
+      "version": "2.3.0",
+      "date": "2026-12-19",
+      "time": "16:45",
+      "items": [
+        "Neu: Der Ortsbus O3 fährt durch Hilden – zur echten Uhrzeit nach Fahrplan",
+        "Tipp einen Bus an: Du siehst, wohin er fährt und wo er als Nächstes hält",
+        "Im Menü: „🚌 Bus O3 finden“",
+        "Zu Fuß siehst du die Haltestellen-Schilder"
+      ]
+    },
     {
       "version": "2.2.0",
       "date": "2026-12-19",
