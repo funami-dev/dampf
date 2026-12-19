@@ -33,6 +33,9 @@ interface HiState {
   inside: boolean;
   transition: boolean;
   detail: { sidewalks: number; marks: number; props: number };
+  buses: number;
+  busOutdated: boolean | null;
+  stopSigns: number;
 }
 interface Hooks {
   state(): HiState;
@@ -41,6 +44,9 @@ interface Hooks {
   setView(v: View): void;
   faceWall(): number | null;
   walkTo(x: number, y: number, dir: number): void;
+  setBusTime(iso: string | null): void;
+  busPoint(i: number): [number, number] | null;
+  stops(): [string, number, number][];
 }
 
 declare global {
@@ -454,5 +460,53 @@ test("HI-AK-38: Zu Fuß mit Gehwegen, Markierungen und Kleinkram – von oben oh
   await hooks(page, (h) => h.setView({ x: -40, y: 20, h: 720, tilt: 52, rot: 0 }));
   await expect.poll(async () => (await state(page)).detail.props).toBe(0);
   expect((await state(page)).detail.sidewalks).toBeGreaterThan(0);
+  await expectNoErrors(errors);
+});
+
+test("HI-AK-41: Ortsbus O3 – Busse nach Fahrplan, finden, antippen, Haltestelle", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const errors = trackErrors(page);
+  await open(page);
+  // ein Werktag um 8 Uhr innerhalb der Fahrplandaten (die Daten gelten nur etwa einen Monat)
+  const valid = await page.evaluate(async () => {
+    const r = await fetch("data/o3.json");
+    return ((await r.json()) as { valid: [string, string] }).valid;
+  });
+  let d = new Date(
+    `${valid[0].slice(0, 4)}-${valid[0].slice(4, 6)}-${valid[0].slice(6)}T12:00:00Z`,
+  );
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d = new Date(d.getTime() + 86400000);
+  const iso = `${d.toISOString().slice(0, 10)}T08:00:00+01:00`;
+  await hooks(page, (h, a) => h.setBusTime(a as string), iso);
+  await expect.poll(async () => (await state(page)).buses, { timeout: 15_000 }).toBeGreaterThan(0);
+  expect((await state(page)).busOutdated).toBe(false);
+
+  // Menü → Bus finden
+  await page.getByRole("button", { name: "Menü" }).click();
+  await page.getByRole("button", { name: "🚌 Bus O3 finden" }).click();
+  await expect.poll(async () => (await state(page)).info).toMatch(/O3 → /);
+  await expect.poll(async () => (await state(page)).flying, { timeout: 10_000 }).toBe(false);
+  await page.getByRole("button", { name: "OK" }).click();
+  await expect.poll(async () => (await state(page)).info).toBeNull();
+
+  // Bus antippen
+  await expect
+    .poll(async () => {
+      const p = await hooks(page, (h) => h.busPoint(0));
+      if (!p) return null;
+      if (isMobile(page)) await page.touchscreen.tap(p[0], p[1]);
+      else await page.mouse.click(p[0], p[1]);
+      return (await state(page)).info;
+    })
+    .toMatch(/O3 → .*(nächster Halt|hält gerade)/);
+
+  // zu Fuß an einer Haltestelle: H-Schild
+  const stops = await hooks(page, (h) => h.stops());
+  const [, sx, sy] = stops.find((s) => s[0] === "Stadtpark")!;
+  await hooks(page, (h, a) => h.walkTo((a as number[])[0]!, (a as number[])[1]!, 0), [sx, sy]);
+  await walking(page);
+  await expect.poll(async () => (await state(page)).stopSigns).toBeGreaterThan(0);
   await expectNoErrors(errors);
 });

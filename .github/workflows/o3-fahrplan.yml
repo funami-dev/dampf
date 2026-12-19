@@ -1,0 +1,67 @@
+# Monatlich den Fahrplan des Ortsbusses O3 für „Mein Hilden“ erneuern (Spec hilden.md, Version 2.3).
+# Der freie Fahrplan von gtfs.de gilt nur etwa einen Monat im Voraus. Ergebnis ist ein Pull Request;
+# gemergt wird wie immer nur nach Prüfung.
+name: O3-Fahrplan erneuern
+
+on:
+  schedule:
+    - cron: "17 4 1,15 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  fahrplan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fahrplan holen und O3 herausziehen
+        run: |
+          pip install pyproj
+          mkdir -p "$RUNNER_TEMP/gtfs"
+          curl -fsSL -o "$RUNNER_TEMP/gtfs/latest.zip" https://download.gtfs.de/germany/nv_free/latest.zip
+          cd games/hilden/data-tools
+          python3 -I o3.py "$RUNNER_TEMP/gtfs/latest.zip" ../public/data/o3.json
+      - name: Version und Neuigkeiten
+        run: |
+          npx --yes prettier@3 --write games/hilden/public/data/o3.json
+          if git diff --quiet; then echo "Keine Änderung"; exit 0; fi
+          python3 - <<'PY'
+          import datetime, json, zoneinfo
+          p = "games/hilden/game.json"
+          g = json.load(open(p))
+          a, b, c = (int(x) for x in g["version"].split("."))
+          g["version"] = f"{a}.{b}.{c + 1}"
+          now = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Berlin"))
+          g["changelog"].insert(0, {
+              "version": g["version"],
+              "date": now.strftime("%Y-%m-%d"),
+              "time": now.strftime("%H:%M"),
+              "items": ["Neuer Fahrplan für den Ortsbus O3"],
+          })
+          json.dump(g, open(p, "w"), ensure_ascii=False, indent=2)
+          open(p, "a").write("\n")
+          PY
+          npx --yes prettier@3 --write games/hilden/game.json
+      - name: Pull Request öffnen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet; then exit 0; fi
+          branch="o3-fahrplan-$(date +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "data(hilden): refresh O3 timetable"
+          git push -u origin "$branch"
+          gh pr create --base master --head "$branch" \
+            --title "Mein Hilden: neuer O3-Fahrplan" \
+            --body "Automatisch erneuerter Fahrplan des Ortsbusses O3 (gtfs.de, Daten DELFI e.V.). Bitte wie üblich prüfen (lint, test, test:e2e:changed) und dann mergen."

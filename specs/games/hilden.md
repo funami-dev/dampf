@@ -1,6 +1,6 @@
 # Spiel: Mein Hilden
 
-**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß) · Abgenommen (Version 2.2 – Boden)
+**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß) · Abgenommen (Version 2.2 – Boden) · Abgenommen (Version 2.3 – Ortsbus O3)
 **Slug:** `hilden`
 **Name:** „Mein Hilden“
 
@@ -166,6 +166,40 @@ im eigenen Miniatur-Stil (keine Fotos), Daten weiter aus OpenStreetMap.
 - **Größe und Tempo:** Die Daten wachsen um höchstens 4 MB (Gesamtgrenze bleibt 15 MB, je Kachel
   1,5 MB); zu Fuß weiter flüssig auf dem Handy (Kleinkram nur im Umkreis von ca. 150 m).
 
+## Ortsbus O3 nach Fahrplan (Version 2.3)
+
+Wunsch im Chat: Der Ortsbus **O3** fährt als 3D-Modell durch die Stadt – zur echten Uhrzeit nach
+Fahrplan, ähnlich wie auf travic.app.
+
+- **Datenquelle:** offener Fahrplan für Deutschland von **gtfs.de** (Daten von DELFI e.V.,
+  Nahverkehr frei). Ein Werkzeug in `games/hilden/data-tools/` holt nur die Linie O3 (Rheinbahn)
+  heraus: Haltestellen (Name, Lage), Fahrten mit Abfahrtszeiten je Haltestelle und Verkehrstage.
+  Ergebnis: eine kleine Datei `public/data/o3.json` (Ziel ≤ 300 kB). Quellenangabe im Spiel:
+  „Fahrplan: DELFI e.V. / gtfs.de“. Vor dem Livegang die Lizenz der Daten prüfen und hier
+  eintragen.
+- **Linienweg:** Die Fahrplandaten haben keine Linienwege. Der Weg zwischen zwei Haltestellen wird
+  beim Bauen über das Straßennetz der Karte gesucht (kürzester Weg auf befahrbaren Straßen) und als
+  Linie in `o3.json` gespeichert.
+- **Aktualität:** Der freie Fahrplan gilt nur etwa einen Monat im Voraus. Ein monatlicher
+  GitHub-Ablauf (am 1. und 15. des Monats) holt ihn neu, erhöht die Version (PATCH, Neuigkeit
+  „Neuer Fahrplan für den Ortsbus O3“) und öffnet einen PR (Merge wie immer nur auf Zuruf). Liegt das Datum
+  außerhalb der Daten, fährt kein Bus, und im Menü steht „Fahrplan veraltet“ – keine ausgedachten
+  Fahrten.
+- **Bus in der Welt:** schlichter 12-m-Stadtbus (eigenes Low-Poly-Modell, keine Firmenlogos),
+  vorne Anzeige „O3 Erika-Siedlung“ bzw. „O3 Verwaltungsinstitut“. Er folgt dem Linienweg, hält an
+  den Haltestellen (zwischen Ankunft und Abfahrt), fährt dazwischen gleichmäßig und dreht sich in
+  Fahrtrichtung. Nachts mit Scheinwerfern und hellen Fenstern. Alle gerade fahrenden Busse sind zu
+  sehen (laut Fahrplan höchstens etwa 8 gleichzeitig).
+- **Zeit:** Die Busse fahren zur echten Uhrzeit (deutsche Zeit) – auch wenn der Tageszeit-Regler
+  verstellt ist (der ändert nur das Licht).
+- **Haltestellen:** zu Fuß ein kleines grünes „H“-Schild mit Namen; von oben nichts Zusätzliches.
+- **Antippen** eines Busses: „O3 → Erika-Siedlung · nächster Halt Stadtpark“.
+- **Menü:** neuer Eintrag „🚌 Bus O3 finden“ fliegt zum nächsten fahrenden Bus (bzw. „Gerade fährt
+  kein O3.“).
+- **Später (nicht in 2.3):** Verspätungen in Echtzeit (der Echtzeit-Feed von gtfs.de enthält
+  Verspätungen für den O3, ist aber 15 MB groß und müsste über den Dampf-Worker gefiltert werden),
+  weitere Linien.
+
 ## Akzeptanzkriterien
 
 - **HI-AK-20** (Vitest, Daten) Die Kacheln decken das ganze Stadtgebiet ab; es gibt mindestens
@@ -215,6 +249,18 @@ im eigenen Miniatur-Stil (keine Fotos), Daten weiter aus OpenStreetMap.
   Anzahl > 0); von oben aus großer Höhe wird kein Kleinkram gezeichnet.
 
 Die alten Kriterien HI-AK-01 bis HI-AK-11 (Raster, Matti, Haus, Berufe) entfallen mit 2.0.
+
+- **HI-AK-39** (Vitest) O3-Daten: Haltestellen Verwaltungsinstitut, Hilden S, Stadtpark und
+  Erika-Siedlung vorhanden und im Gebiet; jede Fahrt hat steigende Zeiten; der Linienweg verbindet
+  die Haltestellen (jede Haltestelle höchstens 30 m vom Weg); Datei ≤ 300 kB; Quellenangabe in
+  `o3.json`.
+- **HI-AK-40** (Vitest) Busposition: vor der Abfahrt und nach der Ankunft kein Bus; zwischen
+  Ankunft und Abfahrt steht er an der Haltestelle; zwischen zwei Haltestellen liegt er auf dem
+  Linienweg, anteilig nach Zeit; Verkehrstage (Wochentag, Ausnahmen) werden beachtet; außerhalb
+  des Datenzeitraums kein Bus.
+- **HI-AK-41** (E2E) Mit vorgegebener Uhrzeit (Test-Hook, Montag 8:00) fahren Busse (Test-Hook:
+  Zahl > 0); „🚌 Bus O3 finden“ fliegt hin, Antippen zeigt „O3 → …“; zu Fuß an einer Haltestelle
+  ist das H-Schild zu sehen.
 
 ## Nicht-Ziele (Version 2.0/2.1)
 

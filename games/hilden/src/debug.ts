@@ -31,6 +31,10 @@ export interface HildenState {
   transition: boolean;
   /** gezeichnete Gehweg-/Markierungsdreiecke und sichtbarer Kleinkram (Version 2.2) */
   detail: { sidewalks: number; marks: number; props: number };
+  /** fahrende O3-Busse, Fahrplan veraltet, sichtbare Haltestellen-Schilder (Version 2.3) */
+  buses: number;
+  busOutdated: boolean | null;
+  stopSigns: number;
 }
 
 export interface DebugHooks {
@@ -44,6 +48,12 @@ export interface DebugHooks {
   faceWall(): number | null;
   /** Zu Fuß bei (x, y) beginnen (nächster freier Punkt auf einer Straße) */
   walkTo(x: number, y: number, dir: number): void;
+  /** Uhrzeit für die Busse vorgeben (ISO-Zeit, null = echte Zeit) */
+  setBusTime(iso: string | null): void;
+  /** Bildschirmpunkt des i-ten Busses */
+  busPoint(i: number): [number, number] | null;
+  /** O3-Haltestellen: Name, x, y */
+  stops(): [string, number, number][];
 }
 
 declare global {
