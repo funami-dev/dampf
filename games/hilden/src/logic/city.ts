@@ -42,5 +42,7 @@ export interface CityIndex {
   places: Place[];
   streets: Record<string, Street>;
   labels: Label[];
+  /** Fußgängerüberwege: x, y, Richtung der Straße (Grad), „z“ Zebrastreifen / „d“ Ampel-Furt */
+  crossings?: [number, number, number, string][];
   attribution: string;
 }

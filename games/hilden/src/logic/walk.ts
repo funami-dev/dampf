@@ -1,6 +1,6 @@
 // Zu Fuß unterwegs: Wände, Kollision, Startpunkt, Link – reine Logik ohne Three.js.
 // Koordinaten wie überall: Meter relativ zum Mittelpunkt, x = Ost, y = Nord.
-import { GROUND, type Building, type TileData } from "./tile.ts";
+import { GROUND, KERB, type Building, type TileData } from "./tile.ts";
 import {
   pointInPolygon,
   tileKey,
@@ -61,6 +61,9 @@ export interface TileWalls {
   ringCells: Map<number, number[]>;
   /** begehbare Dreiecke (Straßen, Plätze, Wege): x1,y1,x2,y2,x3,y3 */
   walkable: Float32Array;
+  /** Gehweg-Dreiecke (12 cm hoch) und ihre Zellen */
+  raised: Float32Array;
+  raisedCells: Map<number, number[]>;
 }
 
 function addToCells(
@@ -84,7 +87,7 @@ function addToCells(
     }
 }
 
-const WALKABLE: number[] = [GROUND.ROAD, GROUND.MAJOR, GROUND.PAVE, GROUND.PATH];
+const WALKABLE: number[] = [GROUND.ROAD, GROUND.MAJOR, GROUND.PAVE, GROUND.PATH, GROUND.SIDEWALK];
 
 export function buildWalls(t: TileData, ox: number, oy: number): TileWalls {
   const segs: number[] = [];
@@ -131,7 +134,32 @@ export function buildWalls(t: TileData, ox: number, oy: number): TileWalls {
       tris.push(ox + l.verts[i * 2]! / 10, oy + l.verts[i * 2 + 1]! / 10);
     }
   }
+  const raisedArr: number[] = [];
+  const raisedCells = new Map<number, number[]>();
+  for (const l of t.ground) {
+    if (l.cls !== GROUND.SIDEWALK) continue;
+    for (let k = 0; k < l.index.length; k += 3) {
+      const id = raisedArr.length / 6;
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (let m = 0; m < 3; m++) {
+        const i = l.index[k + m]!;
+        const x = ox + l.verts[i * 2]! / 10;
+        const y = oy + l.verts[i * 2 + 1]! / 10;
+        raisedArr.push(x, y);
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+      }
+      addToCells(raisedCells, x0, y0, x1, y1, id);
+    }
+  }
   return {
+    raised: new Float32Array(raisedArr),
+    raisedCells,
     segs: new Float32Array(segs),
     segCells,
     rings,
@@ -362,4 +390,61 @@ export function hashToWalk(hash: string, b: Bounds): Walker | null {
   const [x, y, dir] = n as [number, number, number];
   if (x < b.minX || x > b.maxX || y < b.minY || y > b.maxY) return null;
   return { x, y, dir: wrap(dir), pitch: 0 };
+}
+
+/** Bodenhöhe zu Fuß: auf dem Gehweg 12 cm, sonst 0. */
+export function groundHeightAt(walls: TileWalls[], x: number, y: number): number {
+  const k = cellKey(Math.floor(x / CELL), Math.floor(y / CELL));
+  for (const w of walls)
+    for (const id of w.raisedCells.get(k) ?? []) {
+      const t = w.raised;
+      const i = id * 6;
+      if (
+        pointInPolygon(
+          [x, y],
+          [
+            [t[i]!, t[i + 1]!],
+            [t[i + 2]!, t[i + 3]!],
+            [t[i + 4]!, t[i + 5]!],
+          ],
+        )
+      )
+        return KERB;
+    }
+  return 0;
+}
+
+/**
+ * Bordsteinkanten: Kanten der Dreiecke, die nur zu einem Dreieck gehören (der Rand der Fläche).
+ * Ergebnis: Punktindex-Paare in Dreiecks-Reihenfolge; mit `verts` (x,y je Punkt) so gedreht,
+ * dass die Fläche links der Kante liegt (die Außenseite also rechts).
+ */
+export function outlineEdges(
+  index: ArrayLike<number>,
+  verts?: ArrayLike<number>,
+): [number, number][] {
+  const count = new Map<number, number>();
+  const key = (a: number, b: number) => (a < b ? a * 1048576 + b : b * 1048576 + a);
+  for (let k = 0; k < index.length; k += 3)
+    for (let m = 0; m < 3; m++) {
+      const kk = key(index[k + m]!, index[k + ((m + 1) % 3)]!);
+      count.set(kk, (count.get(kk) ?? 0) + 1);
+    }
+  const out: [number, number][] = [];
+  for (let k = 0; k < index.length; k += 3) {
+    let flip = false;
+    if (verts) {
+      const [i, j, l] = [index[k]!, index[k + 1]!, index[k + 2]!];
+      const area =
+        (verts[j * 2]! - verts[i * 2]!) * (verts[l * 2 + 1]! - verts[i * 2 + 1]!) -
+        (verts[l * 2]! - verts[i * 2]!) * (verts[j * 2 + 1]! - verts[i * 2 + 1]!);
+      flip = area < 0;
+    }
+    for (let m = 0; m < 3; m++) {
+      const a = index[k + m]!;
+      const b = index[k + ((m + 1) % 3)]!;
+      if (count.get(key(a, b)) === 1) out.push(flip ? [b, a] : [a, b]);
+    }
+  }
+  return out;
 }

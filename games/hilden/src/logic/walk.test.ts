@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { GROUND, type TileData } from "./tile.ts";
+import { GROUND, KERB, type TileData } from "./tile.ts";
 import {
   RADIUS,
   buildWalls,
   findStart,
+  groundHeightAt,
   hashToWalk,
   insideBuilding,
   moveWalker,
+  outlineEdges,
   rayDistance,
   tilesAround,
   walkToHash,
@@ -34,6 +36,7 @@ const tile: TileData = {
   ],
   trees: new Float32Array(0),
   lamps: new Int16Array(0),
+  props: new Float32Array(0),
 };
 const walls = [buildWalls(tile, 0, 0)];
 
@@ -103,5 +106,39 @@ describe("HI-AK-31: Link zu Fuß", () => {
   it("Kaputt → keine Fußposition", () => {
     for (const h of ["#zu-fuss", "#zu-fuss,1,2", "#zu-fuss,a,2,3", "#1,2,3,4", "#zu-fuss,9999,0,0"])
       expect(hashToWalk(h, B)).toBeNull();
+  });
+});
+
+describe("HI-AK-36: Bordstein und Gehweghöhe", () => {
+  // Quadrat 0..4 m aus zwei Dreiecken (einmal links-, einmal rechtsherum)
+  const verts = new Int16Array([0, 0, 40, 0, 40, 40, 0, 40]);
+  const index = new Uint16Array([0, 1, 2, 0, 3, 2]);
+
+  it("Kanten nur am Rand, nicht an der Diagonale", () => {
+    const e = outlineEdges(index);
+    expect(e).toHaveLength(4);
+    for (const [a, b] of e) expect([a, b].sort().join()).not.toBe("0,2");
+  });
+
+  it("Mit Punkten: Fläche liegt links jeder Kante (Bordstein zeigt nach außen)", () => {
+    for (const [a, b] of outlineEdges(index, verts)) {
+      const mx = (verts[a * 2]! + verts[b * 2]!) / 2;
+      const my = (verts[a * 2 + 1]! + verts[b * 2 + 1]!) / 2;
+      const dx = verts[b * 2]! - verts[a * 2]!;
+      const dy = verts[b * 2 + 1]! - verts[a * 2 + 1]!;
+      // links der Kante liegt die Mitte des Quadrats
+      expect(dx * (20 - my) - dy * (20 - mx)).toBeGreaterThan(0);
+    }
+  });
+
+  it("Auf dem Gehweg 12 cm, auf der Straße 0", () => {
+    const t: TileData = {
+      ...tile,
+      ground: [...tile.ground, { cls: GROUND.SIDEWALK, verts, index }],
+    };
+    const w = [buildWalls(t, 0, 0)];
+    expect(groundHeightAt(w, 2, 1)).toBe(KERB);
+    expect(KERB).toBeCloseTo(0.12);
+    expect(groundHeightAt(w, -10, 0)).toBe(0);
   });
 });

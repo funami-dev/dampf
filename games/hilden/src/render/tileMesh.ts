@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { GROUND, type TileData } from "../logic/tile.ts";
+import { GROUND, KERB, PROP, type TileData } from "../logic/tile.ts";
+import { outlineEdges } from "../logic/walk.ts";
 
 // Wände aus den Dachkanten: Jede Dachkante, die nicht an eine andere Dachfläche desselben
 // Gebäudes grenzt, wird senkrecht bis zum Boden heruntergezogen (so entstehen auch Giebel).
@@ -28,6 +29,8 @@ const GROUND_COLORS: Record<number, string> = {
   [GROUND.GREY]: "#dedad2",
   [GROUND.PITCH]: "#9fcf8a",
   [GROUND.PARKING]: "#e4e1db",
+  [GROUND.SIDEWALK]: "#e3dfd6",
+  [GROUND.MARK]: "#f7f6f2",
 };
 /** Zeichenreihenfolge am Boden (später = oben) */
 const GROUND_ORDER = [
@@ -42,15 +45,120 @@ const GROUND_ORDER = [
   GROUND.PATH,
   GROUND.ROAD,
   GROUND.MAJOR,
+  GROUND.MARK,
   GROUND.RAIL,
+  GROUND.SIDEWALK,
 ];
+
+/**
+ * Nahansicht des Bodens: Farbe und Muster, die in der Nähe der Kamera eingeblendet werden
+ * (0 Körnung, 1 Pflaster, 2 Platten, 3 Wiese, 4 Wasser, 5 Kies, 6 Markierung).
+ */
+const GROUND_NEAR: Record<number, [string, number]> = {
+  [GROUND.GRASS]: ["#86b866", 3],
+  [GROUND.FOREST]: ["#6f9a55", 3],
+  [GROUND.FARM]: ["#b9cc85", 3],
+  [GROUND.WATER]: ["#6fa9cf", 4],
+  [GROUND.PAVE]: ["#c4b59c", 1],
+  [GROUND.ROAD]: ["#8b8e92", 0],
+  [GROUND.MAJOR]: ["#7f8286", 0],
+  [GROUND.PATH]: ["#cdb995", 5],
+  [GROUND.RAIL]: ["#8a8378", 5],
+  [GROUND.GREY]: ["#c9c5bd", 0],
+  [GROUND.PITCH]: ["#7fb86a", 3],
+  [GROUND.PARKING]: ["#9a9c9e", 0],
+  [GROUND.SIDEWALK]: ["#cfcac1", 2],
+  [GROUND.MARK]: ["#f5f5f0", 6],
+};
+/** Zeit für das Glitzern des Wassers (Sekunden) */
+export const groundUniforms = { uTime: { value: 0 } };
+
+const GROUND_GLSL = `
+uniform vec3 uNear;
+uniform float uPattern;
+uniform float uTime;
+varying vec3 vWorld;
+float gHash(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float gNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x),
+             mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+vec3 groundNear(vec2 p) {
+  vec3 c = uNear;
+  float grain = gHash(floor(p * 20.0)) - 0.5;
+  if (uPattern < 0.5) {
+    c *= 1.0 + grain * 0.06 + (gNoise(p * 0.4) - 0.5) * 0.08 + (gNoise(p * 3.0) - 0.5) * 0.05;
+  } else if (uPattern < 1.5) {
+    vec2 q = p / 0.55;
+    q.x += floor(q.y) * 0.5;
+    vec2 f = fract(q);
+    float gap = step(0.08, f.x) * step(f.x, 0.92) * step(0.1, f.y) * step(f.y, 0.9);
+    c *= mix(0.72, 0.9 + gHash(floor(q)) * 0.18, gap) + grain * 0.05;
+  } else if (uPattern < 2.5) {
+    vec2 f = fract(p / 0.6);
+    float gap = step(0.03, f.x) * step(0.03, f.y);
+    c *= mix(0.82, 0.96 + gHash(floor(p / 0.6)) * 0.07, gap) + grain * 0.04;
+  } else if (uPattern < 3.5) {
+    c *= 0.86 + gNoise(p * 0.35) * 0.2 + gNoise(p * 2.0) * 0.08 + grain * 0.1;
+  } else if (uPattern < 4.5) {
+    float w = sin(p.x * 1.3 + uTime * 1.1) * sin(p.y * 1.1 - uTime * 0.8)
+            + sin((p.x + p.y) * 2.3 + uTime * 1.7) * 0.5;
+    c *= 0.95 + w * 0.05;
+    c += vec3(0.25) * smoothstep(1.2, 1.45, w);
+  } else if (uPattern < 5.5) {
+    c *= 0.9 + gHash(floor(p * 7.0)) * 0.2;
+  }
+  return c;
+}
+`;
+
+function groundMaterial(cls: number, color: string) {
+  const [nearColor, pattern] = GROUND_NEAR[cls] ?? ["#cccccc", 0];
+  const sidewalk = cls === GROUND.SIDEWALK;
+  const m = new THREE.MeshLambertMaterial({
+    color,
+    depthWrite: sidewalk,
+    depthTest: sidewalk,
+  });
+  const uNear = { value: new THREE.Color(nearColor) };
+  const uPattern = { value: pattern };
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uNear = uNear;
+    shader.uniforms.uPattern = uPattern;
+    shader.uniforms.uTime = groundUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWorld;")
+      .replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\n" + GROUND_GLSL)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        float gDist = distance(vWorld, cameraPosition);
+        float gNearF = 1.0 - smoothstep(60.0, 260.0, gDist);
+        if (gNearF > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, groundNear(vec2(vWorld.x, -vWorld.z)), gNearF);`,
+      );
+  };
+  return m;
+}
 
 export const groundMaterials = new Map<number, THREE.MeshLambertMaterial>();
 for (const [cls, color] of Object.entries(GROUND_COLORS)) {
-  const m = new THREE.MeshLambertMaterial({ color, depthWrite: false, depthTest: false });
-  groundMaterials.set(Number(cls), m);
+  groundMaterials.set(Number(cls), groundMaterial(Number(cls), color));
 }
 export const groundRenderOrder = (cls: number) => 2 + GROUND_ORDER.indexOf(cls as never);
+/** Bordsteinkante: etwas dunkler als der Gehweg */
+const kerbMaterial = new THREE.MeshLambertMaterial({ color: "#b9b5ad" });
 export const BUILDING_ORDER = 30;
 
 /** Uniforms für alle Gebäude: Fensterlicht-Stärke */
@@ -102,25 +210,20 @@ export const lampMaterial = new THREE.PointsMaterial({
   opacity: 0,
 });
 
-const treeGeometry = (() => {
-  const crown = new THREE.IcosahedronGeometry(0.42, 0).toNonIndexed();
-  crown.scale(1, 1.1, 1);
-  crown.translate(0, 0.62, 0);
-  const trunk = new THREE.CylinderGeometry(0.05, 0.07, 0.4, 5).toNonIndexed();
-  trunk.translate(0, 0.2, 0);
-  const paint = (g: THREE.BufferGeometry, c: string) => {
+/** Mehrere Teile mit je einer Farbe zu einer Geometrie (mit Punktfarben) zusammenfügen */
+function mergeParts(parts: [THREE.BufferGeometry, string][]) {
+  const geos = parts.map(([g0, c]) => {
+    const g = g0.index ? g0.toNonIndexed() : g0;
     const col = new THREE.Color(c);
     const n = g.getAttribute("position").count;
     const a = new Float32Array(n * 3);
     for (let k = 0; k < n; k++) col.toArray(a, k * 3);
     g.setAttribute("color", new THREE.BufferAttribute(a, 3));
-    g.deleteAttribute("uv");
     return g;
-  };
-  const parts = [paint(crown, "#5f9e4f"), paint(trunk, "#7a5a3c")];
+  });
   const merged = new THREE.BufferGeometry();
   for (const name of ["position", "normal", "color"]) {
-    const arrays = parts.map((p) => p.getAttribute(name).array as Float32Array);
+    const arrays = geos.map((p) => p.getAttribute(name).array as Float32Array);
     const all = new Float32Array(arrays.reduce((s, a) => s + a.length, 0));
     let off = 0;
     for (const a of arrays) {
@@ -130,7 +233,52 @@ const treeGeometry = (() => {
     merged.setAttribute(name, new THREE.BufferAttribute(all, 3));
   }
   return merged;
+}
+const box = (w: number, h: number, d: number, x: number, y: number, z: number) =>
+  new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+const cyl = (r0: number, r1: number, h: number, y: number, seg = 8) =>
+  new THREE.CylinderGeometry(r0, r1, h, seg).translate(0, y, 0);
+
+const treeGeometry = (() => {
+  const crown = new THREE.IcosahedronGeometry(0.42, 0);
+  crown.scale(1, 1.1, 1);
+  crown.translate(0, 0.62, 0);
+  return mergeParts([
+    [crown, "#5f9e4f"],
+    [new THREE.CylinderGeometry(0.05, 0.07, 0.4, 5).translate(0, 0.2, 0), "#7a5a3c"],
+  ]);
 })();
+
+/** Kleinkram in echter Größe (Meter); Bänke stehen längs der x-Achse */
+const PROP_GEOMETRY: Record<number, THREE.BufferGeometry> = {
+  [PROP.BENCH]: mergeParts([
+    [box(1.7, 0.06, 0.42, 0, 0.45, 0), "#9a6b43"],
+    [box(1.7, 0.32, 0.05, 0, 0.72, -0.22), "#9a6b43"],
+    [box(0.06, 0.45, 0.45, -0.7, 0.22, -0.02), "#3c4147"],
+    [box(0.06, 0.45, 0.45, 0.7, 0.22, -0.02), "#3c4147"],
+  ]),
+  [PROP.BOLLARD]: mergeParts([
+    [cyl(0.08, 0.09, 0.8, 0.4), "#4b5056"],
+    [cyl(0.085, 0.085, 0.08, 0.68), "#f0f0ea"],
+  ]),
+  [PROP.BASKET]: mergeParts([
+    [cyl(0.05, 0.05, 0.5, 0.25, 6), "#3c4147"],
+    [cyl(0.22, 0.19, 0.5, 0.75), "#3f6b4b"],
+  ]),
+  [PROP.FOUNTAIN]: mergeParts([
+    [cyl(1.6, 1.7, 0.5, 0.25, 16), "#b9b2a6"],
+    [cyl(1.45, 1.45, 0.04, 0.44, 16), "#6fa9cf"],
+    [cyl(0.25, 0.35, 1.4, 0.7, 8), "#a8a196"],
+    [cyl(0.5, 0.2, 0.15, 1.45, 10), "#b9b2a6"],
+  ]),
+};
+/** Laternenmast; die Leuchte (Lichtpunkt) sitzt bei 4 m */
+const POST_GEOMETRY = mergeParts([
+  [cyl(0.06, 0.09, 4.1, 2.05, 6), "#4a4f55"],
+  [box(0.34, 0.14, 0.34, 0, 4.12, 0), "#3c4147"],
+  [box(0.28, 0.04, 0.28, 0, 4.03, 0), "#fff3d0"],
+]);
+const propMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
 
 function hash(n: number) {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -142,6 +290,10 @@ export interface TileMesh {
   buildings: THREE.Mesh;
   trees: THREE.InstancedMesh | null;
   lamps: THREE.Points | null;
+  /** Bänke, Poller, Mülleimer, Brunnen und Laternenmasten – nur aus der Nähe sichtbar */
+  detail: THREE.Group;
+  /** Gehweg- und Markierungsdreiecke, Kleinkram-Stücke */
+  counts: { sidewalks: number; marks: number; props: number };
   /** Ecken-Zahl der großen Gebäude (für die vereinfachte Stufe) */
   bigVerts: number;
   totalVerts: number;
@@ -150,7 +302,16 @@ export interface TileMesh {
   lod: 0 | 1;
 }
 
-export function buildTile(t: TileData, ox: number, oy: number, seed: number): TileMesh {
+/**
+ * @param heightAt Bodenhöhe (Welt-Koordinaten) für den Kleinkram, z. B. auf dem Gehweg
+ */
+export function buildTile(
+  t: TileData,
+  ox: number,
+  oy: number,
+  seed: number,
+  heightAt: (x: number, y: number) => number = () => 0,
+): TileMesh {
   const group = new THREE.Group();
   group.position.set(ox, 0, -oy);
 
@@ -296,11 +457,15 @@ export function buildTile(t: TileData, ox: number, oy: number, seed: number): Ti
   group.add(buildings);
 
   // --- Boden ---
+  const counts = { sidewalks: 0, marks: 0, props: 0 };
   for (const layer of t.ground) {
     const n = layer.verts.length / 2;
+    const raised = layer.cls === GROUND.SIDEWALK;
+    const y = raised ? KERB : layer.cls === GROUND.MARK ? 0.02 : 0;
     const p = new Float32Array(n * 3);
     for (let k = 0; k < n; k++) {
       p[k * 3] = layer.verts[k * 2]! / 10;
+      p[k * 3 + 1] = y;
       p[k * 3 + 2] = -layer.verts[k * 2 + 1]! / 10;
     }
     const g = new THREE.BufferGeometry();
@@ -313,6 +478,28 @@ export function buildTile(t: TileData, ox: number, oy: number, seed: number): Ti
     m.receiveShadow = true;
     m.renderOrder = groundRenderOrder(layer.cls);
     group.add(m);
+    if (layer.cls === GROUND.MARK) counts.marks += layer.index.length / 3;
+    if (!raised) continue;
+    counts.sidewalks += layer.index.length / 3;
+    m.name = "gehweg";
+    // Bordstein: senkrechte Streifen an allen Außenkanten, nach außen gerichtet
+    const kp: number[] = [];
+    for (const [a, b] of outlineEdges(layer.index, layer.verts)) {
+      const ax = layer.verts[a * 2]! / 10;
+      const az = -layer.verts[a * 2 + 1]! / 10;
+      const bx = layer.verts[b * 2]! / 10;
+      const bz = -layer.verts[b * 2 + 1]! / 10;
+      kp.push(ax, 0, az, bx, KERB, bz, ax, KERB, az, ax, 0, az, bx, 0, bz, bx, KERB, bz);
+    }
+    if (kp.length) {
+      const kg = new THREE.BufferGeometry();
+      kg.setAttribute("position", new THREE.Float32BufferAttribute(kp, 3));
+      kg.computeVertexNormals();
+      const km = new THREE.Mesh(kg, kerbMaterial);
+      km.renderOrder = m.renderOrder;
+      km.name = "bordstein";
+      group.add(km);
+    }
   }
 
   // --- Bäume ---
@@ -361,8 +548,47 @@ export function buildTile(t: TileData, ox: number, oy: number, seed: number): Ti
     group.add(lamps);
   }
 
+  // --- Kleinkram (nur aus der Nähe) ---
+  const detail = new THREE.Group();
+  detail.name = "kleinkram";
+  detail.visible = false;
+  group.add(detail);
+  const mtx = new THREE.Matrix4();
+  const quat = new THREE.Quaternion();
+  const one = new THREE.Vector3(1, 1, 1);
+  const at = new THREE.Vector3();
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  const place = (list: number[][], geo: THREE.BufferGeometry) => {
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(geo, propMaterial, list.length);
+    list.forEach(([x, y, deg], k) => {
+      at.set(x!, heightAt(ox + x!, oy + y!), -y!);
+      quat.setFromAxisAngle(upAxis, (deg! * Math.PI) / 180);
+      im.setMatrixAt(k, mtx.compose(at, quat, one));
+    });
+    im.castShadow = true;
+    im.renderOrder = BUILDING_ORDER + 2;
+    im.computeBoundingSphere();
+    detail.add(im);
+    counts.props += list.length;
+  };
+  const byKind = new Map<number, number[][]>();
+  for (let k = 0; k < t.props.length; k += 4) {
+    const kind = t.props[k + 2]!;
+    if (!PROP_GEOMETRY[kind]) continue;
+    if (!byKind.has(kind)) byKind.set(kind, []);
+    byKind.get(kind)!.push([t.props[k]! / 10, t.props[k + 1]! / 10, t.props[k + 3]!]);
+  }
+  for (const [kind, list] of byKind) place(list, PROP_GEOMETRY[kind]!);
+  const posts: number[][] = [];
+  for (let k = 0; k < t.lamps.length; k += 2)
+    posts.push([t.lamps[k]! / 10, t.lamps[k + 1]! / 10, hash(seed + k) * 360]);
+  place(posts, POST_GEOMETRY);
+
   return {
     group,
+    detail,
+    counts,
     buildings,
     trees,
     lamps,
@@ -381,11 +607,13 @@ export function setLod(tm: TileMesh, lod: 0 | 1) {
   tm.buildings.castShadow = lod === 0;
 }
 
+const SHARED = new Set<THREE.BufferGeometry>([...Object.values(PROP_GEOMETRY), POST_GEOMETRY]);
+
 export function disposeTile(tm: TileMesh) {
   tm.group.traverse((o) => {
     if (o instanceof THREE.Mesh || o instanceof THREE.Points) {
-      if (o.geometry !== treeGeometry) o.geometry.dispose();
+      if (o.geometry !== treeGeometry && !SHARED.has(o.geometry)) o.geometry.dispose();
     }
+    if (o instanceof THREE.InstancedMesh) o.dispose();
   });
-  tm.trees?.dispose();
 }

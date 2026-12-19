@@ -9,7 +9,7 @@ Aufruf: python3 -I build.py <work> <ausgabeordner>
 
 Koordinaten: Meter in UTM32 relativ zum Mittelpunkt (CX, CY); x = Ost, y = Nord.
 Kachelformat (Little Endian), siehe src/logic/tile.ts:
-  "HLT1"
+  "HLT2"
   u16 Gebäudezahl, u16 davon „groß“ (stehen vorne; ferne Kacheln zeigen nur diese)
   je Gebäude: u8 Art, u8 Höhe in m, u16 Punktzahl, Punkte als int16 x,y,z (dm; x,y relativ zur
     Kachel-Südwestecke, z relativ zum Boden des Gebäudes), u8 Dachflächen,
@@ -17,6 +17,9 @@ Kachelformat (Little Endian), siehe src/logic/tile.ts:
   u8 Bodenebenen; je Ebene: u8 Klasse, u16 Punkte, int16 x,y (dm), u32 Indexzahl, u16 Indizes
   u32 Bäume; je Baum int16 x,y (dm), u8 Größe (dm/4)
   u32 Laternen; je Laterne int16 x,y (dm)
+  u32 Kleinkram; je Stück int16 x,y (dm), u8 Art (1 Bank, 2 Poller, 3 Mülleimer, 4 Brunnen),
+    u8 Winkel (0–255 = 0–360°)
+Bodenklasse 13 = Gehweg (12 cm hoch), 14 = Fahrbahnmarkierung.
 Es werden keine Adressen gelesen oder geschrieben.
 """
 import glob
@@ -74,6 +77,10 @@ def boundary(work):
 
 # ---------------------------------------------------------------- Bodenklassen
 GRASS, FOREST, FARM, WATER, PAVE, ROAD, MAJOR, PATH, RAIL, GREY, PITCH, PARKING = range(1, 13)
+SIDEWALK, MARK = 13, 14
+SIDEWALK_ROADS = {"primary", "secondary", "tertiary", "residential", "unclassified"}
+SIDEWALK_W = 2.5
+PROPS = {"bench": 1, "bollard": 2, "waste_basket": 3, "fountain": 4}
 
 LANDUSE = {
     "park": GRASS,
@@ -174,12 +181,179 @@ def ground(work, region):
             continue
         cw = ROAD_W.get(r["class"])
         if cw:
-            add(cw[0], g.buffer(cw[1] / 2, cap_style="round", quad_segs=2))
+            cls = cw[0]
+            if paved_stones(r) and cls in (ROAD, PATH):
+                cls = PAVE  # Pflaster
+            add(cls, g.buffer(cw[1] / 2, cap_style="round", quad_segs=2))
     out = {}
     for c, gs in parts.items():
         u = unary_union(gs).intersection(region).simplify(0.4)
         out[c] = u
         print("Boden", c, len(gs), f"{u.area / 1e6:.2f} km²")
+    return out
+
+
+def paved_stones(r):
+    return any(
+        (x or {}).get("value") in ("paving_stones", "sett", "cobblestone")
+        for x in (r.get("road_surface") or [])
+    )
+
+
+def is_tunnel(r):
+    flags = json.dumps([r.get("road_flags"), r.get("rail_flags"), r.get("level_rules")])
+    return "is_tunnel" in flags or '"value": -' in flags
+
+
+def footprints(blds):
+    ps = []
+    for b in blds:
+        for r in b["roofs"]:
+            if len(r) >= 3:
+                p = Polygon([(q[0], q[1]) for q in r])
+                if not p.is_valid:
+                    p = p.buffer(0)
+                ps.append(p)
+    u = unary_union(ps)
+    print("Grundrisse", len(ps))
+    return u
+
+
+def sidewalks(work, region, gnd, foot):
+    """Gehwege beidseitig entlang bebauter Straßen (aus der Straßenbreite erzeugt)."""
+    outer, inner = [], []
+    for r in rows(work, "segment"):
+        if r["subtype"] != "road" or r["class"] not in SIDEWALK_ROADS or is_tunnel(r):
+            continue
+        g = to_utm(wkb.loads(r["geometry"]))
+        w = ROAD_W[r["class"]][1]
+        outer.append(g.buffer(w / 2 + SIDEWALK_W, cap_style="flat", quad_segs=2))
+    sw = unary_union(outer)
+    blocked = [gnd.get(c) for c in (ROAD, MAJOR, PAVE, RAIL, WATER) if gnd.get(c) is not None]
+    sw = sw.difference(unary_union(blocked + [foot]))
+    sw = sw.intersection(foot.buffer(35)).intersection(region).simplify(0.3)
+    # kleine Splitter weg
+    sw = unary_union([p for p in polys(sw) if p.area > 4])
+    print(f"Gehwege {sw.area / 1e6:.2f} km²")
+    return sw
+
+
+def rect(cx, cy, tx, ty, length, width):
+    nx, ny = -ty, tx
+    hl, hw = length / 2, width / 2
+    return Polygon(
+        [
+            (cx - tx * hl - nx * hw, cy - ty * hl - ny * hw),
+            (cx + tx * hl - nx * hw, cy + ty * hl - ny * hw),
+            (cx + tx * hl + nx * hw, cy + ty * hl + ny * hw),
+            (cx - tx * hl + nx * hw, cy - ty * hl + ny * hw),
+        ]
+    )
+
+
+def road_lines(work):
+    out = []
+    for r in rows(work, "segment"):
+        if r["subtype"] != "road" or r["class"] not in ROAD_W or is_tunnel(r):
+            continue
+        g = to_utm(wkb.loads(r["geometry"]))
+        for line in lines_of(g):
+            out.append((line, r["class"]))
+    return out
+
+
+def direction(line, p):
+    d = line.project(p)
+    a = line.interpolate(max(0, d - 2))
+    b = line.interpolate(min(line.length, d + 2))
+    dx, dy = b.x - a.x, b.y - a.y
+    L = math.hypot(dx, dy) or 1
+    return dx / L, dy / L
+
+
+def markings(work, region, roads):
+    """Gestrichelte Mittellinien und Überwege (Zebra/Ampel)."""
+    marks = []
+    for line, cls in roads:
+        if cls not in ("primary", "secondary", "tertiary", "trunk"):
+            continue
+        L = line.length
+        d = 2.0
+        while d + 3 < L - 2:
+            a = line.interpolate(d)
+            b = line.interpolate(d + 3)
+            seg = LineString([a, b])
+            marks.append(seg.buffer(0.1, cap_style="flat"))
+            d += 9
+    tree = shapely.STRtree([l for l, _ in roads])
+    crossings = []
+    for r in rows(work, "infrastructure"):
+        if r["class"] != "crossing":
+            continue
+        tags = dict(r.get("source_tags") or [])
+        kind = tags.get("crossing")
+        mk = tags.get("crossing:markings") or ""
+        if "zebra" in (kind, mk) or kind == "marked" or mk in ("yes", "lines"):
+            k = "z"
+        elif kind == "traffic_signals" or "dashes" in mk:
+            k = "d"
+        else:
+            continue
+        p = to_utm(wkb.loads(r["geometry"]))
+        if p.geom_type != "Point" or not region.contains(p):
+            continue
+        i = tree.query_nearest(p, max_distance=4)
+        if len(i) == 0:
+            continue
+        line, cls = roads[int(i[0])]
+        if cls in ("footway", "path", "cycleway", "steps", "bridleway", "track"):
+            continue
+        w = ROAD_W[cls][1]
+        q = line.interpolate(line.project(p))
+        tx, ty = direction(line, q)
+        nx, ny = -ty, tx
+        if k == "z":
+            s_ = -w / 2 + 0.6
+            while s_ <= w / 2 - 0.6:
+                marks.append(rect(q.x + nx * s_, q.y + ny * s_, tx, ty, 3.2, 0.5))
+                s_ += 1.0
+        else:
+            for off in (-1.6, 1.6):
+                s_ = -w / 2 + 0.4
+                while s_ <= w / 2 - 0.4:
+                    marks.append(
+                        rect(q.x + nx * s_ + tx * off, q.y + ny * s_ + ty * off, tx, ty, 0.5, 0.5)
+                    )
+                    s_ += 1.0
+        crossings.append(
+            [round(q.x - CX, 1), round(q.y - CY, 1), round(math.degrees(math.atan2(ty, tx))), k]
+        )
+    u = unary_union(marks).intersection(region)
+    print("Markierungen", len(marks), "Überwege", len(crossings))
+    return u, crossings
+
+
+def props(work, region, roads):
+    tree = shapely.STRtree([l for l, _ in roads])
+    pr = shapely.prepared.prep(region)
+    out = []
+    for r in rows(work, "infrastructure"):
+        k = PROPS.get(r["class"])
+        if not k:
+            continue
+        g = to_utm(wkb.loads(r["geometry"]))
+        if g.geom_type != "Point":
+            g = g.centroid
+        if not pr.contains(g):
+            continue
+        ang = 0.0
+        if k == 1:
+            i = tree.query_nearest(g, max_distance=20)
+            if len(i):
+                tx, ty = direction(roads[int(i[0])][0], g)
+                ang = math.degrees(math.atan2(ty, tx))
+        out.append((g.x, g.y, k, ang))
+    print("Kleinkram", len(out))
     return out
 
 
@@ -568,6 +742,11 @@ def main(work, dst):
     region = hilden.buffer(MARGIN).simplify(5)
     blds = buildings(work, region, hilden)
     gnd = ground(work, region)
+    foot = footprints(blds)
+    gnd[SIDEWALK] = sidewalks(work, region, gnd, foot)
+    roads = road_lines(work)
+    gnd[MARK], crossings = markings(work, region, roads)
+    prs = props(work, region, roads)
     trs = trees(work, region)
     lms = lamps(work, region)
     labels, streets = street_labels(work, region)
@@ -588,7 +767,7 @@ def main(work, dst):
             ]
             inb.sort(key=lambda b: -(b["area"] * max(b["h"], 1)))
             big = sum(1 for b in inb if b["area"] >= 150 or b["h"] >= 12)
-            w = [b"HLT1"]
+            w = [b"HLT2"]
             body = []
             n = 0
             nbig = 0
@@ -604,7 +783,7 @@ def main(work, dst):
                 g = gnd[c].intersection(cell)
                 chunk_v, chunk_i, nv = [], [], 0
                 for p in polys(g):
-                    if p.area < 1:
+                    if p.area < (0.2 if c == MARK else 1):
                         continue
                     q, idx = triangulate(p, ox, oy)
                     if q is None or len(idx) == 0:
@@ -642,6 +821,18 @@ def main(work, dst):
                 w.append(
                     struct.pack("<hh", int(round((p[0] - ox) * 10)), int(round((p[1] - oy) * 10)))
                 )
+            pp = [p for p in prs if ox <= p[0] < ox + TILE and oy <= p[1] < oy + TILE]
+            w.append(struct.pack("<I", len(pp)))
+            for p in pp:
+                w.append(
+                    struct.pack(
+                        "<hhBB",
+                        int(round((p[0] - ox) * 10)),
+                        int(round((p[1] - oy) * 10)),
+                        p[2],
+                        int(round((p[3] % 360) / 360 * 256)) % 256,
+                    )
+                )
             data = b"".join(w)
             name = f"t_{i}_{j}.bin"
             with open(os.path.join(dst, name), "wb") as f:
@@ -663,6 +854,7 @@ def main(work, dst):
         "places": pls,
         "streets": streets,
         "labels": labels,
+        "crossings": crossings,
         "attribution": "© OpenStreetMap-Mitwirkende · Overture Maps · Geobasis NRW",
     }
     with open(os.path.join(dst, "index.json"), "w") as f:
