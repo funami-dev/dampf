@@ -10,8 +10,19 @@
   "status": "published",
   "order": 50,
   "addedAt": "2026-11-01",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "changelog": [
+    {
+      "version": "2.2.0",
+      "date": "2026-12-19",
+      "time": "13:45",
+      "items": [
+        "Gehwege mit Bordstein – zu Fuß stehst du ein kleines Stück höher",
+        "Zebrastreifen und Mittellinien auf den Straßen",
+        "Bänke, Poller, Mülleimer, Brunnen und Laternenmasten",
+        "Asphalt, Pflaster, Gehwegplatten und Wiese sehen aus der Nähe echter aus"
+      ]
+    },
     {
       "version": "2.1.0",
       "date": "2026-12-19",

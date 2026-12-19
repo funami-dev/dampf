@@ -29,6 +29,8 @@ export interface HildenState {
   inside: boolean;
   /** Kamera fährt gerade hinunter / Startpunkt wird gesucht */
   transition: boolean;
+  /** gezeichnete Gehweg-/Markierungsdreiecke und sichtbarer Kleinkram (Version 2.2) */
+  detail: { sidewalks: number; marks: number; props: number };
 }
 
 export interface DebugHooks {

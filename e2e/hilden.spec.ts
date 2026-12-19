@@ -32,6 +32,7 @@ interface HiState {
   wallDist: number | null;
   inside: boolean;
   transition: boolean;
+  detail: { sidewalks: number; marks: number; props: number };
 }
 interface Hooks {
   state(): HiState;
@@ -274,6 +275,12 @@ test("HI-AK-12: Fokusverlust pausiert", async ({ page }) => {
   await expect.poll(async () => (await state(page)).paused).toBe(false);
 });
 
+/** Augenhöhe 1,6 m – auf dem Gehweg 12 cm höher */
+const expectEye = (y: number) => {
+  expect(y).toBeGreaterThan(1.55);
+  expect(y).toBeLessThan(1.77);
+};
+
 async function walking(page: Page) {
   await expect
     .poll(
@@ -294,7 +301,7 @@ test("HI-AK-32: Zu Fuß – Ego-Sicht, gehen, umschauen, Wand, zurück nach oben
   await page.getByRole("button", { name: "🚶 Zu Fuß" }).click();
   await walking(page);
   const s0 = await state(page);
-  expect(s0.camY).toBeCloseTo(1.6, 1);
+  expectEye(s0.camY);
   expect(s0.inside).toBe(false);
   expect(s0.hash).toMatch(/^#zu-fuss,/);
 
@@ -400,7 +407,7 @@ test("HI-AK-33: Zu Fuß am Handy – Joystick, Wischen, Schulterblick", async ({
   expect((await state(page)).camY).toBeGreaterThan(1.9);
   await page.getByRole("button", { name: "Schulterblick" }).tap();
   await expect.poll(async () => (await state(page)).figureVisible).toBe(false);
-  expect((await state(page)).camY).toBeCloseTo(1.6, 1);
+  expectEye((await state(page)).camY);
   await expectNoErrors(errors);
 });
 
@@ -422,6 +429,30 @@ test("HI-AK-34: Zu Fuß an der Reformationskirche, Link startet zu Fuß", async 
   await walking(page);
   const s = await state(page);
   expect(Math.hypot(s.walker!.x - walker!.x, s.walker!.y - walker!.y)).toBeLessThan(0.5);
-  expect(s.camY).toBeCloseTo(1.6, 1);
+  expectEye(s.camY);
+  await expectNoErrors(errors);
+});
+
+test("HI-AK-38: Zu Fuß mit Gehwegen, Markierungen und Kleinkram – von oben ohne Kleinkram", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const errors = trackErrors(page);
+  await open(page);
+  const [x, y] = (await hooks(page, (h) => h.place("hofstrasse")))!;
+  await hooks(page, (h, a) => h.walkTo((a as number[])[0]!, (a as number[])[1]!, 0), [x, y]);
+  await walking(page);
+  await expect
+    .poll(async () => (await state(page)).detail.props, { timeout: 30_000 })
+    .toBeGreaterThan(0);
+  const d = (await state(page)).detail;
+  expect(d.sidewalks).toBeGreaterThan(0);
+  expect(d.marks).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: "🗺️ Von oben" }).click();
+  await expect.poll(async () => (await state(page)).mode).toBe("oben");
+  await hooks(page, (h) => h.setView({ x: -40, y: 20, h: 720, tilt: 52, rot: 0 }));
+  await expect.poll(async () => (await state(page)).detail.props).toBe(0);
+  expect((await state(page)).detail.sidewalks).toBeGreaterThan(0);
   await expectNoErrors(errors);
 });

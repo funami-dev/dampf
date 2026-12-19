@@ -1,6 +1,6 @@
 # Spiel: Mein Hilden
 
-**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß) · Entwurf (Version 2.2 – Boden)
+**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß) · Abgenommen (Version 2.2 – Boden)
 **Slug:** `hilden`
 **Name:** „Mein Hilden“
 
@@ -143,7 +143,7 @@ Augenhöhe durch die Straßen. Die Gebäude bleiben dieselben 3D-Gebäude wie vo
   Entlangrutschen. Startpunkt-Suche „nächster begehbarer Punkt auf einer Straße“ ebenfalls als
   Logik (aus den Straßen- und Wegeflächen, die schon in den Kacheln liegen).
 
-## Realistischerer Boden (Version 2.2, Entwurf)
+## Realistischerer Boden (Version 2.2)
 
 Vor allem zu Fuß soll der Boden nach Stadt aussehen statt nach einfarbigen Flächen. Alles bleibt
 im eigenen Miniatur-Stil (keine Fotos), Daten weiter aus OpenStreetMap.

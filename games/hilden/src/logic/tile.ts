@@ -28,7 +28,13 @@ export interface TileData {
   trees: Float32Array;
   /** x,y (dm) je Laterne */
   lamps: Int16Array;
+  /** Kleinkram: x,y (dm), Art, Winkel (Grad) je Stück */
+  props: Float32Array;
 }
+
+export const PROP = { BENCH: 1, BOLLARD: 2, BASKET: 3, FOUNTAIN: 4 } as const;
+/** Höhe der Gehwege über der Fahrbahn (m) */
+export const KERB = 0.12;
 
 export const GROUND = {
   GRASS: 1,
@@ -43,6 +49,8 @@ export const GROUND = {
   GREY: 10,
   PITCH: 11,
   PARKING: 12,
+  SIDEWALK: 13,
+  MARK: 14,
 } as const;
 
 export function parseTile(buf: ArrayBuffer): TileData {
@@ -66,7 +74,7 @@ export function parseTile(buf: ArrayBuffer): TileData {
     return a;
   };
   const magic = String.fromCharCode(u8(), u8(), u8(), u8());
-  if (magic !== "HLT1") throw new Error("Kein Hilden-Kachelformat");
+  if (magic !== "HLT2") throw new Error("Kein Hilden-Kachelformat");
   const n = u16();
   const big = u16();
   const buildings: Building[] = [];
@@ -110,6 +118,15 @@ export function parseTile(buf: ArrayBuffer): TileData {
     o += 5;
   }
   const lamps = i16s(u32() * 2);
+  const np = u32();
+  const props = new Float32Array(np * 4);
+  for (let k = 0; k < np; k++) {
+    props[k * 4] = dv.getInt16(o, true);
+    props[k * 4 + 1] = dv.getInt16(o + 2, true);
+    props[k * 4 + 2] = dv.getUint8(o + 4);
+    props[k * 4 + 3] = (dv.getUint8(o + 5) / 256) * 360;
+    o += 6;
+  }
   if (o !== buf.byteLength) throw new Error(`Kachel hat ${buf.byteLength - o} Byte zu viel`);
-  return { buildings, big, ground, trees, lamps };
+  return { buildings, big, ground, trees, lamps, props };
 }

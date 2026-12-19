@@ -31,6 +31,7 @@ import { browserStore, load, save, type SaveData } from "./logic/save.ts";
 import {
   buildTile,
   disposeTile,
+  groundUniforms,
   lampMaterial,
   setLod,
   windowUniforms,
@@ -47,6 +48,7 @@ import {
   WALK_SPEED,
   buildWalls,
   findStart,
+  groundHeightAt,
   hashToWalk,
   insideBuilding,
   moveWalker,
@@ -218,14 +220,15 @@ function pump() {
         const td = parseTile(buf);
         const ox = g.x0 + i * g.size;
         const oy = g.y0 + j * g.size;
-        const mesh = buildTile(td, ox, oy, i * 31 + j);
+        const walls = buildWalls(td, ox, oy);
+        const mesh = buildTile(td, ox, oy, i * 31 + j, (x, y) => groundHeightAt([walls], x, y));
         const entry = tiles.get(key);
         if (!entry) {
           disposeTile(mesh);
           return;
         }
         entry.mesh = mesh;
-        entry.walls = buildWalls(td, ox, oy);
+        entry.walls = walls;
         mesh.group.visible = false;
         scene.add(mesh.group);
         dirty = true;
@@ -342,18 +345,20 @@ function applyWalkCamera(w: Walker, now: number) {
   const fx = Math.sin(r);
   const fy = Math.cos(r);
   const p = (w.pitch * Math.PI) / 180;
+  const gy = groundHeightAt(nearWalls(w.x, w.y, 5), w.x, w.y);
+  const eye = EYE + gy;
   if (shoulder) {
     const back = Math.max(
       0.6,
       Math.min(3.4, rayDistance(nearWalls(), w.x, w.y, w.dir + 180, 3.8) - 0.4),
     );
-    camera.position.set(w.x - fx * back, 2.2, -(w.y - fy * back));
+    camera.position.set(w.x - fx * back, 2.2 + gy, -(w.y - fy * back));
     camera.up.set(0, 1, 0);
-    camera.lookAt(w.x + fx * 3, 1.5 + Math.tan(p) * 3, -(w.y + fy * 3));
+    camera.lookAt(w.x + fx * 3, 1.5 + gy + Math.tan(p) * 3, -(w.y + fy * 3));
   } else {
-    camera.position.set(w.x, EYE, -w.y);
+    camera.position.set(w.x, eye, -w.y);
     camera.up.set(0, 1, 0);
-    camera.lookAt(w.x + fx * Math.cos(p), EYE + Math.sin(p), -(w.y + fy * Math.cos(p)));
+    camera.lookAt(w.x + fx * Math.cos(p), eye + Math.sin(p), -(w.y + fy * Math.cos(p)));
   }
   if (camTrans) {
     const t = Math.min(1, (now - camTrans.t0) / 1300);
@@ -372,7 +377,7 @@ function applyWalkCamera(w: Walker, now: number) {
   fog.near = 150;
   fog.far = WALK_FAR;
   figure.group.visible = shoulder && !camTrans;
-  figure.group.position.set(w.x, 0, -w.y);
+  figure.group.position.set(w.x, gy, -w.y);
   figure.group.rotation.y = Math.PI - r;
   shadowAround(w.x, w.y, 140);
 }
@@ -428,6 +433,29 @@ window.addEventListener("hashchange", () => {
     flyTo(v);
   }
 });
+
+// --- Kleinkram (Bänke, Poller, Masten) nur aus der Nähe ---
+const DETAIL_DIST = 180;
+let detailCounts = { sidewalks: 0, marks: 0, props: 0 };
+function updateDetail() {
+  const near = walker ? { x: walker.x, y: walker.y } : view.h < 150 ? view : null;
+  const size = index?.grid.size ?? 500;
+  detailCounts = { sidewalks: 0, marks: 0, props: 0 };
+  for (const t of shown) {
+    const x0 = t.group.position.x;
+    const y0 = -t.group.position.z;
+    let on = false;
+    if (near) {
+      const dx = Math.max(x0 - near.x, 0, near.x - (x0 + size));
+      const dy = Math.max(y0 - near.y, 0, near.y - (y0 + size));
+      on = Math.hypot(dx, dy) < DETAIL_DIST;
+    }
+    t.detail.visible = on;
+    detailCounts.sidewalks += t.counts.sidewalks;
+    detailCounts.marks += t.counts.marks;
+    if (on) detailCounts.props += t.counts.props;
+  }
+}
 
 // --- Zu Fuß ---
 /** Wände der geladenen Kacheln rund um (x, y) */
@@ -937,6 +965,8 @@ function frame(now: number) {
   drawnTiles = shown.length;
   drawnBuildings = shown.reduce((s, t) => s + (t.lod === 1 ? t.bigCount : t.buildingCount), 0);
   for (const t of shown) if (t.lamps) t.lamps.visible = light.lightsOn;
+  updateDetail();
+  groundUniforms.uTime.value = now / 1000;
   lampMaterial.size = walker ? 2.2 : 14;
   renderer.render(scene, camera);
   labels?.update(camera, stage.clientWidth, stage.clientHeight, !!walker);
@@ -979,6 +1009,7 @@ if (debugEnabled) {
       wallDist: walker ? wallDistance(nearWalls(), walker.x, walker.y, 5) : null,
       inside: walker ? insideBuilding(nearWalls(), walker.x, walker.y) : false,
       transition: !!camTrans || !!pendingWalk,
+      detail: { ...detailCounts },
     }),
     faceWall: () => {
       if (!walker) return null;
