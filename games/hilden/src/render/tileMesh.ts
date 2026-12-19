@@ -71,7 +71,9 @@ buildingMaterial.onBeforeCompile = (shader) => {
         vec2 cell = vec2(vWin.x / 2.7, vWin.y / 3.0);
         vec2 f = fract(cell);
         float inWin = step(0.28, f.x) * step(f.x, 0.72) * step(0.32, f.y) * step(f.y, 0.78);
-        float r = fract(sin(dot(vec3(floor(cell), vWin.z * 97.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        vec3 p3 = fract(vec3(floor(cell), floor(vWin.z * 997.0)) * vec3(0.1031, 0.1030, 0.0973));
+        p3 += dot(p3, p3.yzx + 33.33);
+        float r = fract((p3.x + p3.y) * p3.z);
         diffuseColor.rgb *= 1.0 - inWin * 0.22 * (1.0 - uGlow);
         totalEmissiveRadiance += uGlow * inWin * step(r, 0.4) * vec3(1.0, 0.76, 0.4);
       }`,

@@ -37,9 +37,30 @@ import {
   type TileMesh,
 } from "./render/tileMesh.ts";
 import { Labels } from "./render/labels.ts";
+import { buildFigure } from "./render/figure.ts";
+import {
+  EYE,
+  PITCH_LIMIT,
+  RADIUS,
+  RUN_SPEED,
+  WALK_FAR,
+  WALK_SPEED,
+  buildWalls,
+  findStart,
+  hashToWalk,
+  insideBuilding,
+  moveWalker,
+  rayDistance,
+  tilesAround,
+  walkToHash,
+  wallDistance,
+  type TileWalls,
+  type Walker,
+} from "./logic/walk.ts";
 import { debugEnabled } from "./debug.ts";
 
 const FOV = 45;
+const WALK_FOV = 65;
 const DATA = `${import.meta.env.BASE_URL}data/`;
 const MAX_CACHE = 80;
 const isTouch = matchMedia("(pointer: coarse)").matches;
@@ -72,12 +93,29 @@ stage.append(layer);
 layer.innerHTML = `
   <div class="hi-labels"></div>
   <div class="hi-loading" role="status">Hilden wird gebaut …</div>
-  <div class="hi-top"><button class="hi-btn" type="button" data-b="menu">Menü</button></div>
+  <div class="hi-top">
+    <button class="hi-btn" type="button" data-b="walk">🚶 Zu Fuß</button>
+    <button class="hi-btn" type="button" data-b="shoulder" aria-label="Schulterblick" hidden>👀</button>
+    <button class="hi-btn" type="button" data-b="menu">Menü</button>
+  </div>
+  <div class="hi-stick" role="slider" aria-label="Laufen" hidden><div class="hi-knob"></div></div>
+  <div class="hi-toast" role="status"></div>
   <div class="hi-info" role="dialog" aria-live="polite" hidden></div>
   <div class="hi-attr">© OpenStreetMap-Mitwirkende · Geobasis NRW</div>`;
 const $ = <T extends HTMLElement>(sel: string) => layer.querySelector<T>(sel)!;
 const loadingEl = $(".hi-loading");
 const infoEl = $(".hi-info");
+const walkBtn = $<HTMLButtonElement>('[data-b="walk"]');
+const shoulderBtn = $<HTMLButtonElement>('[data-b="shoulder"]');
+const stickEl = $(".hi-stick");
+const knob = $(".hi-knob");
+const toastEl = $(".hi-toast");
+let toastTimer = 0;
+function toast(text: string, seconds = 3) {
+  toastEl.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (toastEl.textContent = ""), seconds * 1000);
+}
 
 // --- Szene ---
 const scene = new THREE.Scene();
@@ -99,6 +137,9 @@ base.receiveShadow = true;
 scene.add(base);
 scene.fog = new THREE.Fog(0xbfe3ff, 3000, 6000);
 scene.background = new THREE.Color(0xbfe3ff);
+const figure = buildFigure();
+figure.group.visible = false;
+scene.add(figure.group);
 
 // --- Zustand ---
 let index: CityIndex | null = null;
@@ -112,7 +153,19 @@ let labels: Labels | null = null;
 let sun: Sun = sunPosition(new Date());
 let light: Light = lightFor(sun);
 let lastSun = 0;
-const tiles = new Map<string, { mesh: TileMesh | null; used: number; failed?: boolean }>();
+const tiles = new Map<
+  string,
+  { mesh: TileMesh | null; walls?: TileWalls; used: number; failed?: boolean }
+>();
+// Zu Fuß
+let walker: Walker | null = null;
+let pendingWalk: { x: number; y: number; dir: number; exact: boolean } | null = null;
+let shoulder = false;
+let walkSpeed = 0;
+let walkAcc = 0;
+let camTrans: { pos: THREE.Vector3; quat: THREE.Quaternion; t0: number } | null = null;
+let nearInfo: string | null = null;
+const stick = { x: 0, y: 0 };
 let available = new Set<string>();
 let inFlight = 0;
 const queue: string[] = [];
@@ -133,6 +186,12 @@ async function start() {
   $(".hi-attr").textContent = "© OpenStreetMap-Mitwirkende · Geobasis NRW";
   const fromHash = hashToView(location.hash, bounds);
   view = fromHash ?? (data.view ? clampView(data.view, bounds) : START_VIEW);
+  const walkHash = hashToWalk(location.hash, bounds);
+  const w = walkHash ?? (fromHash ? null : (data.walk ?? null));
+  if (w) {
+    pendingWalk = { x: w.x, y: w.y, dir: w.dir, exact: true };
+    view = clampView({ x: w.x, y: w.y, h: 300, tilt: 45, rot: w.dir }, bounds);
+  }
   labels = new Labels($(".hi-labels"), index.labels, index.places);
   dirty = true;
 }
@@ -156,13 +215,17 @@ function pump() {
       })
       .then((buf) => {
         const g = index!.grid;
-        const mesh = buildTile(parseTile(buf), g.x0 + i * g.size, g.y0 + j * g.size, i * 31 + j);
+        const td = parseTile(buf);
+        const ox = g.x0 + i * g.size;
+        const oy = g.y0 + j * g.size;
+        const mesh = buildTile(td, ox, oy, i * 31 + j);
         const entry = tiles.get(key);
         if (!entry) {
           disposeTile(mesh);
           return;
         }
         entry.mesh = mesh;
+        entry.walls = buildWalls(td, ox, oy);
         mesh.group.visible = false;
         scene.add(mesh.group);
         dirty = true;
@@ -181,7 +244,9 @@ function pump() {
 function updateTiles() {
   if (!index) return;
   const aspect = camera.aspect;
-  const picks = selectTiles(view, aspect, FOV, index.grid, available);
+  const picks = walker
+    ? tilesAround(walker.x, walker.y, WALK_FAR, index.grid, available)
+    : selectTiles(view, aspect, FOV, index.grid, available);
   const now = performance.now();
   const want = new Set<string>();
   for (const p of picks) {
@@ -258,7 +323,63 @@ function updateSun(force = false) {
 }
 
 // --- Kamera ---
+function shadowAround(x: number, y: number, size: number) {
+  const sc = sunLight.shadow.camera;
+  sc.left = sc.bottom = -size;
+  sc.right = sc.top = size;
+  sc.near = 10;
+  sc.far = 6000;
+  sc.updateProjectionMatrix();
+  const dir = (sunLight.userData.dir as THREE.Vector3 | undefined) ?? new THREE.Vector3(0, 1, 0);
+  sunLight.target.position.set(x, 0, -y);
+  sunLight.position.copy(sunLight.target.position).addScaledVector(dir, 3000);
+  sunLight.target.updateMatrixWorld();
+}
+
+/** Kamera zu Fuß: Ego-Sicht oder Schulterblick */
+function applyWalkCamera(w: Walker, now: number) {
+  const r = (w.dir * Math.PI) / 180;
+  const fx = Math.sin(r);
+  const fy = Math.cos(r);
+  const p = (w.pitch * Math.PI) / 180;
+  if (shoulder) {
+    const back = Math.max(
+      0.6,
+      Math.min(3.4, rayDistance(nearWalls(), w.x, w.y, w.dir + 180, 3.8) - 0.4),
+    );
+    camera.position.set(w.x - fx * back, 2.2, -(w.y - fy * back));
+    camera.up.set(0, 1, 0);
+    camera.lookAt(w.x + fx * 3, 1.5 + Math.tan(p) * 3, -(w.y + fy * 3));
+  } else {
+    camera.position.set(w.x, EYE, -w.y);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(w.x + fx * Math.cos(p), EYE + Math.sin(p), -(w.y + fy * Math.cos(p)));
+  }
+  if (camTrans) {
+    const t = Math.min(1, (now - camTrans.t0) / 1300);
+    const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    const toPos = camera.position.clone();
+    const toQuat = camera.quaternion.clone();
+    camera.position.lerpVectors(camTrans.pos, toPos, e);
+    camera.quaternion.slerpQuaternions(camTrans.quat, toQuat, e);
+    if (t >= 1) camTrans = null;
+  }
+  camera.fov = WALK_FOV;
+  camera.near = 0.1;
+  camera.far = WALK_FAR + 300;
+  camera.updateProjectionMatrix();
+  const fog = scene.fog as THREE.Fog;
+  fog.near = 150;
+  fog.far = WALK_FAR;
+  figure.group.visible = shoulder && !camTrans;
+  figure.group.position.set(w.x, 0, -w.y);
+  figure.group.rotation.y = Math.PI - r;
+  shadowAround(w.x, w.y, 140);
+}
+
 function applyCamera() {
+  camera.fov = FOV;
+  figure.group.visible = false;
   const v = { ...view, tilt: Math.max(view.tilt, 0.05) };
   const [cx, cy, cz] = cameraPos(v);
   camera.position.set(cx, cz, -cy);
@@ -271,17 +392,7 @@ function applyCamera() {
   fog.near = view.h * 0.9 + 1600;
   fog.far = view.h * 1.1 + FAR + 200;
   // Schatten folgen dem Blickpunkt
-  const size = Math.min(1500, Math.max(160, view.h * 0.95));
-  const sc = sunLight.shadow.camera;
-  sc.left = sc.bottom = -size;
-  sc.right = sc.top = size;
-  sc.near = 10;
-  sc.far = 6000;
-  sc.updateProjectionMatrix();
-  const dir = (sunLight.userData.dir as THREE.Vector3 | undefined) ?? new THREE.Vector3(0, 1, 0);
-  sunLight.target.position.set(view.x, 0, -view.y);
-  sunLight.position.copy(sunLight.target.position).addScaledVector(dir, 3000);
-  sunLight.target.updateMatrixWorld();
+  shadowAround(view.x, view.y, Math.min(1500, Math.max(160, view.h * 0.95)));
 }
 
 function setView(v: View) {
@@ -294,17 +405,201 @@ let hashTimer = 0;
 function scheduleHash() {
   clearTimeout(hashTimer);
   hashTimer = window.setTimeout(() => {
-    const h = viewToHash(view);
+    const h = walker ? walkToHash(walker) : viewToHash(view);
     if (location.hash !== h) history.replaceState(null, "", h);
-    data = { ...data, view };
+    data = {
+      ...data,
+      view,
+      walk: walker ? { x: walker.x, y: walker.y, dir: walker.dir } : null,
+    };
     persist();
   }, 250);
 }
 
 window.addEventListener("hashchange", () => {
+  const w = hashToWalk(location.hash, bounds);
+  if (w) {
+    if (!walker || walkToHash(walker) !== walkToHash(w)) pendingWalk = { ...w, exact: true };
+    return;
+  }
   const v = hashToView(location.hash, bounds);
-  if (v && viewToHash(v) !== viewToHash(view)) flyTo(v);
+  if (v && (walker || viewToHash(v) !== viewToHash(view))) {
+    if (walker) leaveWalk();
+    flyTo(v);
+  }
 });
+
+// --- Zu Fuß ---
+/** Wände der geladenen Kacheln rund um (x, y) */
+function nearWalls(x = walker?.x ?? view.x, y = walker?.y ?? view.y, r = 300): TileWalls[] {
+  const out: TileWalls[] = [];
+  if (!index) return out;
+  const g = index.grid;
+  for (const [key, e] of tiles) {
+    if (!e.walls) continue;
+    const [i, j] = key.split("_").map(Number) as [number, number];
+    const x0 = g.x0 + i * g.size;
+    const y0 = g.y0 + j * g.size;
+    if (x < x0 - r || x > x0 + g.size + r || y < y0 - r || y > y0 + g.size + r) continue;
+    out.push(e.walls);
+  }
+  return out;
+}
+
+function tileLoadedAt(x: number, y: number) {
+  if (!index) return false;
+  const g = index.grid;
+  const key = tileKey(Math.floor((x - g.x0) / g.size), Math.floor((y - g.y0) / g.size));
+  return available.has(key) && !!tiles.get(key)?.walls;
+}
+
+/** Zu Fuß bei (x, y) beginnen; liegt der Punkt nicht frei, auf der nächsten Straße. */
+function tryStartWalk(x: number, y: number, dir: number, exact: boolean): boolean {
+  if (!tileLoadedAt(x, y)) return false;
+  const walls = nearWalls(x, y, 450);
+  let p: [number, number] | null = [x, y];
+  const free = !insideBuilding(walls, x, y) && wallDistance(walls, x, y, 1) >= RADIUS;
+  if (!exact || !free) p = findStart(walls, x, y, 400);
+  if (!p) {
+    toast("Hier ist kein Weg in der Nähe – schau dir eine Straße an und versuch es noch mal.");
+    return true;
+  }
+  camTrans = {
+    pos: camera.position.clone(),
+    quat: camera.quaternion.clone(),
+    t0: performance.now(),
+  };
+  walker = { x: p[0], y: p[1], dir, pitch: 0 };
+  flight = null;
+  hideInfo();
+  nearInfo = null;
+  updateWalkUi();
+  scheduleHash();
+  dirty = true;
+  return true;
+}
+
+function enterWalk() {
+  if (!index || walker) return;
+  pendingWalk = { x: view.x, y: view.y, dir: view.rot, exact: false };
+}
+
+function leaveWalk() {
+  if (!walker) return;
+  const w = walker;
+  walker = null;
+  pendingWalk = null;
+  camTrans = null;
+  shoulder = false;
+  hideInfo();
+  view = clampView({ x: w.x, y: w.y, h: 60, tilt: 70, rot: w.dir }, bounds);
+  flyTo({ x: w.x, y: w.y, h: 380, tilt: 52, rot: w.dir }, 1300);
+  updateWalkUi();
+  scheduleHash();
+}
+
+function updateWalkUi() {
+  const walking = !!walker;
+  walkBtn.textContent = walking ? "🗺️ Von oben" : "🚶 Zu Fuß";
+  shoulderBtn.hidden = !walking;
+  stickEl.hidden = !walking;
+  stage.classList.toggle("hi-walking", walking);
+}
+
+function walkStep(dt: number) {
+  const w = walker!;
+  const k = (...c: string[]) => c.some((x) => keys.has(x));
+  const turn = (k("KeyE") ? 1 : 0) - (k("KeyQ") ? 1 : 0);
+  if (turn) w.dir = (((w.dir + turn * 90 * dt) % 360) + 360) % 360;
+  let fwd = (k("KeyW", "ArrowUp") ? 1 : 0) - (k("KeyS", "ArrowDown") ? 1 : 0) - stick.y;
+  let side = (k("KeyD", "ArrowRight") ? 1 : 0) - (k("KeyA", "ArrowLeft") ? 1 : 0) + stick.x;
+  const len = Math.hypot(fwd, side);
+  if (len > 1) {
+    fwd /= len;
+    side /= len;
+  }
+  const run = k("ShiftLeft", "ShiftRight") || Math.hypot(stick.x, stick.y) > 0.95;
+  const speed = (run ? RUN_SPEED : WALK_SPEED) * Math.min(1, len);
+  const r = (w.dir * Math.PI) / 180;
+  const vx =
+    (Math.sin(r) * fwd + Math.cos(r) * side) * (len > 0.05 ? speed / Math.max(len, 1e-6) : 0);
+  const vy =
+    (Math.cos(r) * fwd - Math.sin(r) * side) * (len > 0.05 ? speed / Math.max(len, 1e-6) : 0);
+  const sx = w.x;
+  const sy = w.y;
+  walkAcc += dt;
+  if (len > 0.05) {
+    const walls = nearWalls(w.x, w.y, 30);
+    while (walkAcc >= 1 / 60) {
+      [w.x, w.y] = moveWalker(walls, w.x, w.y, vx / 60, vy / 60, tileLoadedAt);
+      walkAcc -= 1 / 60;
+    }
+  } else walkAcc = 0;
+  walkSpeed = dt > 0 ? Math.hypot(w.x - sx, w.y - sy) / dt : 0;
+  figure.animate(dt, walkSpeed);
+  if (turn || walkSpeed > 0.01) {
+    dirty = true;
+    scheduleHash();
+  }
+  if (camTrans) dirty = true;
+  // Wahrzeichen in der Nähe zeigen ihren Info-Text
+  for (const p of index!.places) {
+    if (!p.star) continue;
+    const d = Math.hypot(p.x - w.x, p.y - w.y);
+    if (d < 25 && nearInfo !== p.id) {
+      nearInfo = p.id;
+      showInfo(p);
+    } else if (d > 35 && nearInfo === p.id) {
+      nearInfo = null;
+      hideInfo();
+    }
+  }
+}
+
+function look(dxPx: number, dyPx: number) {
+  if (!walker) return;
+  walker.dir = (((walker.dir + dxPx * 0.25) % 360) + 360) % 360;
+  walker.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, walker.pitch - dyPx * 0.2));
+  dirty = true;
+  scheduleHash();
+}
+
+// Joystick (zu Fuß, Touch)
+let stickId: number | null = null;
+const moveStick = (e: PointerEvent) => {
+  const r = stickEl.getBoundingClientRect();
+  const rad = r.width / 2;
+  let dx = (e.clientX - (r.left + rad)) / rad;
+  let dy = (e.clientY - (r.top + rad)) / rad;
+  const len = Math.hypot(dx, dy);
+  if (len > 1) {
+    dx /= len;
+    dy /= len;
+  }
+  stick.x = dx;
+  stick.y = dy;
+  knob.style.transform = `translate(${dx * rad * 0.6}px, ${dy * rad * 0.6}px)`;
+};
+stickEl.addEventListener("pointerdown", (e) => {
+  stickId = e.pointerId;
+  stickEl.setPointerCapture(e.pointerId);
+  moveStick(e);
+});
+stickEl.addEventListener("pointermove", (e) => e.pointerId === stickId && moveStick(e));
+const releaseStick = () => {
+  stickId = null;
+  stick.x = stick.y = 0;
+  knob.style.transform = "";
+};
+stickEl.addEventListener("pointerup", releaseStick);
+stickEl.addEventListener("pointercancel", releaseStick);
+walkBtn.addEventListener("click", () => (walker ? leaveWalk() : enterWalk()));
+const toggleShoulder = () => {
+  if (!walker) return;
+  shoulder = !shoulder;
+  dirty = true;
+};
+shoulderBtn.addEventListener("click", toggleShoulder);
 
 function flyTo(to: View, dur = 1400) {
   flight = { from: view, to: clampView(to, bounds), t0: performance.now(), dur };
@@ -368,6 +663,10 @@ canvas.addEventListener("pointermove", (e) => {
   p.x = e.clientX;
   p.y = e.clientY;
   moved += Math.hypot(dx, dy);
+  if (walker) {
+    if (pointers.size === 1) look(dx, dy);
+    return;
+  }
   if (pointers.size === 1) {
     const rotate = p.button === 2 || e.shiftKey || e.ctrlKey;
     if (rotate) setView({ ...view, rot: view.rot - dx * 0.3, tilt: view.tilt - dy * 0.25 });
@@ -401,7 +700,7 @@ canvas.addEventListener(
   "wheel",
   (e) => {
     e.preventDefault();
-    if (paused || overlay) return;
+    if (paused || overlay || walker) return;
     flight = null;
     const d = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
     setView({ ...view, h: view.h * Math.exp(d * 0.0012) });
@@ -424,6 +723,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   keys.add(e.code);
+  if (e.code === "KeyV" && !e.repeat) toggleShoulder();
   if (e.key === "+" || e.key === "-") keys.add(e.key === "+" ? "ZoomIn" : "ZoomOut");
 });
 window.addEventListener("keyup", (e) => {
@@ -433,7 +733,7 @@ window.addEventListener("keyup", (e) => {
 });
 
 function keyInput(dt: number) {
-  if (!keys.size || paused || overlay) return;
+  if (!keys.size || paused || overlay || walker) return;
   const k = (...c: string[]) => c.some((x) => keys.has(x));
   const speed = (stage.clientHeight || 600) * 0.9 * dt;
   const px = (k("KeyD", "ArrowRight") ? 1 : 0) - (k("KeyA", "ArrowLeft") ? 1 : 0);
@@ -463,7 +763,7 @@ function screenOf(x: number, y: number): [number, number] | null {
 }
 
 function tap(cx: number, cy: number) {
-  if (!index) return;
+  if (!index || walker) return;
   let best: Place | null = null;
   let bestD = 44;
   for (const p of index.places) {
@@ -521,6 +821,7 @@ function setPaused(v: boolean) {
     paused = true;
     pointers.clear();
     keys.clear();
+    releaseStick();
     const el = panel(
       `<h2>Pause</h2><button class="hi-btn primary" type="button">Weiterspielen</button>`,
       true,
@@ -554,7 +855,9 @@ function openMenu() {
     </div>
     <p><small>${data.hour === null ? "Echte Uhrzeit in Hilden" : "Selbst gewählte Uhrzeit"}</small></p>
     <button class="hi-btn primary hi-wide" type="button" data-a="close">Weiter erkunden</button>
-    <p><small>Verschieben: ziehen oder W A S D · Drehen/Neigen: rechte Maustaste oder Q E / R F,
+    <p><small>Zu Fuß: W A S D oder Joystick zum Gehen, Umschalt zum Rennen, ziehen oder Q E zum
+      Umschauen, V für den Schulterblick.</small></p>
+    <p><small>Von oben: Verschieben: ziehen oder W A S D · Drehen/Neigen: rechte Maustaste oder Q E / R F,
       auf dem Handy mit zwei Fingern · Zoomen: Mausrad, + − oder zwei Finger · ★ antippen</small></p>
     <p><small>Quellen: Gebäude © Geobasis NRW (Datenlizenz Deutschland – Zero 2.0) ·
       Straßen, Wege, Grün, Wasser, Bäume © OpenStreetMap-Mitwirkende (ODbL), über Overture Maps.</small></p>`);
@@ -562,7 +865,8 @@ function openMenu() {
     b.addEventListener("click", () => {
       const p = index!.places.find((x) => x.id === b.dataset.place)!;
       closeOverlay();
-      flyToPlace(p);
+      if (walker) tryStartWalk(p.x, p.y, walker.dir, false);
+      else flyToPlace(p);
     }),
   );
   const range = el.querySelector<HTMLInputElement>('input[type="range"]')!;
@@ -608,6 +912,12 @@ function frame(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (paused || !index) return;
+  if (pendingWalk && !walker) {
+    const pw = pendingWalk;
+    if (tryStartWalk(pw.x, pw.y, pw.dir, pw.exact)) pendingWalk = null;
+    else dirty = true;
+  }
+  if (walker && !overlay) walkStep(dt);
   keyInput(dt);
   if (flight) {
     const t = Math.min(1, (now - flight.t0) / flight.dur);
@@ -621,13 +931,15 @@ function frame(now: number) {
   }
   updateSun();
   if (!dirty && !queue.length && !inFlight) return;
-  applyCamera();
+  if (walker) applyWalkCamera(walker, now);
+  else applyCamera();
   updateTiles();
   drawnTiles = shown.length;
   drawnBuildings = shown.reduce((s, t) => s + (t.lod === 1 ? t.bigCount : t.buildingCount), 0);
   for (const t of shown) if (t.lamps) t.lamps.visible = light.lightsOn;
+  lampMaterial.size = walker ? 2.2 : 14;
   renderer.render(scene, camera);
-  labels?.update(camera, stage.clientWidth, stage.clientHeight);
+  labels?.update(camera, stage.clientWidth, stage.clientHeight, !!walker);
   dirty = false;
 }
 
@@ -659,7 +971,38 @@ if (debugEnabled) {
       sunElevation: sun.elevation,
       labels: labels?.shownTexts() ?? [],
       flying: !!flight,
+      mode: walker ? "zu-fuss" : "oben",
+      walker: walker ? { ...walker } : null,
+      shoulder,
+      figureVisible: figure.group.visible,
+      camY: camera.position.y,
+      wallDist: walker ? wallDistance(nearWalls(), walker.x, walker.y, 5) : null,
+      inside: walker ? insideBuilding(nearWalls(), walker.x, walker.y) : false,
+      transition: !!camTrans || !!pendingWalk,
     }),
+    faceWall: () => {
+      if (!walker) return null;
+      const walls = nearWalls();
+      let best = { dir: 0, d: Infinity };
+      for (let a = 0; a < 360; a += 5) {
+        const d = rayDistance(walls, walker.x, walker.y, a, 60);
+        if (d < best.d) best = { dir: a, d };
+      }
+      if (!Number.isFinite(best.d) || best.d >= 60) return null;
+      walker.dir = best.dir;
+      walker.pitch = 0;
+      dirty = true;
+      return best.d;
+    },
+    walkTo: (x, y, dir) => {
+      pendingWalk = { x, y, dir, exact: false };
+      if (walker) {
+        walker = null;
+        updateWalkUi();
+      }
+      view = clampView({ ...view, x, y }, bounds);
+      dirty = true;
+    },
     placeScreen: (id) => {
       const p = index?.places.find((x) => x.id === id);
       return p ? screenOf(p.x, p.y) : null;

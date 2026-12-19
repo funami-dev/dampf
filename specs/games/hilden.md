@@ -1,6 +1,6 @@
 # Spiel: Mein Hilden
 
-**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Entwurf (Version 2.1 – Zu Fuß)
+**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß)
 **Slug:** `hilden`
 **Name:** „Mein Hilden“
 
@@ -104,7 +104,7 @@ eigene Straße. Keine Aufgaben, keine Punkte, kein Zeitdruck – nur Erkunden.
   bereitstellt – der öffentliche Overpass-Server war dafür zu überlastet).
 - Straßen bekommen zusätzlich zu den OSM-Laternen etwa alle 35 m einen Lichtpunkt.
 
-## Zu Fuß unterwegs (Version 2.1, Entwurf)
+## Zu Fuß unterwegs (Version 2.1)
 
 Neben der Vogelperspektive gibt es einen zweiten Modus: Man geht mit einem kleinen Männchen auf
 Augenhöhe durch die Straßen. Die Gebäude bleiben dieselben 3D-Gebäude wie von oben.
@@ -141,7 +141,7 @@ Augenhöhe durch die Straßen. Die Gebäude bleiben dieselben 3D-Gebäude wie vo
 - **Technik:** Kollision als reine, testbare Logik: Wände aller geladenen Kacheln als Strecken
   (aus den Dachkanten wie beim Zeichnen), das Männchen als Kreis (Radius 0,3 m), Wegschieben und
   Entlangrutschen. Startpunkt-Suche „nächster begehbarer Punkt auf einer Straße“ ebenfalls als
-  Logik (Straßen-Mittellinien kommen mit in die Kacheln).
+  Logik (aus den Straßen- und Wegeflächen, die schon in den Kacheln liegen).
 
 ## Akzeptanzkriterien
 

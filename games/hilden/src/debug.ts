@@ -18,6 +18,17 @@ export interface HildenState {
   sunElevation: number;
   labels: string[];
   flying: boolean;
+  mode: "oben" | "zu-fuss";
+  walker: { x: number; y: number; dir: number; pitch: number } | null;
+  shoulder: boolean;
+  figureVisible: boolean;
+  /** Kamerahöhe (m) */
+  camY: number;
+  /** Abstand zur nächsten Wand zu Fuß (bis 5 m) */
+  wallDist: number | null;
+  inside: boolean;
+  /** Kamera fährt gerade hinunter / Startpunkt wird gesucht */
+  transition: boolean;
 }
 
 export interface DebugHooks {
@@ -27,6 +38,10 @@ export interface DebugHooks {
   /** Ort in Metern (x Ost, y Nord) */
   place(id: string): [number, number] | null;
   setView(v: View): void;
+  /** Zu Fuß: zur nächsten Wand drehen, gibt deren Abstand zurück */
+  faceWall(): number | null;
+  /** Zu Fuß bei (x, y) beginnen (nächster freier Punkt auf einer Straße) */
+  walkTo(x: number, y: number, dir: number): void;
 }
 
 declare global {

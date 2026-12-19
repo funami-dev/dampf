@@ -1,7 +1,7 @@
 {
   "slug": "hilden",
   "title": "Mein Hilden",
-  "description": "Ganz Hilden als 3D-Miniatur: dreh, zoom und find deine Straße – mit Tag und Nacht wie gerade draußen.",
+  "description": "Ganz Hilden als 3D-Miniatur: dreh, zoom und find deine Straße – oder geh zu Fuß durch die Stadt, bei Tag und Nacht.",
   "thumbnail": "thumbnail.png",
   "controls": {
     "keyboard": true,
@@ -10,8 +10,19 @@
   "status": "published",
   "order": 50,
   "addedAt": "2026-11-01",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "changelog": [
+    {
+      "version": "2.1.0",
+      "date": "2026-12-19",
+      "time": "12:45",
+      "items": [
+        "Neu: 🚶 Zu Fuß – geh mit einem Männchen auf Augenhöhe durch die Straßen",
+        "Mit 👀 siehst du dein Männchen von hinten",
+        "Durch Häuser kommst du nicht durch, Straßenschilder zeigen, wo du bist",
+        "Nachts leuchten die Fenster jetzt ruhig, ohne Flackern"
+      ]
+    },
     {
       "version": "2.0.0",
       "date": "2026-12-19",

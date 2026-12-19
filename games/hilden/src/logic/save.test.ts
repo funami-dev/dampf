@@ -16,11 +16,19 @@ describe("Speicherung v2", () => {
     const s = mem({ "dampf.hilden.v1": '{"version":1}' });
     expect(load(s)).toEqual(EMPTY);
     expect(s.d["dampf.hilden.v1"]).toBeUndefined();
+    // Spielstände von 2.0 (ohne walk) bleiben gültig
+    s.d["dampf.hilden.v2"] = '{"version":2,"view":null,"hour":5}';
+    expect(load(s)).toEqual({ version: 2, view: null, hour: 5, walk: null });
   });
 
   it("Ansicht und Tageszeit überstehen Speichern/Laden", () => {
     const s = mem();
-    const data = { version: 2 as const, view: { x: 1, y: 2, h: 300, tilt: 40, rot: 90 }, hour: 22 };
+    const data = {
+      version: 2 as const,
+      view: { x: 1, y: 2, h: 300, tilt: 40, rot: 90 },
+      hour: 22,
+      walk: { x: 5, y: 6, dir: 45 },
+    };
     expect(save(s, data)).toBe(true);
     expect(load(s)).toEqual(data);
     expect(KEY).toBe("dampf.hilden.v2");
