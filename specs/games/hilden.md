@@ -1,120 +1,136 @@
 # Spiel: Mein Hilden
 
-**Status:** Umgesetzt
+**Status:** Entwurf (Version 2.0 – Miniatur-Stadt)
 **Slug:** `hilden`
-**Name:** „Mein Hilden“ (Arbeitstitel)
+**Name:** „Mein Hilden“
+
+> **Version 2.0 ersetzt das Spiel 1.x** (von Hand gebautes Raster, Matti, Berufe). Vorbild ist die
+> Idee hinter essen3d.de: die ganze Stadt als **Miniatur zum Drehen, Zoomen und Entdecken**, gebaut
+> aus offenen Daten. Wir übernehmen nur die Idee und dieselben offenen Datenquellen – **keinen Code,
+> keine Grafiken, kein Design** von dort.
 
 ## Zweck
 
-3D-Spiel, in dem man mit **Matti** zu Fuß durch die Stadt **Hilden** läuft, sich ein eigenes
-Haus aussucht und in vier **Berufen** kleine Aufgaben erledigt. Oder einfach frei herumläuft und
-die Stadt erkundet. Kindgerecht, ohne Zeitdruck, ohne Gewalt.
+Ganz Hilden als freundliche 3D-Miniatur im Browser: alle Gebäude mit echten Dachformen, Straßen,
+Parks, Wasser, Gleise und Bäume. Man schaut aus der Vogelperspektive, dreht, zoomt und findet die
+eigene Straße. Keine Aufgaben, keine Punkte, kein Zeitdruck – nur Erkunden.
 
-## Figur
+## Ausschnitt
 
-**Matti** (wie in Himmelhüpfer): 9 Jahre, lange blonde Haare, blauer Hoodie, blaue Shorts,
-Sneaker. Als einfaches Low-Poly-3D-Modell mit Lauf- und Stehanimation.
+- **Das ganze Stadtgebiet Hilden** (Stadtgrenze aus OpenStreetMap, ca. 26 km²) plus ein schmaler
+  Rand drumherum, der zur Stadtgrenze hin ausgeblendet wird.
+- Ausdrücklich enthalten (Abnahme): die **ganze Hofstraße**, die **Wilhelm-Busch-Schule an der
+  Verlach** und die **ganze Mittelstraße**; außerdem Alter Markt mit Reformationskirche, Bahnhof
+  Hilden, Stadtpark und die Itter.
 
-## Stadt
+## Daten (offen, mit Quellenangabe)
 
-- **Quelle:** **von Hand vereinfacht nachgebaut** (keine OpenStreetMap-Daten). Die Innenstadt
-  orientiert sich grob an Hilden: Mittelstraße als Fußgängerzone, Alter Markt mit
-  Reformationskirche, Bahnhof im Osten, Stadtpark mit Teich, die Itter im Süden. Straßenverlauf,
-  Abstände und Gebäude stimmen nur ungefähr; Wohnviertel werden regelmäßig ergänzt.
-- **Raster:** Die Stadt ist ein Raster aus 5-m-Feldern (Straße, Platz, Park, Wasser, Gleis,
-  Gebäude mit Höhe, Garten). Daraus entstehen Darstellung, Kollision und Wegfindung.
-- **Ausschnitt:** Innenstadt rund um den Alten Markt, ca. 1,6 km × 1,6 km.
-- **Darstellung:** Boden als eine Textur aus dem Raster (Straßen, Plätze, Parks, Wasser),
-  Gebäude als einfache Blöcke (Innenstadt 3–4, Wohnviertel 2 Stockwerke), Bäume in Parks und an
-  Straßen. Wichtige Straßen sind beschriftet.
-- **Wahrzeichen** mit eigenem, etwas detaillierterem Modell: Reformationskirche am Alten Markt,
-  Bahnhof Hilden. Weitere bekannte Orte werden beschriftet (z. B. Mittelstraße, Stadtpark).
-- **Kollision:** Man kann nicht durch Gebäude, Wasser oder über Gleise laufen.
+| Was                                                       | Quelle                            | Lizenz                                   |
+| --------------------------------------------------------- | --------------------------------- | ---------------------------------------- |
+| Gebäude mit Dachform (LoD2)                               | Geobasis NRW (opengeodata.nrw.de) | Datenlizenz Deutschland – Zero 2.0       |
+| Straßen, Wege, Plätze, Gleise, Grün, Wasser, Bäume, Namen | OpenStreetMap                     | ODbL 1.0 („© OpenStreetMap-Mitwirkende“) |
 
-## Das eigene Haus
+- **Aufbereitung vorab** mit einem Skript im Repo (`scripts/hilden-data.ts`), nicht im Browser:
+  herunterladen, in Meter um einen festen Mittelpunkt umrechnen, Gebäude vereinfachen (Wände +
+  Dachflächen, keine Fenster-Geometrie), in **Kacheln von 500 m × 500 m** zerlegen und kompakt
+  speichern (`games/hilden/public/data/`). Die Daten liegen im Repo, damit Build und Tests ohne
+  Netz laufen.
+- **Größe:** alle Kacheln zusammen höchstens **15 MB** (komprimiert übertragen deutlich weniger);
+  eine einzelne Kachel höchstens 1,5 MB.
+- **Gelände:** Hilden ist flach – alles steht auf einer Ebene (kein Höhenmodell).
+- **Keine Adressen und Hausnummern**, keine Personen- oder Firmendaten. Beschriftet werden nur
+  Straßennamen, Plätze, Parks, Gewässer, Bahnhof, Kirchen und Schulen (Namen aus OpenStreetMap).
+- **Quellen & Lizenzen** stehen im Spiel (Menü) und dauerhaft klein unten im Bild
+  („© OpenStreetMap-Mitwirkende · Geobasis NRW“).
 
-- Beim ersten Spielstart werden **3 freie Häuser** in Wohnstraßen markiert; man läuft hin und
-  wählt eins. Die Häuser werden nur „Haus 1/2/3“ genannt, **es werden keine echten Adressen oder
-  Hausnummern angezeigt**.
-- Das Haus ist **betretbar**: eigener Innenraum mit fester Einrichtung (Bett, Sofa, Tisch,
-  Küche, Fernseher). Keine Möbel kaufen oder verschieben.
-- Das Haus ist Startpunkt nach dem Laden. Auswahl wird im Browser gespeichert und kann im Menü
-  zurückgesetzt werden.
+## Darstellung (eigener Miniatur-Stil)
 
-## Berufe
+- **Gebäude:** helle, warme Wandfarben (leicht variiert), Dächer nach Form: Steildächer
+  ziegelrot/braun, Flachdächer grau. Weiche Beleuchtung mit Schatten der Sonne.
+- **Boden:** Straßen hellgrau mit etwas breiteren Hauptstraßen, Fußgängerzonen und Plätze
+  pflasterfarben, Parks/Wiesen grün, Wald dunkler grün, Wasser blau, Gleise als dunkle Linien.
+- **Bäume:** runde Low-Poly-Bäume in einigen Grüntönen, wo OSM Bäume, Baumreihen oder Wald hat.
+- **Wahrzeichen** (Reformationskirche, Bahnhof) bekommen ein kleines Sternchen-Symbol und beim
+  Antippen einen kurzen Info-Text (eigener, kindgerechter Satz).
+- **Beschriftungen:** Straßennamen erscheinen erst beim Heranzoomen, Ortsnamen (Stadtteile,
+  Parks) schon von weiter weg; nie überlappend.
+- **Flüssig auch auf dem Handy:** Es werden nur Kacheln im Blickfeld geladen und gezeichnet; weit
+  entfernte Kacheln vereinfacht (ohne Bäume, ohne kleine Gebäude). Ziel: ≥ 30 Bilder/s auf einem
+  mittleren Handy, Start (erstes Bild) unter 5 s.
 
-Am **Jobbrett** am Alten Markt (oder im Menü) wählt man einen Beruf und bekommt eine Aufgabe.
-Ein Pfeil und die Karte zeigen jeweils das nächste Ziel. Jede erledigte Aufgabe gibt einen Stern
-für diesen Beruf; ab 5 Sternen gibt es ein Abzeichen (z. B. „Meister-Postbote“).
+## Tag und Nacht
 
-| Beruf     | Arbeitsort (fiktiv platziert) | Aufgabe (MVP)                                                                                   |
-| --------- | ----------------------------- | ----------------------------------------------------------------------------------------------- |
-| Postbote  | Post                          | 3 Briefe abholen und an 3 markierte Häuser bringen                                              |
-| Bäcker    | Bäckerei an der Mittelstraße  | Brötchen backen (Mini-Spiel: im richtigen Moment aus dem Ofen holen), dann an 2 Kunden liefern  |
-| Polizei   | Polizeiwache                  | 3 verlorene Gegenstände in der Stadt finden und zur Wache bringen                               |
-| Feuerwehr | Feuerwache                    | Zum Einsatzort laufen: Katze vom Baum holen oder kleines Feuer löschen (Button gedrückt halten) |
+- Die Sonne steht wie **jetzt in Hilden** (echte Uhrzeit, Sonnenstand aus Datum/Uhrzeit).
+- **Abends und nachts** wird es dunkler und bläulich; in vielen (nicht allen) Fenstern geht warmes
+  Licht an (Leuchtflächen auf den Wänden, keine echte Fenster-Geometrie); Straßen bekommen
+  Lichtpunkte entlang der Wege.
+- Im Menü: **Schieberegler „Tageszeit“** (0–24 Uhr) und „Jetzt“ (zurück zur echten Zeit).
+- **Kein Wetter** in diesem Schritt.
 
-Eine Aufgabe kann jederzeit abgebrochen werden. Sterne und Abzeichen werden gespeichert.
+## Bedienung
 
-## Freies Erkunden
+| Aktion          | Maus / Tastatur                    | Touch                            |
+| --------------- | ---------------------------------- | -------------------------------- |
+| Verschieben     | linke Maustaste ziehen / W A S D   | ein Finger ziehen                |
+| Drehen / Neigen | rechte Maustaste ziehen / Q E, R F | zwei Finger drehen / schieben    |
+| Zoomen          | Mausrad / + −                      | zwei Finger auseinander/zusammen |
+| Ort antippen    | Klick                              | Tippen                           |
+| Menü            | Esc                                | Knopf „Menü“                     |
 
-Ohne Beruf läuft man frei herum. Eine Karte (aufklappbar) zeigt Position, Haus, Arbeitsorte und
-Wahrzeichen. Entdeckte Wahrzeichen werden abgehakt.
-
-## Steuerung
-
-| Aktion                   | Tastatur              | Touch                                     |
-| ------------------------ | --------------------- | ----------------------------------------- |
-| Laufen                   | W A S D / Pfeiltasten | Joystick links                            |
-| Rennen                   | Umschalt halten       | Joystick ganz ausgelenkt                  |
-| Kamera drehen            | Maus ziehen / Q E     | Wischen auf der rechten Bildhälfte        |
-| Benutzen (Tür, Brief, …) | E / Leertaste         | Button „Benutzen“ (erscheint in der Nähe) |
-| Karte                    | M                     | Button „Karte“                            |
-| Menü                     | Esc                   | Button „Menü“                             |
-
-Alle Bedienelemente im sicheren Bereich (MANIFEST-AK-08).
-
-## Kamera
-
-Hinter und etwas über Matti, folgt weich; kann um Matti gedreht werden. Gebäude zwischen Kamera
-und Matti werden durchsichtig oder die Kamera rückt näher heran.
+- Die Kamera bleibt über Hilden (nicht unter den Boden, nicht zu weit weg, nicht aus dem
+  Stadtgebiet heraus).
+- **Die Adresse merkt sich die Ansicht:** `#x,y,höhe,neigung,drehung` – ein geteilter Link
+  öffnet genau diesen Blick. Ohne Angabe: Blick schräg von oben auf die Innenstadt.
+- **„Orte“ im Menü:** Liste zum Hinspringen (Alter Markt, Mittelstraße, Hofstraße, Bahnhof,
+  Stadtpark, Wilhelm-Busch-Schule, Itter …); die Kamera fliegt weich dorthin.
+- Alle Bedienelemente im sicheren Bereich (MANIFEST-AK-08).
 
 ## Speicherung
 
-`localStorage` (`dampf.hilden.v1`): gewähltes Haus, Sterne und Abzeichen je Beruf, entdeckte
-Wahrzeichen. Kaputte oder fehlende Daten → Neustart ohne Absturz.
+`localStorage` (`dampf.hilden.v2`): letzte Ansicht und gewählte Tageszeit. Alte Spielstände
+(`dampf.hilden.v1`, Haus/Sterne) werden nicht mehr gebraucht und beim Start gelöscht.
 
 ## Technik
 
-- Three.js + Vite wie Pilot Pro. Die Stadt wird beim Start deterministisch aus einer kleinen
-  Beschreibung (Straßen, Plätze, Parks, Orte) als Raster erzeugt; Gebäude als wenige Meshes,
-  damit es auf Handys flüssig läuft.
-- Spiellogik (Bewegung, Kollision, Aufgaben, Speicherung) als reines TypeScript, testbar.
+- Three.js + Vite wie bisher. Kachel-Format: eigenes kompaktes Binärformat (Positionen als
+  16-Bit-Ganzzahlen relativ zur Kachel, Farben/Dachart als Index), dazu eine kleine
+  `index.json` (Kacheln, Grenzen, Orte, Beschriftungen).
+- Je Kachel werden Gebäude zu **einem Mesh** zusammengefügt, Bäume als **Instancing**.
+- Reine Logik (Kachel-Auswahl nach Kamera, Koordinaten-Umrechnung, Sonnenstand, Link-Format,
+  Speicherung) als testbares TypeScript.
+- Das Datenskript ist nur bei Datenupdates nötig (Netz: opengeodata.nrw.de, overpass-api.de).
 
 ## Akzeptanzkriterien
 
-- **HI-AK-01** Stadt: Straßen, Gebäude, Grünflächen und Wasser sind vorhanden; Alter Markt,
-  Mittelstraße, Reformationskirche, Bahnhof, Stadtpark und Itter sind enthalten.
-- **HI-AK-02** Alle begehbaren Felder hängen zusammen: Von jedem Haus, Arbeitsort und Wahrzeichen
-  aus ist jeder andere zu Fuß erreichbar.
-- **HI-AK-03** Bewegung: Laufen mit fester Geschwindigkeit, Rennen schneller; man kann nicht in
-  Gebäude hineinlaufen (Kollision mit Grundrissen, gleitet an Wänden entlang).
-- **HI-AK-04** Hausauswahl: 3 Häuser werden angeboten; das gewählte wird gespeichert und ist nach
-  Neuladen Startpunkt. Keine echten Adressen werden angezeigt.
-- **HI-AK-05** Haus betreten und verlassen funktioniert (Innenraum ↔ Stadt, Position vor der Tür).
-- **HI-AK-06** Jede der 4 Berufsaufgaben lässt sich vollständig erledigen und gibt einen Stern;
-  nach 5 Sternen erscheint das Abzeichen.
-- **HI-AK-07** Aufgaben-Ziele liegen immer erreichbar auf Straßen/Wegen, nie in Gebäuden oder
-  im Wasser.
-- **HI-AK-08** Bäcker-Mini-Spiel: Herausholen im grünen Bereich = Erfolg, sonst neuer Versuch.
-- **HI-AK-09** Speicherung übersteht Neuladen; kaputte Daten führen zu einem sauberen Neustart.
-- **HI-AK-10** (E2E Desktop) Haus wählen, Haus betreten/verlassen, Postboten-Aufgabe per Tastatur
-  erledigen (mit Test-Hilfen zum schnellen Hinlaufen).
-- **HI-AK-11** (E2E Mobile 375×667) Joystick, „Benutzen“, „Karte“, „Menü“ sichtbar und bedienbar;
-  Joystick bewegt Matti.
-- **HI-AK-12** Fokusverlust pausiert das Spiel.
+- **HI-AK-20** (Vitest, Daten) Die Kacheln decken das ganze Stadtgebiet ab; es gibt mindestens
+  10.000 Gebäude; alle Kacheln zusammen ≤ 15 MB, jede ≤ 1,5 MB; die Daten enthalten keine
+  Hausnummern/Adressen.
+- **HI-AK-21** (Vitest, Daten) Hofstraße und Mittelstraße sind in ganzer Länge enthalten und
+  beschriftet; Wilhelm-Busch-Schule, Alter Markt, Reformationskirche, Bahnhof Hilden, Stadtpark
+  und Itter sind als Orte vorhanden und liegen im abgedeckten Gebiet.
+- **HI-AK-22** (Vitest) Kachel-Auswahl: Aus Kameraposition und Blickfeld werden genau die
+  sichtbaren Kacheln gewählt; ferne Kacheln in einfacher Stufe; Kamera-Grenzen werden eingehalten.
+- **HI-AK-23** (Vitest) Link-Format: Ansicht → `#x,y,h,neigung,drehung` → Ansicht ergibt
+  dasselbe; kaputte Angaben → Startansicht.
+- **HI-AK-24** (Vitest) Sonnenstand: Mittags im Sommer steht die Sonne hoch im Süden, nachts
+  unter dem Horizont; Fensterlichter nur bei Dämmerung/Nacht.
+- **HI-AK-25** (E2E Desktop) Start ohne Fehler; Gebäude sind sichtbar (Test-Hook: Anzahl
+  gezeichneter Kacheln/Gebäude > 0); Ziehen, Drehen und Zoomen ändern die Ansicht; die Adresse
+  ändert sich mit; Neuladen mit dem Link zeigt dieselbe Ansicht.
+- **HI-AK-26** (E2E Mobile 375×667) Ein Finger verschiebt, zwei Finger zoomen; Knopf „Menü“
+  sichtbar und bedienbar; Quellenangabe unten sichtbar.
+- **HI-AK-27** (E2E) „Orte“ → „Hofstraße“ fliegt dorthin (Kameraziel nahe der Hofstraße);
+  „Wilhelm-Busch-Schule“ ebenso.
+- **HI-AK-28** (E2E) Tageszeit-Regler auf 22 Uhr → dunkel, Fensterlichter an (Test-Hook);
+  „Jetzt“ → zurück zur echten Zeit.
+- **HI-AK-29** (E2E) Antippen der Reformationskirche zeigt ihren Info-Text.
+- **HI-AK-12** Fokusverlust pausiert die Darstellung (spart Akku).
 
-## Nicht-Ziele (MVP)
+Die alten Kriterien HI-AK-01 bis HI-AK-11 (Raster, Matti, Haus, Berufe) entfallen mit 2.0.
 
-- Kein Möbelkaufen, keine weiteren Figuren, keine Autos/Verkehr, keine echten Adressen, keine
-  Innenräume außer dem eigenen Haus und dem Bäcker-Mini-Spiel, kein Sound, kein Mehrspieler.
+## Nicht-Ziele (Version 2.0)
+
+- Keine Spielfigur, keine Aufgaben, keine Punkte (Matti und die Berufe entfallen).
+- Kein Wetter, kein Verkehr, keine Passanten, kein Sound (vielleicht später).
+- Keine Innenräume, keine Adresssuche, keine Hausnummern, kein Mehrspieler.
+- Keine Fotos/Luftbilder als Textur (nur eigener Miniatur-Stil).
