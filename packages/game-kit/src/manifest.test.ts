@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compareVersions,
+  draftGames,
   formatDate,
   newsDateTime,
   heroGame,
@@ -253,5 +254,28 @@ describe("PORTAL-AK-11: Neuigkeiten", () => {
     expect(formatDate("2026-11-10", "12:52")).toBe("10. November 2026, 12:52 Uhr");
     expect(newsDateTime({ date: "2026-11-10", time: "08:01" })).toBe("2026-11-10T08:01");
     expect(newsDateTime({ date: "2026-11-10" })).toBe("2026-11-10");
+  });
+});
+
+describe("Vorschau (Spec 003)", () => {
+  const pub = game({ slug: "a", title: "A" });
+  const old = game({ slug: "b", title: "B", status: "draft", addedAt: "2026-11-02" });
+  const fresh = game({
+    slug: "c",
+    title: "C",
+    status: "draft",
+    addedAt: "2026-12-01",
+    changelog: [{ version: "1.0.0", date: "2026-12-10", items: ["Neu"] }],
+  });
+  const all = [pub, old, fresh];
+
+  it("PORTAL-AK-13: mit Vorschau-Kennung zusätzlich die Entwürfe, sonst keine", () => {
+    expect(listedGames(all).map((g) => g.slug)).toEqual(["a"]);
+    expect(draftGames(all, true).map((g) => g.slug)).toEqual(["c", "b"]);
+    expect(draftGames(all, false)).toEqual([]);
+  });
+
+  it("PORTAL-AK-13: Neuigkeiten enthalten nie Entwürfe", () => {
+    expect(newsEntries(all).every((n) => n.slug === "a")).toBe(true);
   });
 });

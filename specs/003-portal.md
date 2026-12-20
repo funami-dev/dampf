@@ -42,13 +42,14 @@ Die Startseite (`/`) zeigt alle veröffentlichten Spiele als Karten. Ein Klick a
 - Unter der Spieleliste: **Spielideen-Banner** „💡 Hast du eine Idee für ein neues Spiel?“ mit
   Textfeld (nur mit JavaScript), siehe [004-feedback](004-feedback.md).
 
-## Vorschau zum Testen neuer Spiele (Entwurf, Wunsch im Chat)
+## Vorschau zum Testen neuer Spiele (abgenommen im Chat)
 
 Neue Spiele (und große Änderungen) sollen vor dem Livegang in Ruhe ausprobiert werden können –
 ohne eigene Staging-Seite, mit den **PR-Vorschauen** von Vercel.
 
 - Vercel baut für jeden Pull Request eine **Vorschau** unter eigener Adresse. Claude nennt dem
-  Nutzer im Chat den Vorschau-Link (über die Vercel-Schnittstelle), sobald sie fertig ist.
+  Nutzer im Chat den Vorschau-Link, sobald sie fertig ist (aus dem Kommentar des Vercel-Bots im
+  PR bzw. dem Vercel-Status des Commits).
   Die Vorschau kann einen Vercel-Login verlangen (Schutz der Vorschauen) – für den Nutzer als
   Besitzer kein Problem.
 - **Entwürfe in der Vorschau:** In Vorschau-Builds (`VERCEL_ENV=preview`) zeigt die Startseite
@@ -60,7 +61,10 @@ ohne eigene Staging-Seite, mit den **PR-Vorschauen** von Vercel.
   Vorschau-Link an den Nutzer → ausprobieren, Änderungen im selben PR → auf Zuruf `status:
 "published"` setzen, mergen, live prüfen. Auf Wunsch kann ein Entwurf auch erst als `draft`
   gemergt werden (dann ist er live nur per direkter Adresse erreichbar, wie bisher).
-- **Feedback** ist in der Vorschau ausgeblendet (keine Test-Einträge in der Feedback-Liste).
+- **Feedback** ist in der Vorschau ausgeblendet (keine Test-Einträge in der Feedback-Liste):
+  Vorschau-Builds bekommen keine Feedback-Adresse, so fehlen Knopf und Ideen-Banner überall.
+- Erkannt wird ein Vorschau-Build an `VERCEL_ENV=preview` (setzt Vercel beim Bauen) oder lokal
+  an `DAMPF_PREVIEW=1`.
 
 ## Nicht-funktionale Anforderungen
 
@@ -106,9 +110,10 @@ ohne eigene Staging-Seite, mit den **PR-Vorschauen** von Vercel.
 - **PORTAL-AK-13** (Vitest) Vorschau: Mit Vorschau-Kennung liefert die Spieleliste die
   veröffentlichten Spiele wie bisher und zusätzlich die Entwürfe als eigene Liste; ohne
   Kennung keine Entwürfe. Neuigkeiten enthalten nie Entwürfe.
-- **PORTAL-AK-14** (E2E mit Vorschau-Build) Der Bereich „🧪 Test-Spiele“ zeigt ein Entwurfs-Spiel
-  mit Schild „🧪 Test“, der Link lädt das Spiel; der Feedback-Knopf fehlt. Im normalen Build fehlt
-  der Bereich.
+- **PORTAL-AK-14** (Vitest-Komponente + E2E) Der Bereich „🧪 Test-Spiele“ zeigt Entwurfs-Spiele
+  mit Schild „🧪 Test“ und Link zum Spiel; ein Vorschau-Build hat keine Feedback-Adresse. Im
+  normalen Build (E2E) fehlt der Bereich. Die echte Vorschau-Seite prüft der Nutzer selbst
+  (sie ist durch den Vercel-Login geschützt und aus Claudes Umgebung nicht erreichbar).
 
 ## Entscheidungen
 

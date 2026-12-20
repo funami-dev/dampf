@@ -4,8 +4,17 @@ import { loadEnv, type Plugin } from "vite";
 /** Repo-Hauptordner: dort stehen `.env.production` / `.env.development` (Spec 004) */
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 
-/** Feedback-Adresse für einen Vite-Modus, zentral aus dem Repo-Hauptordner (Spec 004) */
-export function feedbackUrlFor(mode: string): string {
+/** Vorschau-Build (Spec 003): Vercel-Vorschau oder lokal `DAMPF_PREVIEW=1` */
+export function isPreviewBuild(env: Record<string, string | undefined> = process.env): boolean {
+  return env.VERCEL_ENV === "preview" || env.DAMPF_PREVIEW === "1";
+}
+
+/**
+ * Feedback-Adresse für einen Vite-Modus, zentral aus dem Repo-Hauptordner (Spec 004).
+ * In Vorschau-Builds keine Adresse – dort gibt es kein Feedback (Spec 003).
+ */
+export function feedbackUrlFor(mode: string, preview = isPreviewBuild()): string {
+  if (preview) return "";
   return loadEnv(mode, repoRoot, "VITE_FEEDBACK_URL").VITE_FEEDBACK_URL ?? "";
 }
 

@@ -5,12 +5,15 @@ import GameList from "../components/GameList.astro";
 import Hero from "../components/Hero.astro";
 import { heroGame } from "@dampf/game-kit";
 import News from "../components/News.astro";
-import { getGames, getNews } from "../lib/games.ts";
+import DraftList from "../components/DraftList.astro";
+import { getDrafts, getGames, getNews } from "../lib/games.ts";
 
 const games = getGames();
 // Hero-Banner: zuletzt geändertes Spiel mit hero-Bild (PORTAL-AK-12)
 const hero = heroGame(games);
 const news = getNews();
+// Vorschau-Build: Entwürfe zum Ausprobieren (Spec 003)
+const drafts = getDrafts();
 ---
 
 <!doctype html>
@@ -40,6 +43,7 @@ const news = getNews();
       <div class="feedback-slot" id="dampf-feedback"></div>
     </header>
     <main class="wrap">
+      <DraftList games={drafts} />
       {hero && <Hero game={hero} />}
       <GameList games={games} />
       <!-- Neuigkeiten unter den Spielen (Feedback fb_nnwyqq7p) -->
