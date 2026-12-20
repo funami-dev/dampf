@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { mountGameShell } from "@dampf/game-kit/shell";
 import manifest from "../game.json";
 import { parseIsland, type IslandMeta } from "./logic/terrain.ts";
-import { NORDDEICH_VORLAEUFIG, waterLevel } from "./logic/tide.ts";
+import { NORDERNEY_RIFFGAT, waterLevel } from "./logic/tide.ts";
 import { Clock } from "./logic/clock.ts";
 import { calendar, formatClock, tideTime } from "./logic/calendar.ts";
 import { MapScene } from "./render/MapScene.ts";
@@ -22,7 +22,7 @@ const [meta, bin] = await Promise.all([
   fetch(`${base}data/insel.bin`).then((r) => r.arrayBuffer()),
 ]);
 const map = parseIsland(meta, bin);
-const model = NORDDEICH_VORLAEUFIG;
+const model = NORDERNEY_RIFFGAT;
 const clock = new Clock();
 const levelAt = (offset: number) => waterLevel(model, tideTime(clock.minute + offset));
 
@@ -45,7 +45,7 @@ const hud = createHud({
   stage,
   clock,
   model,
-  attribution: meta.attribution.split(" (")[0]!,
+  attribution: `${meta.attribution.split(" (")[0]!} · Pegeldaten: WSV, PEGELONLINE`,
   levelAt,
   zoom: (step) => scene.setZoomIndex(scene.zoomIndex + step),
 });

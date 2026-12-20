@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NORDDEICH_VORLAEUFIG as M, extrema, waterLevel, windows } from "./tide.ts";
+import { NORDERNEY_RIFFGAT as M, extrema, waterLevel, windows } from "./tide.ts";
 import {
   DAYS_PER_YEAR,
   MINUTES_PER_DAY,
@@ -83,6 +83,27 @@ describe("Gezeiten", () => {
     const mean = ranges.reduce((a, b) => a + b, 0) / ranges.length;
     expect(mean).toBeGreaterThan(180);
     expect(mean).toBeLessThan(300);
+  });
+
+  it("TW-AK-04: Hoch- und Niedrigwasser treffen die gemessene Prüfliste (Norderney Riffgat)", () => {
+    const ref = JSON.parse(
+      readFileSync(join(import.meta.dirname, "riffgat-extrema.json"), "utf8"),
+    ) as {
+      extrema: { t: string; kind: "hoch" | "niedrig"; level: number }[];
+    };
+    const refs = ref.extrema.map((e) => ({ ...e, ms: Date.parse(e.t) }));
+    expect(refs.length).toBeGreaterThanOrEqual(100);
+    const pred = extrema(M, refs[0]!.ms - 3 * 3600000, refs[refs.length - 1]!.ms + 3 * 3600000);
+    const diffs = refs.map((r) => {
+      const best = pred
+        .filter((p) => p.kind === r.kind)
+        .reduce((a, b) => (Math.abs(b.ms - r.ms) < Math.abs(a.ms - r.ms) ? b : a));
+      return Math.abs(best.ms - r.ms) / 60000;
+    });
+    const within20 = diffs.filter((d) => d <= 20).length / diffs.length;
+    // Rest der Abweichung ist Wetter (Windstau), den keine Gezeitenrechnung kennt
+    expect(within20).toBeGreaterThanOrEqual(0.75);
+    expect(Math.max(...diffs)).toBeLessThanOrEqual(40);
   });
 
   it("TW-AK-06: Tide-Fenster liegen um Hochwasser und nur dort ist der Wasserstand hoch genug", () => {

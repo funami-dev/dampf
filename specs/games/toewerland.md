@@ -34,7 +34,7 @@ aus anderen Spielen übernommen (weder SimCity noch OpenTTD noch andere).
 | Schiffe      | Alle Schiffe der Reederei Norden-Frisia und des Töwerland-Express (Namen, keine Logos)         |
 | Wahrzeichen  | angelehnt an die echten (keine exakten Nachbauten); in 1.0 Seezeichen, Kurhaus und Wasserturm  |
 | Karte        | ganze Insel aus OpenStreetMap, 1 Kachel = 15 m                                                 |
-| Tide         | echte Gezeiten (Norddeich/Juist)                                                               |
+| Tide         | echte Gezeiten (Pegel Norderney Riffgat)                                                       |
 | Verlieren    | gar nicht – reiner Sandkasten, keine Wahl                                                      |
 | Geld         | beim Start wählbar: **Kreativ** (unbegrenzt) oder **Wirtschaft** (Geld ist knapp)              |
 | Einnahmen    | Regler mit Wirkung (Kurtaxe, Hafengebühr, Fahrpreis, Strandkorbmiete)                          |
@@ -98,8 +98,13 @@ aus anderen Spielen übernommen (weder SimCity noch OpenTTD noch andere).
 
 ## Tide
 
-- **Echte Gezeiten:** Der Wasserstand wird aus **harmonischen Gezeitenkonstanten** für den Pegel
-  Norddeich/Juist berechnet (reine Rechnung im Spiel, kein Netz nötig). Das ergibt realistische
+- **Echte Gezeiten:** Der Wasserstand wird aus **harmonischen Gezeitenkonstanten** berechnet
+  (reine Rechnung im Spiel, kein Netz nötig). Juist und Norddeich haben keinen Pegel in
+  PEGELONLINE; genommen wird der nächste Dauerpegel **Norderney Riffgat** (Pegelnull −5,00 m NHN).
+  Die Konstanten sind selbst ausgerechnet: Ausgleichsrechnung über 31 Tage Minutenwerte
+  (19.11.–20.12.2026), Windstau vorher herausgerechnet; 17 Teiltiden (M2, S2, N2, K1, O1 und
+  Flachwassertiden), Teiltiden, die 31 Tage nicht trennen können (K2, P1, NU2, 2N2), über übliche
+  Verhältnisse gekoppelt. Ergebnis: mittlerer Tidenhub ca. 2,2 m, Mittelwasser ca. +5 cm NHN. Das ergibt realistische
   halbtägige Tiden (ca. 12 h 25 min), die täglich später kommen, und Spring- und Nipptiden.
 - **Zeitachse:** Jedes neue Spiel beginnt mit derselben Tide: Spieltag 1 entspricht fest dem
   **21. März 2027**, danach läuft die Tide Tag für Tag weiter, wie sie an diesen Tagen wirklich
@@ -133,10 +138,32 @@ Gäste) und **Wasserturm** (nur Deko in 1.0, Charakter +; Wasserversorgung erst 
 
 ### Schiffe
 
-- **Alle Schiffe der Reederei Norden-Frisia und des Töwerland-Express** stehen zur Auswahl. Die
-  Liste mit Namen, Plätzen und Tiefgang wird vor der Abnahme geprüft; bekannt aus dem Spiel
-  Juist-Fähre sind Frisia I, II, III, IV, VII, VIII, IX und E-I. **In 1.0 nur Personenschiffe;**
-  reine Frachtschiffe erscheinen erst ab 1.1.
+- **Alle Schiffe der Reederei Norden-Frisia und des Töwerland-Express** stehen zur Auswahl.
+  **In 1.0 nur Personenschiffe;** reine Frachtschiffe erscheinen erst ab 1.1.
+- **Personenschiffe** (geprüft nach Wikipedia, Stand Dezember 2026; Tempo in Knoten):
+
+  | Schiff            | Art                  | Länge     | Tiefgang | Plätze | Tempo | Baujahr |
+  | ----------------- | -------------------- | --------- | -------- | -----: | ----: | ------: |
+  | Frisia I          | Seebäderschiff       | 63,7 m    | 1,80 m   |    800 |  12,5 |    1970 |
+  | Frisia II         | Seebäderschiff       | 63,5 m    | 1,25 m   |   1340 |    12 |    1978 |
+  | Frisia III        | Seebäderschiff       | 74,4 m    | 1,83 m   |   1338 |    12 |    2015 |
+  | Frisia IV         | Seebäderschiff       | 70,9 m    | 1,75 m   |   1350 |    12 |    2002 |
+  | Frisia VI         | Seebäderschiff       | 54,9 m    | 1,45 m   |   1090 |    12 |    1968 |
+  | Frisia IX         | Seebäderschiff       | 57,2 m    | 1,15 m   |    785 |  11,5 |    1980 |
+  | Frisia X          | Seebäderschiff       | 36,3 m    | 1,00 m   |    290 |    13 |    1972 |
+  | Frisia XI         | Seebäderschiff       | 35,4 m    | 1,00 m   |    375 |   11¹ |    1969 |
+  | Frisia E-I        | Elektro-Katamaran    | 32,3 m    | 1,20 m   |    150 |    19 |    2024 |
+  | Inselexpress 1    | Schnellboot          | ca. 20 m¹ | 0,70 m   |     54 |   24² |    2023 |
+  | Inselexpress 2    | Schnellboot          | wie 1¹    | 0,70 m¹  |    54¹ |   24² |    2025 |
+  | Töwerland-Express | Schnellboote (Juist) | offen     | offen    |  offen | offen |   2019– |
+
+  ¹ geschätzt, keine Quelle gefunden. ² aus der Fahrzeit von etwa 45 Minuten nach Juist.
+  Töwerland-Express (Reederei mit Sitz auf Juist, Schnellboote seit 2019): Schiffsnamen und Daten
+  stehen nicht in Wikipedia, sie kommen von der Seite der Reederei (siehe Offene Punkte).
+
+- **Ab 1.1 (Fracht):** Frisia VII (Fracht/RoPax, 53 m, Tiefgang 1,43 m, 300 t), Frisia VIII
+  (RoPax, 59 m, 12 Plätze); Müllschiff „Störtebeker“ (44,6 m, Tiefgang 1,70 m).
+- **Startschiff** ist das kleinste Schiff der Liste: **Inselexpress 1**.
 - Jedes Schiff hat **Plätze**, **Tiefgang**, **Tempo** und (im Wirtschaftsmodus) **Preis** und
   **Unterhalt**.
 - **Darstellung:** eigene Pixelbilder, nur Name am Rumpf. **Keine Logos**, keine Nachbildung der
@@ -153,7 +180,8 @@ Gäste) und **Wasserturm** (nur Deko in 1.0, Charakter +; Wasserversorgung erst 
 - Knopf **„Vorschlag“** füllt den Tag automatisch mit sinnvollen Fahrten.
 - Der Fahrplan gilt **für jeden Tag neu**; Knopf „wie gestern“ übernimmt den Vortag, verschoben um
   die Tide.
-- **Überfahrt** dauert 90 Spielminuten (wie im Spiel Juist-Fähre). Norddeich liegt außerhalb der
+- **Überfahrt** dauert 90 Spielminuten bei 12 Knoten (wie im Spiel Juist-Fähre); schnellere
+  Schiffe brauchen weniger: Fahrzeit = 90 × 12 ÷ Tempo, mindestens 45 Minuten. Norddeich liegt außerhalb der
   Karte: Das Schiff fährt sichtbar durch die Fahrrinne bis zum Kartenrand und kommt dort zurück.
 - **Fahrpreis** (Regler) ist Einnahme; zu hoch → weniger Gäste.
 
@@ -343,8 +371,9 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
 - **TW-AK-03** Kalender: 1 Spieltag = 5 Minuten bei 1×; 2× und 4× rechnen dasselbe Ergebnis
   schneller; ein Jahr hat 112 Tage in 4 Jahreszeiten.
 - **TW-AK-04** Gezeiten: Die Rechnung liefert halbtägige Tiden (Periode 12 h 25 min ± 10 min) mit
-  Spring- und Nipptiden; Hoch- und Niedrigwasser weichen für eine Prüfliste von Tagen höchstens
-  20 Minuten von der Referenz ab.
+  Spring- und Nipptiden. Prüfliste: die 120 gemessenen Hoch- und Niedrigwasser am Pegel Norderney
+  Riffgat (19.11.–20.12.2026); mindestens 75 % liegen höchstens 20 Minuten und alle höchstens
+  40 Minuten neben der Rechnung (der Rest ist Wetter: Windstau kennt keine Gezeitenrechnung).
 - **TW-AK-05** Wasserstand sichtbar: Kacheln unter dem Pegel zeigen Wasser, darüber Watt; bei
   Niedrigwasser fällt Watt trocken, Priele bleiben nass.
 - **TW-AK-06** Tide-Fenster: Eine Fahrt ist nur möglich, wenn Hafen und Fahrrinne für den Tiefgang
@@ -394,16 +423,22 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
 Alle Fragen sind im Chat beantwortet. Diese Punkte brauchen Netzzugang (u. a. `de.wikipedia.org`)
 und werden vor dem Bauen geprüft und hier nachgetragen:
 
-1. **Gezeiten-Quelle:** Harmonische Konstanten mit passender Lizenz. Vorschlag: aus offenen
-   Pegeldaten (z. B. PEGELONLINE, Datenlizenz Deutschland) selbst ausrechnen; welcher Pegel
-   (Norddeich Hafen, Juist) und welche Lizenz genau, wird geprüft. Referenzliste für TW-AK-04
-   daraus.
+1. **Gezeiten-Quelle:** ✅ erledigt (Pegel Norderney Riffgat, siehe [Tide](#tide); Prüfliste für
+   TW-AK-04 liegt bei den Tests). Noch offen: die Lizenzseite von PEGELONLINE bestätigen
+   (erwartet: Datenlizenz Deutschland – Zero 2.0; die Seite war aus der Umgebung nicht
+   erreichbar). Quellenangabe „Pegeldaten: WSV, PEGELONLINE“ kommt trotzdem ins Info-Menü.
 2. **Tiefen des Watts:** offene Tiefendaten des Wattenmeers suchen (Lizenz!); sonst Schätzung aus
    OSM (siehe Karte).
-3. **Schiffsliste:** Namen, Plätze, Tiefgang und Tempo aller Personenschiffe von Norden-Frisia und
-   Töwerland-Express.
-4. **Juist-Fakten und Preise:** Einwohner, Gästebetten, Kurbeitrag, Fahrpreise, Strandkorbmiete,
-   Inselmaße (Wikipedia, Seiten der Gemeinde); Regler-Spannen ggf. anpassen.
+3. **Schiffsliste:** ✅ Norden-Frisia geprüft (siehe [Schiffe](#schiffe)). Offen: Schiffe des
+   Töwerland-Express und Länge des Inselexpress (Seiten der Reedereien).
+4. **Juist-Fakten und Preise:** ✅ geprüft (Wikipedia): Juist ist ca. 17 km lang und 500–900 m
+   breit, hat **1.081 Einwohner** (amtlich, 2021er Fortschreibung) und hatte **2024 99.868 Gäste
+   mit 604.589 Übernachtungen** (im Mittel gut 6 Nächte); in der Hochsaison bis zu viermal so
+   viele Gäste wie Einheimische. Kein Campingplatz; Jugendherberge mit 300 Betten im Loog;
+   Müllabfuhr und Fracht mit Pferdefuhrwerken und Lastenrädern; Kurbeitrag heißt auf Juist
+   „Gästebeitrag“ (TöwerCard). Für das Spiel: Gäste bleiben im Mittel 6 Nächte.
+   Offen: Höhe des Gästebeitrags, Fahrpreise, Strandkorbmiete (Seiten der Gemeinde und der
+   Reedereien); bis dahin gelten die Regler-Spannen oben.
 
 ## Nicht-Ziele (Version 1.0)
 

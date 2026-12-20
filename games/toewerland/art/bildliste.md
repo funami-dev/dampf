@@ -74,17 +74,17 @@ Menschen und Schiffe sind etwas größer als maßstabsgetreu, damit man sie erke
 | C Wege-Deko       |            8 |                      8 |
 | D Wohnen & Ferien |           47 |                     47 |
 | E Hafen           |           17 |                     21 |
-| F Schiffe         |       22 (²) |                     42 |
+| F Schiffe         |       24 (²) |                     46 |
 | G Strand          |           14 |                     14 |
 | H Fahrradverleih  |            6 |                      6 |
 | I Wahrzeichen     |            5 |                      5 |
 | J Menschen        |           19 |                    304 |
 | K Oberfläche      |           38 |                     38 |
-| **Summe**         |      **232** |                **541** |
+| **Summe**         |      **234** |                **545** |
 
 ¹ Einzelbilder nach dem Skript: Laufbilder der Figuren, gespiegelte Richtungen und
 Animationsbilder einzeln gezählt.
-² Bei 10 Schiffen; die echte Schiffsliste wird noch geprüft (Spec, Offene Punkte).
+² Bei den 11 geprüften Schiffen von Norden-Frisia; die Schiffe des Töwerland-Express kommen dazu, sobald ihre Daten feststehen (Spec, Offene Punkte).
 
 ---
 
@@ -331,20 +331,33 @@ Für **jedes Personenschiff** der geprüften Liste zwei Bilder, die anderen Rich
 durch Spiegeln. Das Spiel setzt den Namen auf den Rumpf. **Keine Logos, keine Reederei-Schrift.**
 Größe je nach Schiffslänge, etwa 320 × 200 (lange Schiffe bis 384 × 224).
 
-- **`schiff-<name>`** · kleinstes Schiff P1, alle anderen P2 · `_weg`, `_her`
-  Motiv (Vorlage, je Schiff anpassen): "a <length> meter passenger ferry for the Wadden Sea, flat
-  bottom, dark blue hull, white superstructure with <1 | 2 | 3> passenger decks and rows of
-  windows, the bridge at the front, <one dark funnel | no funnel, electric>, open sun deck with
-  benches at the rear, seen with the bow pointing away from the viewer to the upper right, a small
-  white bow wave."
+- **`schiff-<name>`** · Startschiff `schiff-inselexpress-1` P1, alle anderen P2 · `_weg`, `_her`
+  Grundmotiv (für alle gleich, `<…>` aus der Tabelle unten einsetzen): "a <Länge> meter
+  <Art> for the Wadden Sea, <Rumpf und Aufbau>, seen with the bow pointing away from the viewer
+  to the upper right, a small white bow wave, no text, no logo."
   (`_her`: "…bow pointing towards the viewer to the lower right.")
-  Hinweis: Je Schiff schreibe ich nach der Prüfung der Liste die passenden Werte (Länge, Decks,
-  Schornstein) ein. Die Schiffe sollen an die echten erinnern, aber keine exakten Nachbauten sein.
+  Die Schiffe sollen an die echten erinnern, aber keine exakten Nachbauten sein. Zielgröße nach
+  Länge: bis 40 m 256 × 160, bis 60 m 320 × 200, darüber 384 × 224.
+
+  | Datei-Name              | Länge | Art                          | Rumpf und Aufbau                                                                                                                                                                   |
+  | ----------------------- | ----: | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `schiff-frisia-1`       |    64 | passenger ferry              | "flat-bottomed 1970s ferry, dark blue hull, white superstructure with two passenger decks of square windows, one dark funnel amidships, open sun deck at the rear"                 |
+  | `schiff-frisia-2`       |    64 | passenger ferry              | "flat-bottomed 1970s ferry, dark blue hull, long white superstructure with two decks of windows, bridge at the front, one dark funnel, wide open rear deck with benches"           |
+  | `schiff-frisia-3`       |    74 | large modern passenger ferry | "modern ferry, dark blue hull, tall white superstructure with three decks and large panorama windows, raked bridge front, slim twin exhausts instead of a funnel, sun deck on top" |
+  | `schiff-frisia-4`       |    71 | large passenger ferry        | "2000s ferry, dark blue hull, white superstructure with three decks and long window bands, bridge on top deck, one short dark funnel, open upper sun deck"                         |
+  | `schiff-frisia-6`       |    55 | passenger ferry              | "classic 1960s ferry, dark blue hull, rounded white superstructure with two decks of portholes and windows, one dark funnel, open rear deck"                                       |
+  | `schiff-frisia-9`       |    57 | passenger ferry              | "1980s ferry with very shallow hull, dark blue hull, white boxy superstructure with two decks, bridge at the front, one dark funnel, open sun deck at the rear"                    |
+  | `schiff-frisia-10`      |    36 | small passenger ferry        | "small 1970s excursion ferry, dark blue hull, white single-deck cabin with a row of windows, small bridge on top, short funnel, open rear deck"                                    |
+  | `schiff-frisia-11`      |    35 | small passenger ferry        | "small 1960s excursion ferry, dark blue hull, white cabin with one deck of windows, small raised bridge, open sun deck with railings on the cabin roof"                            |
+  | `schiff-frisia-e1`      |    32 | electric catamaran ferry     | "modern catamaran with two slim dark blue hulls, sleek white enclosed cabin with large tinted windows, no funnel, small solar panels on the roof"                                  |
+  | `schiff-inselexpress-1` |    20 | small fast passenger boat    | "small fast boat with a pointed dark blue hull, low white enclosed cabin with tinted windows, small wheelhouse at the front, no funnel, white wake"                                |
+  | `schiff-inselexpress-2` |    20 | small fast passenger boat    | "small fast boat like a sister ship, pointed dark blue hull, white enclosed cabin with a slightly longer window band, small wheelhouse, no funnel, white wake"                     |
+
 - **`bugwelle`** · P2 · `_f1`, `_f2` · 128 × 64
   Motiv: "white foamy bow wave and wake on grey-blue water, seen from above at an isometric angle,
   no ship."
 
-Zählung bei 10 Schiffen: 20 + 2 = **22** Aufträge, mit Spiegelung **42** Einzelbilder.
+Zählung bei 11 Schiffen: 22 + 2 = **24** Aufträge, mit Spiegelung **46** Einzelbilder.
 
 ---
 

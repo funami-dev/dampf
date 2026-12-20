@@ -22,23 +22,33 @@ export interface TideModel {
 }
 
 /**
- * VORLÄUFIGE Konstanten für Norddeich/Juist: plausible Größenordnungen (mittlerer Tidenhub
- * ca. 2,4 m), noch nicht aus Messdaten bestimmt. Werden ersetzt, sobald die Pegeldaten
- * ausgewertet sind (Spec: Offene Punkte, Gezeiten-Quelle).
+ * Konstanten für den Pegel **Norderney Riffgat** (nächster Dauerpegel bei Juist), bestimmt per
+ * Ausgleichsrechnung aus 31 Tagen Minutenwerten (PEGELONLINE, WSV, 19.11.–20.12.2026; Pegelnull
+ * −5,00 m NHN). Windstau wurde vorher herausgerechnet (gleitendes 24-h-50-min-Mittel).
+ * K2, P1, NU2 und 2N2 lassen sich in 31 Tagen nicht trennen und sind über übliche Verhältnisse
+ * an S2, K1 und N2 gekoppelt. Siehe `data-tools/tide_fit.ts`.
  */
-export const NORDDEICH_VORLAEUFIG: TideModel = {
-  z0: -5,
-  source: "vorläufige Schätzwerte",
+export const NORDERNEY_RIFFGAT: TideModel = {
+  z0: 4.7,
+  source: "Pegel Norderney Riffgat (PEGELONLINE, WSV), eigene Auswertung",
   constituents: [
-    { name: "M2", amp: 115, phase: 300 },
-    { name: "S2", amp: 29, phase: 0 },
-    { name: "N2", amp: 20, phase: 280 },
-    { name: "K2", amp: 8, phase: 0 },
-    { name: "K1", amp: 7, phase: 150 },
-    { name: "O1", amp: 10, phase: 10 },
-    { name: "P1", amp: 2, phase: 145 },
-    { name: "M4", amp: 8, phase: 200 },
-    { name: "MS4", amp: 5, phase: 260 },
+    { name: "M2", amp: 108.9, phase: 284 },
+    { name: "S2", amp: 28.8, phase: 346 },
+    { name: "K2", amp: 7.8, phase: 346 },
+    { name: "N2", amp: 19.2, phase: 264 },
+    { name: "NU2", amp: 3.6, phase: 264 },
+    { name: "2N2", amp: 2.5, phase: 264 },
+    { name: "MU2", amp: 8.9, phase: 21 },
+    { name: "L2", amp: 13.3, phase: 281 },
+    { name: "K1", amp: 6.2, phase: 194 },
+    { name: "P1", amp: 2, phase: 194 },
+    { name: "O1", amp: 8.4, phase: 25 },
+    { name: "M4", amp: 2.4, phase: 63 },
+    { name: "MS4", amp: 2.9, phase: 106 },
+    { name: "MN4", amp: 1.6, phase: 20 },
+    { name: "M6", amp: 7, phase: 198 },
+    { name: "2MS6", amp: 5.8, phase: 255 },
+    { name: "M8", amp: 0.9, phase: 18 },
   ],
 };
 
@@ -50,11 +60,19 @@ const DOODSON: Record<string, [number, number, number, number, number, number, n
   S2: [2, 2, -2, 0, 0, 0, 0],
   N2: [2, -1, 0, 1, 0, 0, 0],
   K2: [2, 2, 0, 0, 0, 0, 0],
+  MU2: [2, -2, 2, 0, 0, 0, 0],
+  "2N2": [2, -2, 0, 2, 0, 0, 0],
+  NU2: [2, -1, 2, -1, 0, 0, 0],
+  L2: [2, 1, 0, -1, 0, 0, 180],
   K1: [1, 1, 0, 0, 0, 0, 90],
   O1: [1, -1, 0, 0, 0, 0, -90],
   P1: [1, 1, -2, 0, 0, 0, -90],
   M4: [4, 0, 0, 0, 0, 0, 0],
   MS4: [4, 2, -2, 0, 0, 0, 0],
+  MN4: [4, -1, 0, 1, 0, 0, 0],
+  M6: [6, 0, 0, 0, 0, 0, 0],
+  "2MS6": [6, 2, -2, 0, 0, 0, 0],
+  M8: [8, 0, 0, 0, 0, 0, 0],
 };
 
 /** Astronomische Grundgrößen in Grad für einen Zeitpunkt (ms seit 1970, UTC). */
@@ -79,11 +97,22 @@ function nodal(name: string, N: number): [number, number] {
   switch (name) {
     case "M2":
     case "N2":
+    case "MU2":
+    case "2N2":
+    case "NU2":
+    case "L2":
       return m2;
     case "M4":
+    case "MN4":
       return [m2[0] ** 2, 2 * m2[1]];
     case "MS4":
       return m2;
+    case "M6":
+      return [m2[0] ** 3, 3 * m2[1]];
+    case "2MS6":
+      return [m2[0] ** 2, 2 * m2[1]];
+    case "M8":
+      return [m2[0] ** 4, 4 * m2[1]];
     case "K1":
       return [1.006 + 0.115 * c, -8.9 * sn];
     case "O1":

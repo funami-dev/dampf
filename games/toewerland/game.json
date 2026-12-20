@@ -10,8 +10,14 @@
   "status": "draft",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "changelog": [
+    {
+      "version": "0.2.0",
+      "date": "2026-12-20",
+      "time": "15:45",
+      "items": ["Ebbe und Flut jetzt aus echten Messwerten vom Pegel Norderney"]
+    },
     {
       "version": "0.1.0",
       "date": "2026-12-20",

@@ -1,0 +1,605 @@
+{
+  "quelle": "PEGELONLINE (WSV), Pegel Norderney Riffgat, Minutenwerte geglättet (31 min), Höhe in cm über NHN",
+  "extrema": [
+    {
+      "t": "2026-11-19T17:22Z",
+      "kind": "hoch",
+      "level": 105
+    },
+    {
+      "t": "2026-11-19T23:21Z",
+      "kind": "niedrig",
+      "level": -51
+    },
+    {
+      "t": "2026-11-20T05:40Z",
+      "kind": "hoch",
+      "level": 148
+    },
+    {
+      "t": "2026-11-20T12:14Z",
+      "kind": "niedrig",
+      "level": -75
+    },
+    {
+      "t": "2026-11-20T18:28Z",
+      "kind": "hoch",
+      "level": 124
+    },
+    {
+      "t": "2026-11-21T00:52Z",
+      "kind": "niedrig",
+      "level": -59
+    },
+    {
+      "t": "2026-11-21T06:51Z",
+      "kind": "hoch",
+      "level": 144
+    },
+    {
+      "t": "2026-11-21T13:24Z",
+      "kind": "niedrig",
+      "level": -92
+    },
+    {
+      "t": "2026-11-21T19:45Z",
+      "kind": "hoch",
+      "level": 121
+    },
+    {
+      "t": "2026-11-22T02:02Z",
+      "kind": "niedrig",
+      "level": -97
+    },
+    {
+      "t": "2026-11-22T07:58Z",
+      "kind": "hoch",
+      "level": 128
+    },
+    {
+      "t": "2026-11-22T14:27Z",
+      "kind": "niedrig",
+      "level": -129
+    },
+    {
+      "t": "2026-11-22T20:30Z",
+      "kind": "hoch",
+      "level": 105
+    },
+    {
+      "t": "2026-11-23T02:53Z",
+      "kind": "niedrig",
+      "level": -116
+    },
+    {
+      "t": "2026-11-23T08:44Z",
+      "kind": "hoch",
+      "level": 132
+    },
+    {
+      "t": "2026-11-23T15:19Z",
+      "kind": "niedrig",
+      "level": -127
+    },
+    {
+      "t": "2026-11-23T21:16Z",
+      "kind": "hoch",
+      "level": 122
+    },
+    {
+      "t": "2026-11-24T03:40Z",
+      "kind": "niedrig",
+      "level": -130
+    },
+    {
+      "t": "2026-11-24T09:34Z",
+      "kind": "hoch",
+      "level": 127
+    },
+    {
+      "t": "2026-11-24T16:09Z",
+      "kind": "niedrig",
+      "level": -155
+    },
+    {
+      "t": "2026-11-24T22:11Z",
+      "kind": "hoch",
+      "level": 86
+    },
+    {
+      "t": "2026-11-25T04:36Z",
+      "kind": "niedrig",
+      "level": -184
+    },
+    {
+      "t": "2026-11-25T10:30Z",
+      "kind": "hoch",
+      "level": 73
+    },
+    {
+      "t": "2026-11-25T16:55Z",
+      "kind": "niedrig",
+      "level": -178
+    },
+    {
+      "t": "2026-11-25T22:52Z",
+      "kind": "hoch",
+      "level": 74
+    },
+    {
+      "t": "2026-11-26T05:25Z",
+      "kind": "niedrig",
+      "level": -179
+    },
+    {
+      "t": "2026-11-26T11:22Z",
+      "kind": "hoch",
+      "level": 92
+    },
+    {
+      "t": "2026-11-26T17:39Z",
+      "kind": "niedrig",
+      "level": -160
+    },
+    {
+      "t": "2026-11-26T23:42Z",
+      "kind": "hoch",
+      "level": 100
+    },
+    {
+      "t": "2026-11-27T06:20Z",
+      "kind": "niedrig",
+      "level": -188
+    },
+    {
+      "t": "2026-11-27T12:18Z",
+      "kind": "hoch",
+      "level": 73
+    },
+    {
+      "t": "2026-11-27T18:28Z",
+      "kind": "niedrig",
+      "level": -179
+    },
+    {
+      "t": "2026-11-28T00:27Z",
+      "kind": "hoch",
+      "level": 92
+    },
+    {
+      "t": "2026-11-28T06:59Z",
+      "kind": "niedrig",
+      "level": -182
+    },
+    {
+      "t": "2026-11-28T13:07Z",
+      "kind": "hoch",
+      "level": 73
+    },
+    {
+      "t": "2026-11-28T19:22Z",
+      "kind": "niedrig",
+      "level": -190
+    },
+    {
+      "t": "2026-11-29T01:32Z",
+      "kind": "hoch",
+      "level": 57
+    },
+    {
+      "t": "2026-11-29T07:46Z",
+      "kind": "niedrig",
+      "level": -195
+    },
+    {
+      "t": "2026-11-29T14:04Z",
+      "kind": "hoch",
+      "level": 98
+    },
+    {
+      "t": "2026-11-29T19:47Z",
+      "kind": "niedrig",
+      "level": -88
+    },
+    {
+      "t": "2026-11-30T01:42Z",
+      "kind": "hoch",
+      "level": 168
+    },
+    {
+      "t": "2026-11-30T08:29Z",
+      "kind": "niedrig",
+      "level": -117
+    },
+    {
+      "t": "2026-11-30T14:36Z",
+      "kind": "hoch",
+      "level": 102
+    },
+    {
+      "t": "2026-11-30T20:40Z",
+      "kind": "niedrig",
+      "level": -120
+    },
+    {
+      "t": "2026-12-01T02:59Z",
+      "kind": "hoch",
+      "level": 124
+    },
+    {
+      "t": "2026-12-01T09:17Z",
+      "kind": "niedrig",
+      "level": -113
+    },
+    {
+      "t": "2026-12-01T15:39Z",
+      "kind": "hoch",
+      "level": 100
+    },
+    {
+      "t": "2026-12-01T21:19Z",
+      "kind": "niedrig",
+      "level": -72
+    },
+    {
+      "t": "2026-12-02T03:50Z",
+      "kind": "hoch",
+      "level": 146
+    },
+    {
+      "t": "2026-12-02T10:29Z",
+      "kind": "niedrig",
+      "level": -75
+    },
+    {
+      "t": "2026-12-02T16:38Z",
+      "kind": "hoch",
+      "level": 114
+    },
+    {
+      "t": "2026-12-02T22:48Z",
+      "kind": "niedrig",
+      "level": -78
+    },
+    {
+      "t": "2026-12-03T04:45Z",
+      "kind": "hoch",
+      "level": 133
+    },
+    {
+      "t": "2026-12-03T11:41Z",
+      "kind": "niedrig",
+      "level": -122
+    },
+    {
+      "t": "2026-12-03T17:53Z",
+      "kind": "hoch",
+      "level": 75
+    },
+    {
+      "t": "2026-12-04T00:11Z",
+      "kind": "niedrig",
+      "level": -117
+    },
+    {
+      "t": "2026-12-04T06:10Z",
+      "kind": "hoch",
+      "level": 104
+    },
+    {
+      "t": "2026-12-04T12:50Z",
+      "kind": "niedrig",
+      "level": -131
+    },
+    {
+      "t": "2026-12-04T18:57Z",
+      "kind": "hoch",
+      "level": 75
+    },
+    {
+      "t": "2026-12-05T01:07Z",
+      "kind": "niedrig",
+      "level": -127
+    },
+    {
+      "t": "2026-12-05T07:19Z",
+      "kind": "hoch",
+      "level": 102
+    },
+    {
+      "t": "2026-12-05T13:49Z",
+      "kind": "niedrig",
+      "level": -131
+    },
+    {
+      "t": "2026-12-05T20:01Z",
+      "kind": "hoch",
+      "level": 92
+    },
+    {
+      "t": "2026-12-06T02:10Z",
+      "kind": "niedrig",
+      "level": -107
+    },
+    {
+      "t": "2026-12-06T08:12Z",
+      "kind": "hoch",
+      "level": 120
+    },
+    {
+      "t": "2026-12-06T14:50Z",
+      "kind": "niedrig",
+      "level": -130
+    },
+    {
+      "t": "2026-12-06T20:45Z",
+      "kind": "hoch",
+      "level": 85
+    },
+    {
+      "t": "2026-12-07T03:15Z",
+      "kind": "niedrig",
+      "level": -150
+    },
+    {
+      "t": "2026-12-07T09:10Z",
+      "kind": "hoch",
+      "level": 88
+    },
+    {
+      "t": "2026-12-07T15:21Z",
+      "kind": "niedrig",
+      "level": -135
+    },
+    {
+      "t": "2026-12-07T21:35Z",
+      "kind": "hoch",
+      "level": 121
+    },
+    {
+      "t": "2026-12-08T03:42Z",
+      "kind": "niedrig",
+      "level": -103
+    },
+    {
+      "t": "2026-12-08T09:43Z",
+      "kind": "hoch",
+      "level": 119
+    },
+    {
+      "t": "2026-12-08T16:06Z",
+      "kind": "niedrig",
+      "level": -121
+    },
+    {
+      "t": "2026-12-08T22:15Z",
+      "kind": "hoch",
+      "level": 122
+    },
+    {
+      "t": "2026-12-09T04:13Z",
+      "kind": "niedrig",
+      "level": -107
+    },
+    {
+      "t": "2026-12-09T10:29Z",
+      "kind": "hoch",
+      "level": 147
+    },
+    {
+      "t": "2026-12-09T16:49Z",
+      "kind": "niedrig",
+      "level": -51
+    },
+    {
+      "t": "2026-12-09T22:25Z",
+      "kind": "hoch",
+      "level": 178
+    },
+    {
+      "t": "2026-12-10T05:22Z",
+      "kind": "niedrig",
+      "level": -92
+    },
+    {
+      "t": "2026-12-10T11:17Z",
+      "kind": "hoch",
+      "level": 139
+    },
+    {
+      "t": "2026-12-10T17:22Z",
+      "kind": "niedrig",
+      "level": -87
+    },
+    {
+      "t": "2026-12-10T23:12Z",
+      "kind": "hoch",
+      "level": 182
+    },
+    {
+      "t": "2026-12-11T05:25Z",
+      "kind": "niedrig",
+      "level": -28
+    },
+    {
+      "t": "2026-12-11T11:31Z",
+      "kind": "hoch",
+      "level": 195
+    },
+    {
+      "t": "2026-12-11T18:00Z",
+      "kind": "niedrig",
+      "level": -68
+    },
+    {
+      "t": "2026-12-11T23:29Z",
+      "kind": "hoch",
+      "level": 165
+    },
+    {
+      "t": "2026-12-12T06:17Z",
+      "kind": "niedrig",
+      "level": -117
+    },
+    {
+      "t": "2026-12-12T12:10Z",
+      "kind": "hoch",
+      "level": 117
+    },
+    {
+      "t": "2026-12-12T18:25Z",
+      "kind": "niedrig",
+      "level": -128
+    },
+    {
+      "t": "2026-12-13T00:26Z",
+      "kind": "hoch",
+      "level": 128
+    },
+    {
+      "t": "2026-12-13T06:39Z",
+      "kind": "niedrig",
+      "level": -107
+    },
+    {
+      "t": "2026-12-13T12:45Z",
+      "kind": "hoch",
+      "level": 149
+    },
+    {
+      "t": "2026-12-13T18:57Z",
+      "kind": "niedrig",
+      "level": -53
+    },
+    {
+      "t": "2026-12-14T00:41Z",
+      "kind": "hoch",
+      "level": 163
+    },
+    {
+      "t": "2026-12-14T07:12Z",
+      "kind": "niedrig",
+      "level": -103
+    },
+    {
+      "t": "2026-12-14T13:26Z",
+      "kind": "hoch",
+      "level": 105
+    },
+    {
+      "t": "2026-12-14T19:21Z",
+      "kind": "niedrig",
+      "level": -99
+    },
+    {
+      "t": "2026-12-15T01:25Z",
+      "kind": "hoch",
+      "level": 157
+    },
+    {
+      "t": "2026-12-15T07:53Z",
+      "kind": "niedrig",
+      "level": -80
+    },
+    {
+      "t": "2026-12-15T14:06Z",
+      "kind": "hoch",
+      "level": 124
+    },
+    {
+      "t": "2026-12-15T19:33Z",
+      "kind": "niedrig",
+      "level": -80
+    },
+    {
+      "t": "2026-12-16T02:01Z",
+      "kind": "hoch",
+      "level": 147
+    },
+    {
+      "t": "2026-12-16T08:30Z",
+      "kind": "niedrig",
+      "level": -92
+    },
+    {
+      "t": "2026-12-16T14:53Z",
+      "kind": "hoch",
+      "level": 120
+    },
+    {
+      "t": "2026-12-16T20:31Z",
+      "kind": "niedrig",
+      "level": -64
+    },
+    {
+      "t": "2026-12-17T02:50Z",
+      "kind": "hoch",
+      "level": 136
+    },
+    {
+      "t": "2026-12-17T09:09Z",
+      "kind": "niedrig",
+      "level": -83
+    },
+    {
+      "t": "2026-12-17T15:27Z",
+      "kind": "hoch",
+      "level": 102
+    },
+    {
+      "t": "2026-12-17T21:23Z",
+      "kind": "niedrig",
+      "level": -97
+    },
+    {
+      "t": "2026-12-18T03:35Z",
+      "kind": "hoch",
+      "level": 89
+    },
+    {
+      "t": "2026-12-18T09:44Z",
+      "kind": "niedrig",
+      "level": -134
+    },
+    {
+      "t": "2026-12-18T16:42Z",
+      "kind": "hoch",
+      "level": 72
+    },
+    {
+      "t": "2026-12-18T22:15Z",
+      "kind": "niedrig",
+      "level": -91
+    },
+    {
+      "t": "2026-12-19T04:44Z",
+      "kind": "hoch",
+      "level": 126
+    },
+    {
+      "t": "2026-12-19T11:04Z",
+      "kind": "niedrig",
+      "level": -84
+    },
+    {
+      "t": "2026-12-19T17:32Z",
+      "kind": "hoch",
+      "level": 89
+    },
+    {
+      "t": "2026-12-19T23:08Z",
+      "kind": "niedrig",
+      "level": -69
+    },
+    {
+      "t": "2026-12-20T05:40Z",
+      "kind": "hoch",
+      "level": 137
+    },
+    {
+      "t": "2026-12-20T12:19Z",
+      "kind": "niedrig",
+      "level": -90
+    }
+  ]
+}
