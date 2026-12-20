@@ -1,6 +1,6 @@
 # Spiel: Töwerland – Bürgermeister von Juist
 
-**Status:** Entwurf (Version 1.0 – Kern)
+**Status:** Abgenommen (Version 1.0 – Kern; vom Nutzer im Chat abgenommen am 20.12.2026, offene Punkte werden vor dem Bauen nachgetragen)
 **Slug:** `toewerland`
 **Name:** „Töwerland“ (Untertitel „Bürgermeister von Juist“; früherer Arbeitstitel „Sim Juist“)
 
