@@ -270,7 +270,7 @@ def main(zpath, out, work=None):
 
     res = {
         "line": LINE,
-        "attribution": "Fahrplan: DELFI e.V. / gtfs.de",
+        "attribution": "Fahrplan: DELFI e.V. / gtfs.de (CC BY 4.0)",
         "valid": [min(s["from"] for s in svc.values()), max(s["to"] for s in svc.values())],
         "stops": stops,
         "patterns": [

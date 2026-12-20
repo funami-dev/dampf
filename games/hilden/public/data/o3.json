@@ -1,6 +1,6 @@
 {
   "line": "O3",
-  "attribution": "Fahrplan: DELFI e.V. / gtfs.de",
+  "attribution": "Fahrplan: DELFI e.V. / gtfs.de (CC BY 4.0)",
   "valid": ["20261214", "20270113"],
   "stops": [
     ["Am Sportplatz", -174.5, 2102.1],

@@ -175,8 +175,8 @@ Fahrplan, ähnlich wie auf travic.app.
   Nahverkehr frei). Ein Werkzeug in `games/hilden/data-tools/` holt nur die Linie O3 (Rheinbahn)
   heraus: Haltestellen (Name, Lage), Fahrten mit Abfahrtszeiten je Haltestelle und Verkehrstage.
   Ergebnis: eine kleine Datei `public/data/o3.json` (Ziel ≤ 300 kB). Quellenangabe im Spiel:
-  „Fahrplan: DELFI e.V. / gtfs.de“. Vor dem Livegang die Lizenz der Daten prüfen und hier
-  eintragen.
+  „Fahrplan: DELFI e.V. / gtfs.de (CC BY 4.0)“ – Lizenz der Daten:
+  Creative Commons Namensnennung 4.0 (laut gtfs.de).
 - **Linienweg:** Die Fahrplandaten haben keine Linienwege. Der Weg zwischen zwei Haltestellen wird
   beim Bauen über das Straßennetz der Karte gesucht (kürzester Weg auf befahrbaren Straßen) und als
   Linie in `o3.json` gespeichert.
