@@ -140,7 +140,7 @@ Gäste) und **Wasserturm** (nur Deko in 1.0, Charakter +; Wasserversorgung erst 
 
 - **Alle Schiffe der Reederei Norden-Frisia und des Töwerland-Express** stehen zur Auswahl.
   **In 1.0 nur Personenschiffe;** reine Frachtschiffe erscheinen erst ab 1.1.
-- **Personenschiffe** (geprüft nach Wikipedia, Stand Dezember 2026; Tempo in Knoten):
+- **Personenschiffe** (geprüft nach Wikipedia und Pressemeldungen der Reederei, Stand Dezember 2026; Tempo in Knoten):
 
   | Schiff            | Art                  | Länge     | Tiefgang | Plätze | Tempo | Baujahr |
   | ----------------- | -------------------- | --------- | -------- | -----: | ----: | ------: |
@@ -153,13 +153,15 @@ Gäste) und **Wasserturm** (nur Deko in 1.0, Charakter +; Wasserversorgung erst 
   | Frisia X          | Seebäderschiff       | 36,3 m    | 1,00 m   |    290 |    13 |    1972 |
   | Frisia XI         | Seebäderschiff       | 35,4 m    | 1,00 m   |    375 |   11¹ |    1969 |
   | Frisia E-I        | Elektro-Katamaran    | 32,3 m    | 1,20 m   |    150 |    19 |    2024 |
-  | Inselexpress 1    | Schnellboot          | ca. 20 m¹ | 0,70 m   |     54 |   24² |    2023 |
-  | Inselexpress 2    | Schnellboot          | wie 1¹    | 0,70 m¹  |    54¹ |   24² |    2025 |
+  | Inselexpress 1    | Schnellboot          | ca. 20 m¹ | 0,70 m   |     54 |   16¹ |    2023 |
+  | Inselexpress 2    | Schnellboot          | 20 m²     | 0,70 m²  |     54 |   16² |    2025 |
+  | Inselexpress 3    | Schnellboot          | 20,3 m    | 0,75 m   |     54 |    16 |    2026 |
   | Töwerland-Express | Schnellboote (Juist) | offen     | offen    |  offen | offen |   2019– |
 
-  ¹ geschätzt, keine Quelle gefunden. ² aus der Fahrzeit von etwa 45 Minuten nach Juist.
-  Töwerland-Express (Reederei mit Sitz auf Juist, Schnellboote seit 2019): Schiffsnamen und Daten
-  stehen nicht in Wikipedia, sie kommen von der Seite der Reederei (siehe Offene Punkte).
+  ¹ geschätzt, keine Quelle gefunden. ² wie Inselexpress 3 (laut Reederei weitgehend baugleich).
+  Töwerland-Express (Reederei mit Sitz auf Juist, Schnellboote „Töwi“ seit 2019): Die Seite der
+  Reederei nennt keine Schiffsdaten (nur ein gekauftes Schiff für rund 180 Fahrgäste und ein
+  geplantes „Töwi 7“ für 34 Personen); siehe Offene Punkte.
 
 - **Ab 1.1 (Fracht):** Frisia VII (Fracht/RoPax, 53 m, Tiefgang 1,43 m, 300 t), Frisia VIII
   (RoPax, 59 m, 12 Plätze); Müllschiff „Störtebeker“ (44,6 m, Tiefgang 1,70 m).
@@ -181,7 +183,8 @@ Gäste) und **Wasserturm** (nur Deko in 1.0, Charakter +; Wasserversorgung erst 
 - Der Fahrplan gilt **für jeden Tag neu**; Knopf „wie gestern“ übernimmt den Vortag, verschoben um
   die Tide.
 - **Überfahrt** dauert 90 Spielminuten bei 12 Knoten (wie im Spiel Juist-Fähre); schnellere
-  Schiffe brauchen weniger: Fahrzeit = 90 × 12 ÷ Tempo, mindestens 45 Minuten. Norddeich liegt außerhalb der
+  Schiffe brauchen weniger: Fahrzeit = 90 × 12 ÷ Tempo. **Schnellboote** fahren mit wenig
+  Tiefgang einen direkteren Weg und brauchen 45 Minuten. Norddeich liegt außerhalb der
   Karte: Das Schiff fährt sichtbar durch die Fahrrinne bis zum Kartenrand und kommt dort zurück.
 - **Fahrpreis** (Regler) ist Einnahme; zu hoch → weniger Gäste.
 
@@ -249,8 +252,10 @@ einen Weg und kosten im Wirtschaftsmodus Geld (Bau + Unterhalt je Monat).
   mittleres Hotel, ein zweites Schiff und 20 Wohnhäuser; knapp wird es erst später. Kasse kann ins
   Minus gehen; dann kann man nichts Neues
   bauen, bis sie wieder im Plus ist (kein Verlieren).
-- **Einnahmen (Regler), in Euro, an echten Preisen orientiert** (genaue echte Werte werden noch
-  geprüft):
+- **Einnahmen (Regler), in Euro, an echten Preisen orientiert.** Echter Gästebeitrag auf Juist
+  (2025): 4,80 € je Nacht in der Hauptsaison, 3 € in der Nebensaison, Kinder 6–13 Jahre die
+  Hälfte, bis 5 Jahre frei, im Januar/Februar beitragsfrei; Tagesgäste 2,40 € bzw. 1,50 €.
+  Startwerte der Regler: Kurtaxe 4,80 €, Fahrpreis 40 €, Hafengebühr 1 €, Strandkorb 12 €.
 
   | Regler          | Spanne                  |
   | --------------- | ----------------------- |
@@ -424,21 +429,23 @@ Alle Fragen sind im Chat beantwortet. Diese Punkte brauchen Netzzugang (u. a. `d
 und werden vor dem Bauen geprüft und hier nachgetragen:
 
 1. **Gezeiten-Quelle:** ✅ erledigt (Pegel Norderney Riffgat, siehe [Tide](#tide); Prüfliste für
-   TW-AK-04 liegt bei den Tests). Noch offen: die Lizenzseite von PEGELONLINE bestätigen
-   (erwartet: Datenlizenz Deutschland – Zero 2.0; die Seite war aus der Umgebung nicht
-   erreichbar). Quellenangabe „Pegeldaten: WSV, PEGELONLINE“ kommt trotzdem ins Info-Menü.
+   TW-AK-04 liegt bei den Tests). Lizenz laut Nutzungsbedingungen von PEGELONLINE:
+   **Datenlizenz Deutschland – Zero 2.0** (freie Nutzung, auch verändert). Quellenangabe
+   „Pegeldaten: WSV, PEGELONLINE“ steht trotzdem im Spiel. Auch der Töwerland-Express zeigt auf
+   seiner Seite diesen Pegel an.
 2. **Tiefen des Watts:** offene Tiefendaten des Wattenmeers suchen (Lizenz!); sonst Schätzung aus
    OSM (siehe Karte).
 3. **Schiffsliste:** ✅ Norden-Frisia geprüft (siehe [Schiffe](#schiffe)). Offen: Schiffe des
-   Töwerland-Express und Länge des Inselexpress (Seiten der Reedereien).
+   Töwerland-Express – die Reederei veröffentlicht keine Daten; Entscheidung beim Nutzer.
 4. **Juist-Fakten und Preise:** ✅ geprüft (Wikipedia): Juist ist ca. 17 km lang und 500–900 m
    breit, hat **1.081 Einwohner** (amtlich, 2021er Fortschreibung) und hatte **2024 99.868 Gäste
    mit 604.589 Übernachtungen** (im Mittel gut 6 Nächte); in der Hochsaison bis zu viermal so
    viele Gäste wie Einheimische. Kein Campingplatz; Jugendherberge mit 300 Betten im Loog;
    Müllabfuhr und Fracht mit Pferdefuhrwerken und Lastenrädern; Kurbeitrag heißt auf Juist
    „Gästebeitrag“ (TöwerCard). Für das Spiel: Gäste bleiben im Mittel 6 Nächte.
-   Offen: Höhe des Gästebeitrags, Fahrpreise, Strandkorbmiete (Seiten der Gemeinde und der
-   Reedereien); bis dahin gelten die Regler-Spannen oben.
+   Gästebeitrag ✅ (Seite der Gemeinde, siehe [Geld](#geld)). Offen: echte Fahrpreise
+   (Ticketseite der Reederei liegt auf einer anderen Adresse) und Strandkorbmiete; bis dahin
+   gelten die Startwerte der Regler.
 
 ## Nicht-Ziele (Version 1.0)
 
