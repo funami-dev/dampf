@@ -74,17 +74,17 @@ Menschen und Schiffe sind etwas größer als maßstabsgetreu, damit man sie erke
 | C Wege-Deko       |            8 |                      8 |
 | D Wohnen & Ferien |           47 |                     47 |
 | E Hafen           |           17 |                     21 |
-| F Schiffe         |       26 (²) |                     50 |
+| F Schiffe         |       32 (²) |                     62 |
 | G Strand          |           14 |                     14 |
 | H Fahrradverleih  |            6 |                      6 |
 | I Wahrzeichen     |            5 |                      5 |
 | J Menschen        |           19 |                    304 |
 | K Oberfläche      |           38 |                     38 |
-| **Summe**         |      **236** |                **549** |
+| **Summe**         |      **242** |                **561** |
 
 ¹ Einzelbilder nach dem Skript: Laufbilder der Figuren, gespiegelte Richtungen und
 Animationsbilder einzeln gezählt.
-² Bei den 12 geprüften Schiffen von Norden-Frisia; die Schiffe des Töwerland-Express kommen dazu, sobald ihre Daten feststehen (Spec, Offene Punkte).
+² Bei 15 Schiffen: 12 von Norden-Frisia und 3 Töwi-Boote des Töwerland-Express (Werte geschätzt).
 
 ---
 
@@ -353,12 +353,15 @@ Größe je nach Schiffslänge, etwa 320 × 200 (lange Schiffe bis 384 × 224).
   | `schiff-inselexpress-1` |    20 | small fast passenger boat    | "small fast boat with a pointed dark blue hull, low white enclosed cabin with tinted windows, small wheelhouse at the front, no funnel, white wake"                                          |
   | `schiff-inselexpress-2` |    20 | small fast passenger boat    | "small fast boat like a sister ship, pointed dark blue hull, white enclosed cabin with a slightly longer window band, small wheelhouse, no funnel, white wake"                               |
   | `schiff-inselexpress-3` |    20 | small fast passenger boat    | "small fast boat, the newest sister ship, pointed dark blue hull, white enclosed cabin with a long panorama window band and a small open rear deck, small wheelhouse, no funnel, white wake" |
+  | `schiff-toewi-1`        |    14 | small fast passenger boat    | "very small fast boat, short pointed hull in dark green, low white cabin with a few round-cornered windows, open bow deck, no funnel, white wake"                                            |
+  | `schiff-toewi-2`        |    16 | small fast passenger boat    | "small fast boat, pointed dark green hull, white cabin with a window band and a small flybridge on top, no funnel, white wake"                                                               |
+  | `schiff-toewi-3`        |    18 | small fast passenger boat    | "small fast catamaran-like boat, two slim dark green hulls, white enclosed cabin with tinted windows, small open rear deck, no funnel, white wake"                                           |
 
 - **`bugwelle`** · P2 · `_f1`, `_f2` · 128 × 64
   Motiv: "white foamy bow wave and wake on grey-blue water, seen from above at an isometric angle,
   no ship."
 
-Zählung bei 12 Schiffen: 24 + 2 = **26** Aufträge, mit Spiegelung **50** Einzelbilder.
+Zählung bei 15 Schiffen: 30 + 2 = **32** Aufträge, mit Spiegelung **62** Einzelbilder.
 
 ---
 

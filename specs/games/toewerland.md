@@ -142,26 +142,29 @@ Gäste) und **Wasserturm** (nur Deko in 1.0, Charakter +; Wasserversorgung erst 
   **In 1.0 nur Personenschiffe;** reine Frachtschiffe erscheinen erst ab 1.1.
 - **Personenschiffe** (geprüft nach Wikipedia und Pressemeldungen der Reederei, Stand Dezember 2026; Tempo in Knoten):
 
-  | Schiff            | Art                  | Länge     | Tiefgang | Plätze | Tempo | Baujahr |
-  | ----------------- | -------------------- | --------- | -------- | -----: | ----: | ------: |
-  | Frisia I          | Seebäderschiff       | 63,7 m    | 1,80 m   |    800 |  12,5 |    1970 |
-  | Frisia II         | Seebäderschiff       | 63,5 m    | 1,25 m   |   1340 |    12 |    1978 |
-  | Frisia III        | Seebäderschiff       | 74,4 m    | 1,83 m   |   1338 |    12 |    2015 |
-  | Frisia IV         | Seebäderschiff       | 70,9 m    | 1,75 m   |   1350 |    12 |    2002 |
-  | Frisia VI         | Seebäderschiff       | 54,9 m    | 1,45 m   |   1090 |    12 |    1968 |
-  | Frisia IX         | Seebäderschiff       | 57,2 m    | 1,15 m   |    785 |  11,5 |    1980 |
-  | Frisia X          | Seebäderschiff       | 36,3 m    | 1,00 m   |    290 |    13 |    1972 |
-  | Frisia XI         | Seebäderschiff       | 35,4 m    | 1,00 m   |    375 |   11¹ |    1969 |
-  | Frisia E-I        | Elektro-Katamaran    | 32,3 m    | 1,20 m   |    150 |    19 |    2024 |
-  | Inselexpress 1    | Schnellboot          | ca. 20 m¹ | 0,70 m   |     54 |   16¹ |    2023 |
-  | Inselexpress 2    | Schnellboot          | 20 m²     | 0,70 m²  |     54 |   16² |    2025 |
-  | Inselexpress 3    | Schnellboot          | 20,3 m    | 0,75 m   |     54 |    16 |    2026 |
-  | Töwerland-Express | Schnellboote (Juist) | offen     | offen    |  offen | offen |   2019– |
+  | Schiff         | Art                             | Länge     | Tiefgang | Plätze | Tempo | Baujahr |
+  | -------------- | ------------------------------- | --------- | -------- | -----: | ----: | ------: |
+  | Frisia I       | Seebäderschiff                  | 63,7 m    | 1,80 m   |    800 |  12,5 |    1970 |
+  | Frisia II      | Seebäderschiff                  | 63,5 m    | 1,25 m   |   1340 |    12 |    1978 |
+  | Frisia III     | Seebäderschiff                  | 74,4 m    | 1,83 m   |   1338 |    12 |    2015 |
+  | Frisia IV      | Seebäderschiff                  | 70,9 m    | 1,75 m   |   1350 |    12 |    2002 |
+  | Frisia VI      | Seebäderschiff                  | 54,9 m    | 1,45 m   |   1090 |    12 |    1968 |
+  | Frisia IX      | Seebäderschiff                  | 57,2 m    | 1,15 m   |    785 |  11,5 |    1980 |
+  | Frisia X       | Seebäderschiff                  | 36,3 m    | 1,00 m   |    290 |    13 |    1972 |
+  | Frisia XI      | Seebäderschiff                  | 35,4 m    | 1,00 m   |    375 |   11¹ |    1969 |
+  | Frisia E-I     | Elektro-Katamaran               | 32,3 m    | 1,20 m   |    150 |    19 |    2024 |
+  | Inselexpress 1 | Schnellboot                     | ca. 20 m¹ | 0,70 m   |     54 |   16¹ |    2023 |
+  | Inselexpress 2 | Schnellboot                     | 20 m²     | 0,70 m²  |     54 |   16² |    2025 |
+  | Inselexpress 3 | Schnellboot                     | 20,3 m    | 0,75 m   |     54 |    16 |    2026 |
+  | Töwi 1         | Schnellboot (Töwerland-Express) | 14 m³     | 0,60 m³  |    30³ |   20³ |    2019 |
+  | Töwi 2         | Schnellboot (Töwerland-Express) | 16 m³     | 0,60 m³  |    40³ |   20³ |       – |
+  | Töwi 3         | Schnellboot (Töwerland-Express) | 18 m³     | 0,70 m³  |    50³ |   20³ |       – |
 
-  ¹ geschätzt, keine Quelle gefunden. ² wie Inselexpress 3 (laut Reederei weitgehend baugleich).
+  ¹ geschätzt, keine Quelle gefunden. ² wie Inselexpress 3 (laut Reederei weitgehend baugleich). ³ geschätzt (vom Nutzer im Chat
+  so entschieden, 20.12.2026), weil die Reederei keine Daten veröffentlicht.
   Töwerland-Express (Reederei mit Sitz auf Juist, Schnellboote „Töwi“ seit 2019): Die Seite der
-  Reederei nennt keine Schiffsdaten (nur ein gekauftes Schiff für rund 180 Fahrgäste und ein
-  geplantes „Töwi 7“ für 34 Personen); siehe Offene Punkte.
+  Reederei nennt keine Schiffsdaten. Im Spiel gibt es deshalb drei Töwi-Boote mit geschätzten
+  Werten; sobald echte Daten bekannt sind, werden sie ersetzt.
 
 - **Ab 1.1 (Fracht):** Frisia VII (Fracht/RoPax, 53 m, Tiefgang 1,43 m, 300 t), Frisia VIII
   (RoPax, 59 m, 12 Plätze); Müllschiff „Störtebeker“ (44,6 m, Tiefgang 1,70 m).
@@ -378,7 +381,8 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
 - **TW-AK-04** Gezeiten: Die Rechnung liefert halbtägige Tiden (Periode 12 h 25 min ± 10 min) mit
   Spring- und Nipptiden. Prüfliste: die 120 gemessenen Hoch- und Niedrigwasser am Pegel Norderney
   Riffgat (19.11.–20.12.2026); mindestens 75 % liegen höchstens 20 Minuten und alle höchstens
-  40 Minuten neben der Rechnung (der Rest ist Wetter: Windstau kennt keine Gezeitenrechnung).
+  40 Minuten neben der Rechnung (der Rest ist Wetter: Windstau kennt keine Gezeitenrechnung). Grenze vom Nutzer im Chat
+  abgenommen am 20.12.2026.
 - **TW-AK-05** Wasserstand sichtbar: Kacheln unter dem Pegel zeigen Wasser, darüber Watt; bei
   Niedrigwasser fällt Watt trocken, Priele bleiben nass.
 - **TW-AK-06** Tide-Fenster: Eine Fahrt ist nur möglich, wenn Hafen und Fahrrinne für den Tiefgang
@@ -435,8 +439,8 @@ und werden vor dem Bauen geprüft und hier nachgetragen:
    seiner Seite diesen Pegel an.
 2. **Tiefen des Watts:** offene Tiefendaten des Wattenmeers suchen (Lizenz!); sonst Schätzung aus
    OSM (siehe Karte).
-3. **Schiffsliste:** ✅ Norden-Frisia geprüft (siehe [Schiffe](#schiffe)). Offen: Schiffe des
-   Töwerland-Express – die Reederei veröffentlicht keine Daten; Entscheidung beim Nutzer.
+3. **Schiffsliste:** ✅ Norden-Frisia geprüft (siehe [Schiffe](#schiffe)). Töwerland-Express:
+   drei Töwi-Boote mit geschätzten Werten (Entscheidung des Nutzers im Chat, 20.12.2026).
 4. **Juist-Fakten und Preise:** ✅ geprüft (Wikipedia): Juist ist ca. 17 km lang und 500–900 m
    breit, hat **1.081 Einwohner** (amtlich, 2021er Fortschreibung) und hatte **2024 99.868 Gäste
    mit 604.589 Übernachtungen** (im Mittel gut 6 Nächte); in der Hochsaison bis zu viermal so
