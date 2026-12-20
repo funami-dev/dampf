@@ -1,0 +1,44 @@
+---
+import type { GameManifest } from "@dampf/game-kit";
+import GameCard from "./GameCard.astro";
+
+// Nur in Vorschau-Builds: Entwürfe zum Ausprobieren (Spec 003, PORTAL-AK-14)
+interface Props {
+  games: GameManifest[];
+}
+const { games } = Astro.props;
+---
+
+{games.length > 0 && (
+  <section class="drafts" data-testid="drafts" aria-labelledby="drafts-h">
+    <h2 id="drafts-h">🧪 Test-Spiele (nur in der Vorschau)</h2>
+    <ul class="grid">
+      {games.map((game) => (
+        <GameCard game={game} test />
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .drafts {
+    margin: 0 0 3rem;
+    padding: 1.25rem;
+    border: 3px dashed var(--accent);
+  }
+  h2 {
+    font-family: var(--pixel);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--accent);
+    margin: 0 0 1.25rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 2rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+</style>

@@ -6,7 +6,7 @@ import {
   feedbackLength,
   FEEDBACK_TEXT,
 } from "./feedback.ts";
-import { feedbackUrlFor } from "./vite.ts";
+import { feedbackUrlFor, isPreviewBuild } from "./vite.ts";
 
 const UA = {
   iphone:
@@ -71,8 +71,16 @@ describe("Feedback im Browser (Spec 004)", () => {
   it("FEEDBACK-AK-19: Adresse steht zentral in .env.production", () => {
     // Vitest kann VITE_*-Werte in process.env setzen; die gehen bei loadEnv vor
     delete process.env.VITE_FEEDBACK_URL;
-    expect(feedbackUrlFor("production")).toBe("https://dampf.dw-a6b.workers.dev/feedback");
-    expect(feedbackUrlFor("development")).toBe("http://localhost:8787/feedback");
+    expect(feedbackUrlFor("production", false)).toBe("https://dampf.dw-a6b.workers.dev/feedback");
+    expect(feedbackUrlFor("development", false)).toBe("http://localhost:8787/feedback");
+  });
+
+  it("PORTAL-AK-14: Vorschau-Builds haben keine Feedback-Adresse", () => {
+    expect(feedbackUrlFor("production", true)).toBe("");
+    expect(isPreviewBuild({ VERCEL_ENV: "preview" })).toBe(true);
+    expect(isPreviewBuild({ DAMPF_PREVIEW: "1" })).toBe(true);
+    expect(isPreviewBuild({ VERCEL_ENV: "production" })).toBe(false);
+    expect(isPreviewBuild({})).toBe(false);
   });
 
   it("FEEDBACK-AK-15: zählt wie der Server", () => {

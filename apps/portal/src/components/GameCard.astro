@@ -4,8 +4,10 @@ import { gameUrl, type GameManifest } from "@dampf/game-kit";
 interface Props {
   game: GameManifest;
   isNew?: boolean;
+  /** Entwurf in der Vorschau (Spec 003) */
+  test?: boolean;
 }
-const { game, isNew = false } = Astro.props;
+const { game, isNew = false, test = false } = Astro.props;
 const controls = [game.controls.keyboard && "Tastatur", game.controls.touch && "Touch"].filter(
   Boolean,
 );
@@ -25,6 +27,7 @@ const controls = [game.controls.keyboard && "Tastatur", game.controls.touch && "
       <div class="head">
         <h2>{game.title}</h2>
         {isNew && <span class="new">✨ Neu</span>}
+        {test && <span class="new test">🧪 Test</span>}
         <span class="version" aria-label={`Version ${game.version}`}>
           v{game.version}
         </span>
@@ -95,6 +98,9 @@ const controls = [game.controls.keyboard && "Tastatur", game.controls.touch && "
     background: var(--accent);
     padding: 0.05rem 0.4rem;
     white-space: nowrap;
+  }
+  .test {
+    background: #9be7c4;
   }
   .version {
     font-size: 0.8rem;

@@ -12,6 +12,9 @@
   prüfen, sobald der Vercel-Deploy durch ist: `npm run test:prod:changed` (nur was der Merge
   geändert hat). Ist die Domain aus der Umgebung nicht erreichbar, den Nutzer darauf hinweisen,
   statt die Prüfung stillschweigend zu überspringen.
+- **Vorschau (Spec 003):** Neue Spiele zuerst mit `status: "draft"` in einen PR; den
+  Vorschau-Link (Kommentar des Vercel-Bots im PR) dem Nutzer nennen. In der Vorschau stehen
+  Entwürfe unter „🧪 Test-Spiele“, Feedback ist dort aus. Veröffentlichen erst auf Zuruf.
 - Keine nächtliche Prüfung mehr (vom Nutzer abgeschaltet).
 - Während Tests laufen, nicht parallel bauen oder testen (Last macht Tests wackelig) und keine
   Dateien ändern, die die Tests lesen (`game.json`, `e2e/`).

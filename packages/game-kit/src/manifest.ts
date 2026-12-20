@@ -114,6 +114,14 @@ export function listedGames(games: readonly GameManifest[]): GameManifest[] {
     );
 }
 
+/** Entwürfe für den Bereich „🧪 Test-Spiele“ – nur in Vorschau-Builds (Spec 003, PORTAL-AK-13) */
+export function draftGames(games: readonly GameManifest[], preview: boolean): GameManifest[] {
+  if (!preview) return [];
+  return games
+    .filter((g) => g.status === "draft")
+    .sort((a, b) => (lastChange(a) < lastChange(b) ? 1 : lastChange(a) > lastChange(b) ? -1 : 0));
+}
+
 /** „✨ Neu“: die 3 neuesten Spiele, wenn sie höchstens 30 Tage alt sind (Build-Tag `today`) */
 export function newGames(listed: readonly GameManifest[], today: string): Set<string> {
   const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
