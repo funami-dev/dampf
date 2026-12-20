@@ -6,6 +6,8 @@ import Hero from "../components/Hero.astro";
 import { heroGame } from "@dampf/game-kit";
 import News from "../components/News.astro";
 import DraftList from "../components/DraftList.astro";
+import MagazinBox from "../components/MagazinBox.astro";
+import { getAusgaben } from "../lib/magazin.ts";
 import { getDrafts, getGames, getNews } from "../lib/games.ts";
 
 const games = getGames();
@@ -14,6 +16,8 @@ const hero = heroGame(games);
 const news = getNews();
 // Vorschau-Build: Entwürfe zum Ausprobieren (Spec 003)
 const drafts = getDrafts();
+// Dampf-Magazin: immer die neueste Ausgabe (Spec 005)
+const magazin = getAusgaben()[0];
 ---
 
 <!doctype html>
@@ -46,6 +50,7 @@ const drafts = getDrafts();
       <DraftList games={drafts} />
       {hero && <Hero game={hero} />}
       <GameList games={games} />
+      <MagazinBox ausgabe={magazin} />
       <!-- Neuigkeiten unter den Spielen (Feedback fb_nnwyqq7p) -->
       <News news={news} />
       <!-- Spielideen-Banner (Spec 004, FEEDBACK-AK-28), nur mit JavaScript -->

@@ -1,0 +1,124 @@
+---
+import "../../styles/global.css";
+import Logo from "../../components/Logo.astro";
+import { datumText, getAusgaben, pdfUrl, titelbildUrl } from "../../lib/magazin.ts";
+
+// Archiv aller Ausgaben, neueste zuerst (Spec 005, MAG-AK-08)
+const ausgaben = getAusgaben();
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#121a26" />
+    <meta
+      name="description"
+      content="Dampf – Das Magazin: alle Ausgaben zum Lesen und Ausdrucken."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Dampf-Magazin – alle Ausgaben</title>
+  </head>
+  <body>
+    <header class="wrap top">
+      <a href="/" class="home" aria-label="Zur Startseite">
+        <Logo />
+      </a>
+      <div>
+        <h1>Dampf-Magazin</h1>
+        <p>Jeden Sonntag eine neue Ausgabe – zum Lesen, Ausdrucken und Rätseln.</p>
+      </div>
+    </header>
+    <main class="wrap">
+      <ol class="archiv" data-testid="archiv">
+        {ausgaben.map((a) => (
+          <li>
+            <a href={pdfUrl(a)} target="_blank" rel="noopener">
+              <img
+                src={titelbildUrl(a)}
+                alt={`Titelseite Nr. ${a.nr}`}
+                width="397"
+                height="562"
+                loading="lazy"
+              />
+              <h2>Nr. {a.nr}</h2>
+            </a>
+            <p class="meta">
+              {datumText(a)} · {a.seiten} Seiten
+            </p>
+            <p>{a.titel}</p>
+          </li>
+        ))}
+      </ol>
+      <p>
+        <a href="/">← Zurück zu den Spielen</a>
+      </p>
+    </main>
+  </body>
+</html>
+
+<style>
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 3rem 0 2rem;
+  }
+  .home :global(.logo) {
+    width: clamp(48px, 12vw, 72px);
+    height: auto;
+  }
+  h1 {
+    font-family: var(--pixel);
+    font-size: clamp(1.2rem, 5vw, 2rem);
+    color: var(--accent);
+    text-shadow: 3px 3px 0 #000;
+    margin: 0 0 0.6rem;
+  }
+  .top p,
+  .meta {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .archiv {
+    list-style: none;
+    margin: 0 0 2rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1.5rem;
+  }
+  .archiv li {
+    background: var(--panel);
+    border: 3px solid #000;
+    box-shadow: 6px 6px 0 #000;
+    padding: 0.8rem;
+  }
+  .archiv a {
+    color: inherit;
+    text-decoration: none;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 2px solid #000;
+  }
+  h2 {
+    font-family: var(--pixel);
+    font-size: 0.9rem;
+    color: var(--accent);
+    margin: 0.7rem 0 0.4rem;
+  }
+  .archiv p {
+    margin: 0.2rem 0 0;
+  }
+  .archiv .titel {
+    font-weight: 700;
+  }
+  main > p a {
+    color: var(--accent);
+  }
+</style>
