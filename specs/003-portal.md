@@ -42,6 +42,26 @@ Die Startseite (`/`) zeigt alle veröffentlichten Spiele als Karten. Ein Klick a
 - Unter der Spieleliste: **Spielideen-Banner** „💡 Hast du eine Idee für ein neues Spiel?“ mit
   Textfeld (nur mit JavaScript), siehe [004-feedback](004-feedback.md).
 
+## Vorschau zum Testen neuer Spiele (Entwurf, Wunsch im Chat)
+
+Neue Spiele (und große Änderungen) sollen vor dem Livegang in Ruhe ausprobiert werden können –
+ohne eigene Staging-Seite, mit den **PR-Vorschauen** von Vercel.
+
+- Vercel baut für jeden Pull Request eine **Vorschau** unter eigener Adresse. Claude nennt dem
+  Nutzer im Chat den Vorschau-Link (über die Vercel-Schnittstelle), sobald sie fertig ist.
+  Die Vorschau kann einen Vercel-Login verlangen (Schutz der Vorschauen) – für den Nutzer als
+  Besitzer kein Problem.
+- **Entwürfe in der Vorschau:** In Vorschau-Builds (`VERCEL_ENV=preview`) zeigt die Startseite
+  über den Spielkarten zusätzlich einen Bereich **„🧪 Test-Spiele (nur in der Vorschau)“** mit
+  allen Spielen mit `status: "draft"`; jede Karte trägt das Schild „🧪 Test“. Auf der Live-Seite
+  (`production`) und lokal bleibt alles wie bisher: Entwürfe erscheinen nicht, auch nicht in den
+  Neuigkeiten.
+- **Ablauf für neue Spiele:** Ein neues Spiel kommt zuerst mit `status: "draft"` in einen PR →
+  Vorschau-Link an den Nutzer → ausprobieren, Änderungen im selben PR → auf Zuruf `status:
+"published"` setzen, mergen, live prüfen. Auf Wunsch kann ein Entwurf auch erst als `draft`
+  gemergt werden (dann ist er live nur per direkter Adresse erreichbar, wie bisher).
+- **Feedback** ist in der Vorschau ausgeblendet (keine Test-Einträge in der Feedback-Liste).
+
 ## Nicht-funktionale Anforderungen
 
 - Statisch generiert, kein Client-JavaScript nötig, um die Liste zu sehen.
@@ -83,6 +103,12 @@ Die Startseite (`/`) zeigt alle veröffentlichten Spiele als Karten. Ein Klick a
   - Er funktioniert ohne JavaScript und ohne horizontales Scrollen auf Mobile (375×667).
 - **PORTAL-AK-09** Die Startseite lässt sich auf Mobile per Wischgeste vertikal scrollen; das CSS
   der Spielseiten (Scroll-Sperre) gelangt nicht in die Startseite.
+- **PORTAL-AK-13** (Vitest) Vorschau: Mit Vorschau-Kennung liefert die Spieleliste die
+  veröffentlichten Spiele wie bisher und zusätzlich die Entwürfe als eigene Liste; ohne
+  Kennung keine Entwürfe. Neuigkeiten enthalten nie Entwürfe.
+- **PORTAL-AK-14** (E2E mit Vorschau-Build) Der Bereich „🧪 Test-Spiele“ zeigt ein Entwurfs-Spiel
+  mit Schild „🧪 Test“, der Link lädt das Spiel; der Feedback-Knopf fehlt. Im normalen Build fehlt
+  der Bereich.
 
 ## Entscheidungen
 
