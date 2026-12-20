@@ -15,6 +15,8 @@ export interface DebugHooks {
     zoom: number;
     center: { x: number; y: number };
     tool: string | null;
+    menuOpen: boolean;
+    player: { name: string; mode: string; slot: number } | null;
     paths: number;
     houses: { kind: string; x: number; y: number }[];
   };

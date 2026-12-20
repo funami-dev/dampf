@@ -7,7 +7,7 @@ import { FLAG_RUHEZONE, Terrain, idx, inBounds, type IslandMap } from "./terrain
 export const Path = { None: 0, Sand: 1, Pflaster: 2, Bohlen: 3 } as const;
 export type PathCode = (typeof Path)[keyof typeof Path];
 
-export type HouseKind = "wohnhaus" | "ferienhaus";
+export type HouseKind = "wohnhaus" | "ferienhaus" | "hotel";
 export type Tool = "sandweg" | "pflasterweg" | "bohlenweg" | HouseKind | "abriss";
 
 export const TOOL_PATH: Partial<Record<Tool, PathCode>> = {
@@ -16,7 +16,8 @@ export const TOOL_PATH: Partial<Record<Tool, PathCode>> = {
   bohlenweg: Path.Bohlen,
 };
 
-export const HOUSE_ROOMS: Record<HouseKind, number> = { wohnhaus: 4, ferienhaus: 3 };
+export const HOUSE_ROOMS: Record<HouseKind, number> = { wohnhaus: 4, ferienhaus: 3, hotel: 10 };
+export const HOUSE_KINDS = Object.keys(HOUSE_ROOMS) as HouseKind[];
 
 export interface House {
   id: number;
@@ -147,7 +148,7 @@ export class World {
       x,
       y,
       rooms,
-      rented: kind === "ferienhaus" ? rooms : 0,
+      rented: kind === "wohnhaus" ? 0 : rooms,
     };
     this.houses.set(h.id, h);
     this.occ[idx(this.map, x, y)] = h.id;
@@ -180,6 +181,26 @@ export class World {
     if (p !== undefined) return this.canPath(x, y, p);
     if (tool === "abriss") return this.canDemolish(x, y);
     return this.canHouse(x, y);
+  }
+
+  /** Alles abräumen (neues Spiel, Laden) */
+  clear() {
+    this.paths.fill(0);
+    this.occ.fill(0);
+    this.houses.clear();
+    this.nextId = 1;
+    this.version++;
+  }
+
+  /** Haus aus einem Spielstand übernehmen (ohne Weg-Prüfung, aber nur auf freiem Land) */
+  restoreHouse(h: Omit<House, "id">): boolean {
+    const m = this.map;
+    if (!inBounds(m, h.x, h.y) || this.occ[idx(m, h.x, h.y)]) return false;
+    const house: House = { ...h, id: this.nextId++ };
+    this.houses.set(house.id, house);
+    this.occ[idx(m, h.x, h.y)] = house.id;
+    this.version++;
+    return true;
   }
 
   countPaths(): number {

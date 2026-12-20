@@ -44,6 +44,8 @@ export interface MapSceneData {
   level: () => number;
   world: World;
   tool: BuildTool;
+  /** true, solange ein Menü offen ist (keine Tasten für die Karte) */
+  frozen: () => boolean;
 }
 
 /** Platzhalter-Farben der Wege */
@@ -57,6 +59,7 @@ const PATH_COLOR: Record<number, number> = {
 const HOUSE_LOOK: Record<House["kind"], [number, number, number, number, number]> = {
   wohnhaus: [0xa8503c, 0x8a3e2e, 0x5e4a36, 0x4a3a2a, 40],
   ferienhaus: [0xeeeae0, 0xcfc9bb, 0xc0503e, 0x9c3e30, 34],
+  hotel: [0xf4f2ea, 0xd6d1c4, 0x3f5f7a, 0x324c62, 90],
 };
 
 /** Tippen statt Verschieben, wenn sich der Finger weniger bewegt hat (Pixel) */
@@ -181,14 +184,21 @@ export class MapScene extends Phaser.Scene {
     });
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT") as Record<
+    // ohne „capture“, sonst lassen sich W, A, S, D nicht ins Namensfeld tippen
+    this.keys = kb.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT", false) as Record<
       string,
       Phaser.Input.Keyboard.Key
     >;
-    kb.on("keydown-PLUS", () => this.setZoomIndex(this.zoomIndex + 1));
-    kb.on("keydown-NUMPAD_ADD", () => this.setZoomIndex(this.zoomIndex + 1));
-    kb.on("keydown-MINUS", () => this.setZoomIndex(this.zoomIndex - 1));
-    kb.on("keydown-NUMPAD_SUBTRACT", () => this.setZoomIndex(this.zoomIndex - 1));
+    kb.on("keydown-PLUS", () => !this.data_.frozen() && this.setZoomIndex(this.zoomIndex + 1));
+    kb.on(
+      "keydown-NUMPAD_ADD",
+      () => !this.data_.frozen() && this.setZoomIndex(this.zoomIndex + 1),
+    );
+    kb.on("keydown-MINUS", () => !this.data_.frozen() && this.setZoomIndex(this.zoomIndex - 1));
+    kb.on(
+      "keydown-NUMPAD_SUBTRACT",
+      () => !this.data_.frozen() && this.setZoomIndex(this.zoomIndex - 1),
+    );
 
     this.scale.on("resize", () => this.redraw(true));
   }
@@ -246,6 +256,10 @@ export class MapScene extends Phaser.Scene {
   override update(_t: number, dtMs: number) {
     const cam = this.cameras.main;
     const k = this.keys;
+    if (this.data_.frozen()) {
+      this.redraw(false);
+      return;
+    }
     const speed = (900 * dtMs) / 1000 / cam.zoom;
     if (k.A?.isDown || k.LEFT?.isDown) cam.scrollX -= speed;
     if (k.D?.isDown || k.RIGHT?.isDown) cam.scrollX += speed;

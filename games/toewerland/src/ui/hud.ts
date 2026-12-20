@@ -11,6 +11,10 @@ export interface HudOptions {
   /** Wasserstand in cm über NHN, offset Spielminuten ab jetzt */
   levelAt: (offset: number) => number;
   zoom: (step: number) => void;
+  /** Menü öffnen */
+  onMenu: () => void;
+  /** Name und Spielart für die Anzeige */
+  player: () => string;
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = "") => {
@@ -29,7 +33,9 @@ export function createHud(o: HudOptions) {
   date.dataset.testid = "datum";
   const time = el("span", "tw-time");
   time.dataset.testid = "uhr";
-  info.append(date, time);
+  const player = el("span", "tw-player");
+  player.dataset.testid = "spieler";
+  info.append(date, time, player);
   const tide = el("div", "tw-panel tw-tide");
   const level = el("span", "tw-level");
   level.dataset.testid = "pegel";
@@ -56,6 +62,12 @@ export function createHud(o: HudOptions) {
     buttons.set(s, b);
     speeds.append(b);
   }
+  const menuBtn = el("button", "tw-btn", "☰");
+  menuBtn.type = "button";
+  menuBtn.setAttribute("aria-label", "Menü");
+  menuBtn.dataset.testid = "menu-knopf";
+  menuBtn.addEventListener("click", () => o.onMenu());
+  speeds.append(menuBtn);
   top.append(info, tide, speeds);
 
   const zoom = el("div", "tw-zoom");
@@ -88,6 +100,7 @@ export function createHud(o: HudOptions) {
     const c = calendar(o.clock.minute);
     date.textContent = `Tag ${c.dayOfSeason} · ${c.season} · Jahr ${c.year}`;
     time.textContent = formatClock(c);
+    player.textContent = o.player();
     const lvl = Math.round(o.levelAt(0));
     const rising = o.levelAt(10) > o.levelAt(0);
     level.textContent = `Pegel ${lvl > 0 ? "+" : ""}${lvl} cm ${rising ? "↑" : "↓"}`;

@@ -10,8 +10,18 @@
   "status": "draft",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "changelog": [
+    {
+      "version": "0.4.0",
+      "date": "2026-12-20",
+      "time": "22:32",
+      "items": [
+        "Startbildschirm: neues Spiel mit deinem Namen, Kreativ oder Wirtschaft",
+        "Du startest mit einem kleinen Ort: Weg vom Hafen, 10 Häuser und ein Hotel",
+        "Speichern: automatisch und in 3 Speicherplätzen"
+      ]
+    },
     {
       "version": "0.3.0",
       "date": "2026-12-20",

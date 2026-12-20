@@ -236,6 +236,25 @@ Die erste spielbare Stufe auf dem Weg zu 1.0. Noch ohne Geld, Menschen und Speic
   es nicht, nennt ein kurzer Hinweis den Grund (z. B. „Ruhezone“, „Kein Weg daneben“).
 - Karte verschieben mit gewähltem Werkzeug: rechte oder mittlere Maustaste, Tasten, ein Finger.
 
+### Zweite Stufe: Spielstart und Speichern (Version 0.4)
+
+- **Startbildschirm** über der Karte (die Zeit steht still): „Weiterspielen“ (nur wenn es einen
+  automatischen Spielstand gibt), „Neues Spiel“, „Laden“.
+- **Neues Spiel:** Modus Kreativ oder Wirtschaft (Geld wirkt erst mit der Geld-Stufe), Name der
+  Bürgermeisterin bzw. des Bürgermeisters (darf leer bleiben → „Bürgermeisterin“), Speicherplatz
+  1–3. Ein belegter Platz wird erst nach Rückfrage überschrieben.
+- **Startort** (immer gleich): ein Sandweg vom Hafen auf dem kürzesten erlaubten Weg zum Ort, dazu
+  10 Wohnhäuser und ein kleines Hotel (10 Zimmer = 20 Betten) an diesem Weg, so nah am Ort wie
+  möglich. Anleger, Fähre, Strandabschnitt und Seezeichen kommen mit ihren Stufen dazu.
+- **Menü** im Spiel (Knopf „☰“, Esc, wenn kein Werkzeug gewählt ist): Speichern (in den Platz des
+  Spiels), Laden, Neues Spiel, Weiter. Im Menü steht die Zeit still.
+- **Speichern:** ein Eintrag `dampf.toewerland.v1` im Browser mit dem automatischen Spielstand und
+  den 3 Plätzen. Gespeichert werden Name, Modus, Spielzeit, Tempo, Wege und Häuser. Automatisch
+  alle 2 Spieltage, beim Speichern im Menü und beim Verlassen der Seite (in den automatischen
+  Stand und den Platz des Spiels). Jeder Platz zeigt Name, Tag, Jahreszeit und Jahr.
+- **Kaputte Daten:** Ein Platz, der sich nicht lesen lässt, gilt als leer und zeigt „Spielstand
+  beschädigt“; das Spiel stürzt nicht ab.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -450,6 +469,11 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   kein Weg; Abriss entfernt Haus vor Weg.
 - **TW-AK-30** (Stufe 0.3) Bauleiste und Vorschau: Werkzeug wählen und weglegen, grüne/rote
   Vorschau, Hinweis mit Grund; auf dem Handy mit Antippen und „✓“ bedienbar.
+- **TW-AK-31** (Stufe 0.4) Spielstart: Startbildschirm mit Weiterspielen/Neues Spiel/Laden;
+  neues Spiel legt den immer gleichen Startort an (Weg vom Hafen zum Ort, 10 Wohnhäuser, Hotel).
+- **TW-AK-32** (Stufe 0.4) Speichern: Neuladen der Seite und „Weiterspielen“ stellen Tag, Uhrzeit,
+  Wege, Häuser, Name und Modus wieder her; Speichern/Laden über die 3 Plätze; kaputte Daten
+  zeigen „Spielstand beschädigt“ ohne Absturz.
 
 ## Offene Punkte
 

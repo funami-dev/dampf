@@ -1,0 +1,110 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Path, World } from "./build.ts";
+import { Clock } from "./clock.ts";
+import { STORAGE_KEY, applyState, readStore, snapshot, validate, writeStore } from "./save.ts";
+import { START_HOUSES, buildStartTown } from "./start.ts";
+import { parseIsland, type IslandMeta } from "./terrain.ts";
+
+const dir = join(import.meta.dirname, "../../public/data");
+const meta = JSON.parse(readFileSync(join(dir, "insel.json"), "utf8")) as IslandMeta;
+const buf = readFileSync(join(dir, "insel.bin"));
+const map = parseIsland(meta, buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+
+class MemoryStorage {
+  data = new Map<string, string>();
+  getItem(k: string) {
+    return this.data.get(k) ?? null;
+  }
+  setItem(k: string, v: string) {
+    this.data.set(k, v);
+  }
+}
+
+describe("Töwerland Startort", () => {
+  it("TW-AK-31: Weg vom Hafen zum Ort, Hotel und 10 Wohnhäuser mit Weganschluss, immer gleich", () => {
+    const w = new World(map);
+    buildStartTown(w);
+    const houses = [...w.houses.values()];
+    expect(houses.filter((h) => h.kind === "hotel")).toHaveLength(1);
+    expect(houses.filter((h) => h.kind === "wohnhaus")).toHaveLength(START_HOUSES);
+    for (const h of houses) expect(w.hasRoadAccess(h.x, h.y)).toBe(true);
+    // Weg reicht vom Hafen bis in den Ort
+    const [hx, hy] = meta.pois.hafen;
+    const [ox, oy] = meta.pois.ort!;
+    let nearH = Infinity;
+    let nearO = Infinity;
+    w.paths.forEach((k, i) => {
+      if (!k) return;
+      const x = i % map.w;
+      const y = Math.floor(i / map.w);
+      nearH = Math.min(nearH, Math.hypot(x - hx, y - hy));
+      nearO = Math.min(nearO, Math.hypot(x - ox, y - oy));
+    });
+    expect(nearH).toBeLessThan(15);
+    expect(nearO).toBeLessThan(3);
+    expect(w.countPaths()).toBeGreaterThan(20);
+
+    const w2 = new World(map);
+    buildStartTown(w2);
+    expect([...w2.houses.values()]).toEqual(houses);
+    expect(w2.paths).toEqual(w.paths);
+  });
+});
+
+describe("Töwerland Speichern", () => {
+  it("TW-AK-32: Spielstand speichern und laden stellt Zeit, Wege, Häuser, Name und Modus her", () => {
+    const w = new World(map);
+    buildStartTown(w);
+    const clock = new Clock();
+    clock.minute = 3 * 1440 + 615;
+    clock.speed = 4;
+    const store = new MemoryStorage();
+    const s = snapshot({ name: "Anna", mode: "wirtschaft", slot: 2 }, w, clock);
+    expect(writeStore(store, s, { auto: true, slot: 2 })).toBe(true);
+
+    const r = readStore(store);
+    expect(r.slots[0]).toBeNull();
+    expect(r.slots[2]).toBeNull();
+    const loaded = r.slots[1];
+    expect(loaded).not.toBeNull();
+    expect(r.auto).toEqual(loaded);
+
+    const w2 = new World(map);
+    w2.placePath(1, 1, Path.Sand);
+    const c2 = new Clock();
+    const info = applyState(loaded as NonNullable<typeof s>, w2, c2);
+    expect(info).toEqual({ name: "Anna", mode: "wirtschaft", slot: 2 });
+    expect(c2.minute).toBe(3 * 1440 + 615);
+    expect(c2.speed).toBe(4);
+    expect(w2.paths).toEqual(w.paths);
+    expect([...w2.houses.values()].map((h) => [h.kind, h.x, h.y])).toEqual(
+      [...w.houses.values()].map((h) => [h.kind, h.x, h.y]),
+    );
+  });
+
+  it("TW-AK-32: kaputte oder fremde Daten gelten als beschädigt, ohne Absturz", () => {
+    const store = new MemoryStorage();
+    expect(readStore(store)).toEqual({ auto: null, slots: [null, null, null] });
+    store.setItem(STORAGE_KEY, "{kaputt");
+    expect(readStore(store)).toEqual({ auto: "kaputt", slots: ["kaputt", "kaputt", "kaputt"] });
+    store.setItem(STORAGE_KEY, JSON.stringify({ auto: { v: 1, name: 5 }, slots: [null, 7, null] }));
+    expect(readStore(store)).toEqual({ auto: "kaputt", slots: [null, "kaputt", null] });
+    expect(validate({ v: 2 })).toBeNull();
+    // Schreiben über beschädigte Daten klappt und macht den Platz wieder gültig
+    const s = snapshot({ name: "", mode: "kreativ", slot: 1 }, new World(map), new Clock());
+    writeStore(store, s, { slot: 1 });
+    const r = readStore(store);
+    expect(r.slots[0]).not.toBe("kaputt");
+    expect(r.auto).toBeNull();
+    // Speicher voll / gesperrt → false statt Absturz
+    const full = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("QuotaExceeded");
+      },
+    };
+    expect(writeStore(full, s, { auto: true })).toBe(false);
+  });
+});
