@@ -5,8 +5,8 @@
 **Name:** „Töwerland“ (Untertitel „Bürgermeister von Juist“; früherer Arbeitstitel „Sim Juist“)
 
 > Entstanden aus der Spielidee „Sim Juist“ des Nutzers. Die Grundentscheidungen wurden im Chat in
-> mehreren Fragerunden getroffen (siehe [Entscheidungen](#entscheidungen-aus-dem-chat)). Offene
-> Punkte für die zweite Fragerunde stehen am Ende unter [Offene Fragen](#offene-fragen).
+> mehreren Fragerunden getroffen (siehe [Entscheidungen](#entscheidungen-aus-dem-chat)). Was nur
+> mit Netzzugang geprüft werden kann, steht am Ende unter [Offene Punkte](#offene-punkte).
 
 ## Zweck
 
@@ -32,7 +32,7 @@ aus anderen Spielen übernommen (weder SimCity noch OpenTTD noch andere).
 | Privatzimmer | Der Spieler bestimmt je Haus, wie viele Zimmer vermietet werden                                |
 | Fähren       | Gehören dem Spieler; Planung mit Tagesfahrplan in Tide-Fenstern                                |
 | Schiffe      | Alle Schiffe der Reederei Norden-Frisia und des Töwerland-Express (Namen, keine Logos)         |
-| Wahrzeichen  | angelehnt an die echten (keine exakten Nachbauten); in 1.0 nur das Seezeichen am Hafen         |
+| Wahrzeichen  | angelehnt an die echten (keine exakten Nachbauten); in 1.0 Seezeichen, Kurhaus und Wasserturm  |
 | Karte        | ganze Insel aus OpenStreetMap, 1 Kachel = 15 m                                                 |
 | Tide         | echte Gezeiten (Norddeich/Juist)                                                               |
 | Verlieren    | gar nicht – reiner Sandkasten, keine Wahl                                                      |
@@ -88,8 +88,10 @@ aus anderen Spielen übernommen (weder SimCity noch OpenTTD noch andere).
   Startzustand).
 - **Geländearten je Kachel:** offene See, Priel/Fahrrinne, Watt, Strand, Düne, Salzwiese, Wiese,
   Gebüsch/Wald, Süßwasser (Hammersee), bebaut.
-- **Höhe/Tiefe je Kachel** (für die Tide): Wasser und Watt haben eine Tiefe bezogen auf das
-  mittlere Niedrigwasser. Quelle siehe [Offene Fragen](#offene-fragen).
+- **Höhe/Tiefe je Kachel** (für die Tide): Wasser und Watt haben eine Höhe bezogen auf
+  Normalhöhennull (NHN). **Zuerst werden echte, offene Tiefendaten** des Wattenmeers mit erlaubter
+  Lizenz gesucht; gibt es keine passenden, wird aus OSM geschätzt (Priele tief, Watt zur Insel hin
+  flach ansteigend). Siehe [Offene Punkte](#offene-punkte).
 - **Bebaubar** sind Wiese, Salzwiese (mit Umweltabzug), Düne (mit großem Umweltabzug) und Strand
   (nur Strandbauten). **Ruhezonen des Nationalparks** (aus OSM-Schutzgebietsgrenzen) sind gesperrt
   und farbig umrandet sichtbar, wenn ein Bauwerkzeug aktiv ist.
@@ -99,8 +101,9 @@ aus anderen Spielen übernommen (weder SimCity noch OpenTTD noch andere).
 - **Echte Gezeiten:** Der Wasserstand wird aus **harmonischen Gezeitenkonstanten** für den Pegel
   Norddeich/Juist berechnet (reine Rechnung im Spiel, kein Netz nötig). Das ergibt realistische
   halbtägige Tiden (ca. 12 h 25 min), die täglich später kommen, und Spring- und Nipptiden.
-- **Zeitachse:** Die Spieluhr läuft auf einer festen erfundenen Zeitachse (Startdatum siehe
-  [Offene Fragen](#offene-fragen)); jeder Spieltag hat die Tide, die an diesem Tag wirklich wäre.
+- **Zeitachse:** Jedes neue Spiel beginnt mit derselben Tide: Spieltag 1 entspricht fest dem
+  **21. März 2027**, danach läuft die Tide Tag für Tag weiter, wie sie an diesen Tagen wirklich
+  wäre. Das macht Spiele vergleichbar und Tests stabil.
   Das verkürzte Jahr betrifft nur die Jahreszeiten, nicht die Tide.
 - **Sichtbar wie in echt:** Kacheln, deren Höhe unter dem aktuellen Wasserstand liegt, zeigen
   Wasser; darüber liegende Watt-Kacheln zeigen nasses Watt. Bei Niedrigwasser fällt das Watt
@@ -120,14 +123,20 @@ aus anderen Spielen übernommen (weder SimCity noch OpenTTD noch andere).
 | Hafen baggern | macht Hafenbecken und Fahrrinne tiefer → längere Tide-Fenster                |
 | Seezeichen    | Wahrzeichen am Hafen (Startzustand), steigert den Charakter                  |
 
+Wahrzeichen (1.0, je **einmal** baubar, angelehnt an die echten, keine exakten Nachbauten):
+**Seezeichen** (Startzustand), **Kurhaus** (großes weißes Hotel mit 100 Betten, Charakter ++, lockt
+Gäste) und **Wasserturm** (nur Deko in 1.0, Charakter +; Wasserversorgung erst ab 1.2).
+
 - **Verschlickung:** Gebaggerte Kacheln werden langsam wieder flacher (Unterhalt durch erneutes
-  Baggern). Werte siehe [Offene Fragen](#offene-fragen).
+  Baggern): Eine gebaggerte Kachel verliert etwa 10 cm Tiefe je Spielwoche, bis sie wieder ihre
+  ursprüngliche Tiefe hat.
 
 ### Schiffe
 
 - **Alle Schiffe der Reederei Norden-Frisia und des Töwerland-Express** stehen zur Auswahl. Die
   Liste mit Namen, Plätzen und Tiefgang wird vor der Abnahme geprüft; bekannt aus dem Spiel
-  Juist-Fähre sind Frisia I, II, III, IV, VII, VIII, IX und E-I.
+  Juist-Fähre sind Frisia I, II, III, IV, VII, VIII, IX und E-I. **In 1.0 nur Personenschiffe;**
+  reine Frachtschiffe erscheinen erst ab 1.1.
 - Jedes Schiff hat **Plätze**, **Tiefgang**, **Tempo** und (im Wirtschaftsmodus) **Preis** und
   **Unterhalt**.
 - **Darstellung:** eigene Pixelbilder, nur Name am Rumpf. **Keine Logos**, keine Nachbildung der
@@ -159,6 +168,7 @@ einen Weg und kosten im Wirtschaftsmodus Geld (Bau + Unterhalt je Monat).
 | Hafen           | Anleger (3 Größen), Wartehalle, Hafen baggern                                 |
 | Strand          | Strandabschnitt, Strandkorbverleih, Strandübergang, Badeaufsicht              |
 | Wege + Rad      | Sandweg, Pflasterweg, Bohlenweg (durch Dünen), Fahrradverleih                 |
+| Wahrzeichen     | Kurhaus, Wasserturm (Seezeichen steht schon)                                  |
 | Abriss          | Abreißen (im Wirtschaftsmodus mit kleinen Kosten)                             |
 
 - **Wohnhaus:** 2–6 Zimmer (je nach Bild/Größe). Im Infofenster stellt man ein, **wie viele Zimmer
@@ -193,6 +203,9 @@ einen Weg und kosten im Wirtschaftsmodus Geld (Bau + Unterhalt je Monat).
 
 - **Anreise** per Fähre aus Norddeich, abhängig von: freien Betten, Jahreszeit, Plätzen auf den
   Fähren, Fahrpreis und Kurtaxe, Umwelt, Charakter, Strandangebot.
+- **Saison (stark):** Grundnachfrage im Sommer 100 %, Frühling und Herbst 50 %, Winter 10 %.
+- **Obergrenze:** höchstens **5.000 Menschen** gleichzeitig auf der Insel (Einheimische und Gäste
+  zusammen). Ist sie erreicht, reisen keine weiteren Gäste an; das Spiel zeigt „Insel voll“.
 - Gäste **bleiben 3–7 Nächte**, gehen zu Fuß oder radeln zu Unterkunft, Strand und Hafen und reisen
   per Fähre wieder ab. Ohne Platz auf der Fähre warten sie in der Wartehalle (Laune sinkt).
 - **Tagesgäste** kommen morgens mit der Fähre und fahren abends zurück (nur wenn der Fahrplan das
@@ -204,13 +217,28 @@ einen Weg und kosten im Wirtschaftsmodus Geld (Bau + Unterhalt je Monat).
 
 - **Kreativ:** Kasse unbegrenzt; alle Preise und Regler gibt es trotzdem, sie wirken auf Gäste und
   Einheimische. Der Balken „Kasse“ ist ausgeblendet.
-- **Wirtschaft:** Startkapital (Wert offen), Kasse kann ins Minus gehen; dann kann man nichts Neues
+- **Wirtschaft:** **reichliches** Startkapital: Es reicht etwa für einen großen Anleger, ein
+  mittleres Hotel, ein zweites Schiff und 20 Wohnhäuser; knapp wird es erst später. Kasse kann ins
+  Minus gehen; dann kann man nichts Neues
   bauen, bis sie wieder im Plus ist (kein Verlieren).
-- **Einnahmen (Regler):** Kurtaxe je Gast und Nacht, Hafengebühr je Passagier, Fahrpreis,
-  Strandkorbmiete. Zu hoch → weniger Gäste, unzufriedene Einheimische (bei Hafengebühr/Fahrpreis).
+- **Einnahmen (Regler), in Euro, an echten Preisen orientiert** (genaue echte Werte werden noch
+  geprüft):
+
+  | Regler          | Spanne                  |
+  | --------------- | ----------------------- |
+  | Kurtaxe         | 0–6 € je Gast und Nacht |
+  | Fahrpreis       | 10–60 € hin und zurück  |
+  | Hafengebühr     | 0–5 € je Passagier      |
+  | Strandkorbmiete | 5–20 € je Korb und Tag  |
+
+  Zu hoch → weniger Gäste, unzufriedene Einheimische (bei Hafengebühr/Fahrpreis). Baupreise und
+  Unterhalt stehen in einer Wertetabelle im Code (`balance.ts`) und werden beim Ausprobieren
+  eingestellt; der Rahmen oben (Startkapital) muss dabei stimmen.
+
 - **Ausgaben:** Bau, Unterhalt der Gebäude und Schiffe, Baggern.
-- **Monatsbericht** (Länge eines Monats siehe [Offene Fragen](#offene-fragen)) mit Einnahmen, Ausgaben und
-  kleinem Verlauf.
+- **Monat = 1 Spielwoche** (16 Monate im verkürzten Jahr, bei Tempo 1 alle 35 Minuten). Am
+  Monatsende werden Unterhalt abgebucht und ein **Monatsbericht** mit Einnahmen, Ausgaben und
+  kleinem Verlauf gezeigt (wegklickbar, auch im Menü abrufbar).
 
 ## Bewertung (Balken)
 
@@ -223,7 +251,7 @@ wichtigsten Gründe.
 | Charakter    | 1.0        | Ferienhäuser- und Großhotel-Anteil, Verhältnis Gäste zu Einheimischen, Grün |
 | Einheimische | 1.0        | Durchschnitt der Laune aller Einheimischen                                  |
 | Gäste        | 1.0        | Durchschnitt der Laune aller Gäste                                          |
-| Kasse        | 1.0        | nur Wirtschaft: Einnahmen minus Ausgaben der letzten 4 Wochen               |
+| Kasse        | 1.0        | nur Wirtschaft: Einnahmen minus Ausgaben der letzten 4 Monate               |
 | Versorgung   | 1.2        | Wasser, Strom, Abwasser                                                     |
 | Essen        | 1.1        | Lebensmittel per Frachtfähre                                                |
 
@@ -249,7 +277,14 @@ Es gibt **keine Gesamtnote, kein Zeugnis und keine Aufgaben**.
 4. Ein Skript (`art-tools`) **schneidet frei, verkleinert pixelgenau, prüft Maße und Palette** und
    schreibt Sprite-Sheets nach `games/toewerland/public/sprites/`. Fehlt ein Bild, bleibt der
    Platzhalter.
-5. In den Bildbeschreibungen werden **keine anderen Spiele, Marken oder Künstler** genannt. Der
+5. **Umfang: reich, 300+ Bilder** für 1.0: jedes Gebäude in 2–3 Varianten plus Winter-Variante
+   und Bauphase, Boden- und Übergangskacheln (Küste, Düne, Weg-Ecken), Wasser und Watt in
+   mindestens 4 Tidestufen, alle Schiffe, mindestens 8 Figurentypen (Einheimische, Gäste, Kinder,
+   Radfahrer) mit **Laufanimation in 4 Richtungen**. Die Bildliste ordnet die Bilder nach
+   Wichtigkeit, damit das Spiel schon mit den ersten Bildern gut aussieht.
+6. Die Bildbeschreibungen funktionieren mit **jeder Bild-KI** (die Wahl ist noch offen): kurze,
+   klare Beschreibung, feste Stilangaben am Anfang, Seitenverhältnis und Hintergrund genannt.
+7. In den Bildbeschreibungen werden **keine anderen Spiele, Marken oder Künstler** genannt. Der
    Nutzer sorgt dafür, dass er die Bilder verwenden darf (Bedingungen der Bild-KI).
 
 ## Bedienung
@@ -293,7 +328,7 @@ Es gibt **keine Gesamtnote, kein Zeugnis und keine Aufgaben**.
 | 1.0     | Kern: Karte, Tide, Personenfähren mit Fahrplan, Wege, Wohnhäuser, Privatzimmer, Ferienhaus, Hotel, Strand, Fahrradverleih, Geld, Balken, Speichern |
 | 1.1     | Güter, Essen und Müll: Frachtfähre, Lebensmittel, Wertstoffhof, Kutschen, Pferdestall (Mist)                                                       |
 | 1.2     | Versorgung und Personal: Wasserwerk (Süßwasserlinse), Seekabel, Kläranlage, Saisonkräfte, Personalwohnungen                                        |
-| 1.3     | Dienste: Polizeiwache, Feuerwache (freiwillig), Kirche, Restaurants, Läden; Wahrzeichen                                                            |
+| 1.3     | Dienste: Polizeiwache, Feuerwache (freiwillig), Kirche, Restaurants, Läden                                                                         |
 | später  | Rettungshubschrauber, Seenotretter-Station, Flugplatz, Sturmflut und Küstenschutz                                                                  |
 
 Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine eigene Abnahme.
@@ -340,44 +375,39 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   Menschen, Schiffe und Fahrplan wieder her; kaputte Daten ohne Absturz.
 - **TW-AK-20** Bilder: Fehlende Sprites werden durch Platzhalter ersetzt; das Bild-Skript lehnt
   Bilder mit falschen Maßen ab.
-- **TW-AK-21** Leistung: Mit 1.500 Einheimischen und 3.000 Gästen läuft die Simulation bei 4× auf
-  einem mittleren Tablet mit mindestens 30 Bildern/s (Ausschnitt-Zeichnen).
+- **TW-AK-21** Leistung: Mit 5.000 Menschen (Obergrenze) läuft die Simulation bei 4× auf einem
+  mittleren Tablet mit mindestens 30 Bildern/s (Ausschnitt-Zeichnen); mehr als 5.000 Menschen
+  gleichzeitig gibt es nicht.
+- **TW-AK-25** Saison: Die Grundnachfrage ist im Sommer 100 %, im Frühling und Herbst 50 %, im
+  Winter 10 %.
+- **TW-AK-26** Monat: Nach jeder Spielwoche wird Unterhalt abgebucht und ein Monatsbericht erzeugt.
+- **TW-AK-27** Wahrzeichen: Kurhaus und Wasserturm sind je genau einmal baubar und erhöhen den
+  Charakter; das Seezeichen steht von Anfang an.
+- **TW-AK-28** Zeitachse: Zwei neue Spiele haben am selben Spieltag dieselbe Tide (Spieltag 1 = 21. März 2027).
 - **TW-AK-22** (E2E Desktop) Neues Spiel starten, einen Weg und ein Wohnhaus bauen, Zimmer
   vermieten, eine Fahrt in den Fahrplan ziehen, mit Test-Hilfe vorspulen, Gäste kommen an.
 - **TW-AK-23** (E2E Mobile 375 × 667) Bauleiste, Fahrplan, Tempo, Menü sichtbar und bedienbar.
 - **TW-AK-24** Fokusverlust pausiert; Quellenangabe „© OpenStreetMap-Mitwirkende“ sichtbar.
 
-## Offene Fragen
+## Offene Punkte
 
-Für die zweite Fragerunde (vor der Abnahme):
+Alle Fragen sind im Chat beantwortet. Diese Punkte brauchen Netzzugang (u. a. `de.wikipedia.org`)
+und werden vor dem Bauen geprüft und hier nachgetragen:
 
-1. **Gezeiten-Quelle:** Woher kommen die harmonischen Konstanten mit passender Lizenz? Vorschlag:
-   aus offenen Pegeldaten (z. B. PEGELONLINE, Datenlizenz Deutschland) selbst ausrechnen. Prüfen,
-   welcher Pegel (Norddeich Hafen, Juist?) und welche Lizenz.
-2. **Tiefen des Watts:** Für sichtbares Trockenfallen braucht jede Kachel eine Höhe. Gibt es offene
-   Tiefendaten (z. B. Küstendaten von Bund/Ländern), oder schätzen wir sie aus OSM-Flächen
-   (Priel tief, Watt flach ansteigend)?
-3. **Startdatum der Zeitachse** für die Gezeiten (z. B. echtes heutiges Datum beim Spielstart oder
-   fest der 21. März 2027).
-4. **Schiffsliste:** genaue Namen, Plätze, Tiefgang und Tempo aller Schiffe von Norden-Frisia und
-   Töwerland-Express prüfen (Netzzugang nötig). Dürfen Frachtschiffe in 1.0 schon kaufbar sein,
-   auch wenn sie erst ab 1.1 Fracht fahren?
-5. **Name:** „Töwerland“ (Spiel) und „Töwerland-Express“ (Schiff) – stört die Ähnlichkeit?
-6. **Monat:** Was ist ein Monat im verkürzten Jahr (z. B. 1 Woche)? Wie oft kommt der Bericht?
-7. **Zahlen:** Startkapital, Baupreise, Unterhalt, Kurtaxe-Spanne (echt ca. 3–4 € je Nacht?),
-   Fahrpreis-Spanne, wie stark Preise die Nachfrage senken.
-8. **Gäste je Jahreszeit:** Wie stark schwankt die Nachfrage (z. B. Sommer 100 %, Frühling/Herbst
-   50 %, Winter 10 %)?
-9. **Höchstzahl Menschen:** Gibt es eine Obergrenze (z. B. 10.000), damit es flüssig bleibt?
-10. **Bild-KI:** Welche Bild-KI nutzt du (beeinflusst Größe und Art der Bildbeschreibungen)? Wie
-    viele Bilder pro Abend sind realistisch (bestimmt, wie fein die Bildliste wird)?
-11. **Juist-Fakten:** Zahlen (Einwohner, Gästebetten, Kurbeitrag, Inselmaße) aus dem
-    Wikipedia-Artikel prüfen, sobald `de.wikipedia.org` erreichbar ist.
-12. **Wahrzeichen in 1.0:** Nur das Seezeichen, oder schon Kurhaus und Wasserturm als Deko?
+1. **Gezeiten-Quelle:** Harmonische Konstanten mit passender Lizenz. Vorschlag: aus offenen
+   Pegeldaten (z. B. PEGELONLINE, Datenlizenz Deutschland) selbst ausrechnen; welcher Pegel
+   (Norddeich Hafen, Juist) und welche Lizenz genau, wird geprüft. Referenzliste für TW-AK-04
+   daraus.
+2. **Tiefen des Watts:** offene Tiefendaten des Wattenmeers suchen (Lizenz!); sonst Schätzung aus
+   OSM (siehe Karte).
+3. **Schiffsliste:** Namen, Plätze, Tiefgang und Tempo aller Personenschiffe von Norden-Frisia und
+   Töwerland-Express.
+4. **Juist-Fakten und Preise:** Einwohner, Gästebetten, Kurbeitrag, Fahrpreise, Strandkorbmiete,
+   Inselmaße (Wikipedia, Seiten der Gemeinde); Regler-Spannen ggf. anpassen.
 
 ## Nicht-Ziele (Version 1.0)
 
-- Keine Fracht, kein Müll, keine Kutschen, keine Versorgungsnetze, keine Dienste (kommen später).
+- Keine Frachtschiffe, kein Müll, keine Kutschen, keine Versorgungsnetze, keine Dienste (kommen später).
 - Kein Verlieren, keine Wahl, kein Zeugnis, keine Aufgaben.
 - Keine Tag-/Nacht-Grafik, kein Wetter, kein Ton, keine drehbare Karte.
 - Kein Mehrspieler, kein Online-Speichern.
