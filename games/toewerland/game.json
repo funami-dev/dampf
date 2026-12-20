@@ -10,8 +10,18 @@
   "status": "draft",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "changelog": [
+    {
+      "version": "0.3.0",
+      "date": "2026-12-20",
+      "time": "19:30",
+      "items": [
+        "Bauen! Sandweg, Pflasterweg und Bohlenweg ziehen",
+        "Wohnhäuser und Ferienhäuser an die Wege setzen",
+        "Abreißen, und ein Hinweis, wenn etwas nicht geht"
+      ]
+    },
     {
       "version": "0.2.0",
       "date": "2026-12-20",

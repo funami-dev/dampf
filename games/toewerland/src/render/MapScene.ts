@@ -1,6 +1,8 @@
 import Phaser from "phaser";
 import { TILE_H, TILE_W, tileToScreen, screenToTile, visibleRange } from "../logic/iso.ts";
 import { FLAG_RUHEZONE, Terrain, idx, type IslandMap } from "../logic/terrain.ts";
+import { Path, type House, type World } from "../logic/build.ts";
+import type { BuildTool } from "../logic/tool.ts";
 
 /** Zoomstufen (Spec: 25 %, 50 %, 100 %) */
 export const ZOOMS = [0.25, 0.5, 1] as const;
@@ -40,8 +42,25 @@ export interface MapSceneData {
   map: IslandMap;
   /** aktueller Wasserstand in cm über NHN */
   level: () => number;
-  showRuhezonen: () => boolean;
+  world: World;
+  tool: BuildTool;
 }
+
+/** Platzhalter-Farben der Wege */
+const PATH_COLOR: Record<number, number> = {
+  [Path.Sand]: 0xe6d3a0,
+  [Path.Pflaster]: 0xa3a19b,
+  [Path.Bohlen]: 0x8b5e3c,
+};
+
+/** Platzhalter-Farben der Häuser: Wand links, Wand rechts, Dach links, Dach rechts, Höhe */
+const HOUSE_LOOK: Record<House["kind"], [number, number, number, number, number]> = {
+  wohnhaus: [0xa8503c, 0x8a3e2e, 0x5e4a36, 0x4a3a2a, 40],
+  ferienhaus: [0xeeeae0, 0xcfc9bb, 0xc0503e, 0x9c3e30, 34],
+};
+
+/** Tippen statt Verschieben, wenn sich der Finger weniger bewegt hat (Pixel) */
+const TAP_PX = 12;
 
 /**
  * Zeichnet die Insel isometrisch mit Platzhalter-Rauten. Gezeichnet wird nur der sichtbare
@@ -51,10 +70,24 @@ export interface MapSceneData {
 export class MapScene extends Phaser.Scene {
   private data_!: MapSceneData;
   private gfx!: Phaser.GameObjects.Graphics;
-  private drawn = { x0: 0, x1: -1, y0: 0, y1: -1, level: NaN, zoomIndex: -1, ruhe: false };
+  private objects!: Phaser.GameObjects.Graphics;
+  private previewG!: Phaser.GameObjects.Graphics;
+  private previewDirty = true;
+  private drawn = {
+    x0: 0,
+    x1: -1,
+    y0: 0,
+    y1: -1,
+    level: NaN,
+    zoomIndex: -1,
+    ruhe: false,
+    version: -1,
+  };
   zoomIndex = 0;
   private labels: Phaser.GameObjects.Text[] = [];
-  private drag: { x: number; y: number; sx: number; sy: number } | null = null;
+  private drag: { x: number; y: number; sx: number; sy: number; moved: boolean } | null = null;
+  /** Maus mit Werkzeug gedrückt (linke Taste) */
+  private toolPress = false;
   private pinch: { dist: number; zoomIndex: number } | null = null;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
 
@@ -69,6 +102,9 @@ export class MapScene extends Phaser.Scene {
   create() {
     const { map } = this.data_;
     this.gfx = this.add.graphics();
+    this.objects = this.add.graphics().setDepth(5);
+    this.previewG = this.add.graphics().setDepth(8);
+    this.input.mouse?.disableContextMenu();
     const cam = this.cameras.main;
     cam.setBackgroundColor(0x3a6f99);
     const left = tileToScreen(0, map.h).sx - TILE_W;
@@ -97,14 +133,20 @@ export class MapScene extends Phaser.Scene {
     }
 
     this.input.addPointer(1);
+    const tool = this.data_.tool;
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
       const touches = this.input.manager.pointers.filter((q) => q.isDown);
       if (touches.length >= 2) {
         this.drag = null;
         this.pinch = { dist: this.pinchDistance(), zoomIndex: this.zoomIndex };
-      } else {
-        this.drag = { x: p.x, y: p.y, sx: cam.scrollX, sy: cam.scrollY };
+        return;
       }
+      if (tool.active && !p.wasTouch && p.leftButtonDown()) {
+        this.toolPress = true;
+        tool.mouseDown(this.tileAt(p));
+        return;
+      }
+      this.drag = { x: p.x, y: p.y, sx: cam.scrollX, sy: cam.scrollY, moved: false };
     });
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
       if (this.pinch) {
@@ -113,12 +155,24 @@ export class MapScene extends Phaser.Scene {
         this.setZoomIndex(this.pinch.zoomIndex + step);
         return;
       }
-      if (!this.drag || !p.isDown) return;
-      cam.scrollX = this.drag.sx - (p.x - this.drag.x) / cam.zoom;
-      cam.scrollY = this.drag.sy - (p.y - this.drag.y) / cam.zoom;
+      if (this.drag && p.isDown) {
+        if (Math.hypot(p.x - this.drag.x, p.y - this.drag.y) > TAP_PX) this.drag.moved = true;
+        if (this.drag.moved) {
+          cam.scrollX = this.drag.sx - (p.x - this.drag.x) / cam.zoom;
+          cam.scrollY = this.drag.sy - (p.y - this.drag.y) / cam.zoom;
+        }
+        return;
+      }
+      if (tool.active && !p.wasTouch) tool.hover(this.tileAt(p));
     });
-    this.input.on("pointerup", () => {
+    this.input.on("pointerup", (p: Phaser.Input.Pointer) => {
       const touches = this.input.manager.pointers.filter((q) => q.isDown);
+      if (this.toolPress) {
+        this.toolPress = false;
+        tool.mouseUp(this.tileAt(p));
+      } else if (this.drag && !this.drag.moved && !this.pinch && tool.active && p.wasTouch) {
+        tool.tap(this.tileAt(p));
+      }
       if (touches.length < 2) this.pinch = null;
       if (touches.length === 0) this.drag = null;
     });
@@ -137,6 +191,30 @@ export class MapScene extends Phaser.Scene {
     kb.on("keydown-NUMPAD_SUBTRACT", () => this.setZoomIndex(this.zoomIndex - 1));
 
     this.scale.on("resize", () => this.redraw(true));
+  }
+
+  /** Kachel unter dem Zeiger */
+  private tileAt(p: Phaser.Input.Pointer): { x: number; y: number } {
+    const w = this.cameras.main.getWorldPoint(p.x, p.y);
+    return screenToTile(w.x, w.y);
+  }
+
+  /** Vorschau neu zeichnen (nach Änderung am Werkzeug) */
+  markPreview() {
+    this.previewDirty = true;
+  }
+
+  /** Bildschirm-Position (CSS-Pixel im Fenster) einer Kachelmitte, für Tests */
+  tileToClient(x: number, y: number): { x: number; y: number } {
+    const cam = this.cameras.main;
+    const p = tileToScreen(x, y);
+    const rect = this.game.canvas.getBoundingClientRect();
+    const sx = rect.width / this.scale.width;
+    const sy = rect.height / this.scale.height;
+    return {
+      x: rect.left + ((p.sx - cam.worldView.x) * cam.zoom + cam.x) * sx,
+      y: rect.top + ((p.sy - cam.worldView.y) * cam.zoom + cam.y) * sy,
+    };
   }
 
   private pinchDistance(): number {
@@ -174,6 +252,7 @@ export class MapScene extends Phaser.Scene {
     if (k.W?.isDown || k.UP?.isDown) cam.scrollY -= speed;
     if (k.S?.isDown || k.DOWN?.isDown) cam.scrollY += speed;
     this.redraw(false);
+    if (this.previewDirty) this.drawPreview();
   }
 
   private redraw(force: boolean) {
@@ -183,7 +262,8 @@ export class MapScene extends Phaser.Scene {
     const need = visibleRange(v.x, v.y, v.right, v.bottom, map.w, map.h, 1);
     // Wasserstand in 5-cm-Stufen, damit nicht jede Minute neu gezeichnet wird
     const level = Math.round(this.data_.level() / 5) * 5;
-    const ruhe = this.data_.showRuhezonen();
+    const ruhe = this.data_.tool.active;
+    const version = this.data_.world.version;
     const d = this.drawn;
     const covered =
       need.x0 >= d.x0 && need.x1 <= d.x1 && need.y0 >= d.y0 && need.y1 <= d.y1 && d.x1 >= d.x0;
@@ -192,7 +272,8 @@ export class MapScene extends Phaser.Scene {
       covered &&
       level === d.level &&
       d.zoomIndex === this.zoomIndex &&
-      ruhe === d.ruhe
+      ruhe === d.ruhe &&
+      version === d.version
     ) {
       return;
     }
@@ -206,7 +287,8 @@ export class MapScene extends Phaser.Scene {
       y1: Math.min(map.h - 1, need.y1 + my),
     };
     this.drawTiles(r, level, ruhe);
-    this.drawn = { ...r, level, zoomIndex: this.zoomIndex, ruhe };
+    this.drawObjects(r);
+    this.drawn = { ...r, level, zoomIndex: this.zoomIndex, ruhe, version };
   }
 
   private drawTiles(
@@ -214,7 +296,7 @@ export class MapScene extends Phaser.Scene {
     level: number,
     ruhe: boolean,
   ) {
-    const { map } = this.data_;
+    const { map, world } = this.data_;
     const g = this.gfx;
     g.clear();
     const hw = TILE_W / 2;
@@ -248,7 +330,120 @@ export class MapScene extends Phaser.Scene {
         g.lineTo(sx - hw, sy);
         g.closePath();
         g.fillPath();
+        const path = world.paths[i]!;
+        if (path) this.drawPath(x, y, path);
       }
+    }
+  }
+
+  /** Weg als schmale Raute mit Streifen zu den Nachbar-Wegen */
+  private drawPath(x: number, y: number, path: number) {
+    const { world } = this.data_;
+    const g = this.gfx;
+    const hw = TILE_W / 2;
+    const hh = TILE_H / 2;
+    const { sx, sy } = tileToScreen(x, y);
+    g.fillStyle(PATH_COLOR[path] ?? 0xffffff, 1);
+    const f = 0.42;
+    const blob = (cx: number, cy: number) => {
+      g.beginPath();
+      g.moveTo(cx, cy - hh * f);
+      g.lineTo(cx + hw * f, cy);
+      g.lineTo(cx, cy + hh * f);
+      g.lineTo(cx - hw * f, cy);
+      g.closePath();
+      g.fillPath();
+    };
+    blob(sx, sy);
+    // Richtungen: x+1 → (hw, hh), x−1 → (−hw, −hh), y+1 → (−hw, hh), y−1 → (hw, −hh)
+    const dirs: [number, number, number, number][] = [
+      [1, 0, hw, hh],
+      [-1, 0, -hw, -hh],
+      [0, 1, -hw, hh],
+      [0, -1, hw, -hh],
+    ];
+    for (const [dx, dy, vx, vy] of dirs) {
+      if (world.pathAt(x + dx, y + dy) === Path.None) continue;
+      for (const k of [0.2, 0.35, 0.5]) blob(sx + vx * k, sy + vy * k);
+    }
+  }
+
+  /** Häuser im Ausschnitt, von hinten nach vorn */
+  private drawObjects(r: { x0: number; x1: number; y0: number; y1: number }) {
+    const g = this.objects;
+    g.clear();
+    const list = [...this.data_.world.houses.values()]
+      .filter((h) => h.x >= r.x0 && h.x <= r.x1 && h.y >= r.y0 && h.y <= r.y1)
+      .sort((a, b) => a.x + a.y - (b.x + b.y) || a.x - b.x);
+    const hw = (TILE_W / 2) * 0.72;
+    const hh = (TILE_H / 2) * 0.72;
+    for (const h of list) {
+      const [wl, wr, rl, rr, H] = HOUSE_LOOK[h.kind];
+      const { sx, sy } = tileToScreen(h.x, h.y);
+      const R = 34; // Dachhöhe
+      const quad = (pts: number[], c: number) => {
+        g.fillStyle(c, 1);
+        g.beginPath();
+        g.moveTo(pts[0]!, pts[1]!);
+        for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i]!, pts[i + 1]!);
+        g.closePath();
+        g.fillPath();
+      };
+      // Wände
+      quad([sx - hw, sy, sx, sy + hh, sx, sy + hh - H, sx - hw, sy - H], wl);
+      quad([sx, sy + hh, sx + hw, sy, sx + hw, sy - H, sx, sy + hh - H], wr);
+      // Tür und Fenster
+      quad(
+        [
+          sx + hw * 0.3,
+          sy + hh * 0.7,
+          sx + hw * 0.5,
+          sy + hh * 0.5,
+          sx + hw * 0.5,
+          sy + hh * 0.5 - 22,
+          sx + hw * 0.3,
+          sy + hh * 0.7 - 22,
+        ],
+        0x3b2a1e,
+      );
+      quad(
+        [
+          sx - hw * 0.7,
+          sy + hh * 0.3 - 14,
+          sx - hw * 0.4,
+          sy + hh * 0.6 - 14,
+          sx - hw * 0.4,
+          sy + hh * 0.6 - 28,
+          sx - hw * 0.7,
+          sy + hh * 0.3 - 28,
+        ],
+        0xf4f1e6,
+      );
+      // Walmdach
+      const top = sy - H;
+      quad([sx - hw * 1.08, top, sx, top + hh * 1.08, sx, top - R], rl);
+      quad([sx, top + hh * 1.08, sx + hw * 1.08, top, sx, top - R], rr);
+    }
+  }
+
+  private drawPreview() {
+    this.previewDirty = false;
+    const g = this.previewG;
+    g.clear();
+    const hw = TILE_W / 2;
+    const hh = TILE_H / 2;
+    for (const t of this.data_.tool.preview()) {
+      const { sx, sy } = tileToScreen(t.x, t.y);
+      g.fillStyle(t.ok ? 0x3ccf4e : 0xe8453c, 0.5);
+      g.lineStyle(4, t.ok ? 0x1f8f2e : 0xa0241c, 0.9);
+      g.beginPath();
+      g.moveTo(sx, sy - hh);
+      g.lineTo(sx + hw, sy);
+      g.lineTo(sx, sy + hh);
+      g.lineTo(sx - hw, sy);
+      g.closePath();
+      g.fillPath();
+      g.strokePath();
     }
   }
 }

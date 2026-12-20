@@ -7,6 +7,9 @@ import { Clock } from "./logic/clock.ts";
 import { calendar, formatClock, tideTime } from "./logic/calendar.ts";
 import { MapScene } from "./render/MapScene.ts";
 import { createHud } from "./ui/hud.ts";
+import { createBuildBar } from "./ui/buildbar.ts";
+import { World, findFreeLand } from "./logic/build.ts";
+import { BuildTool } from "./logic/tool.ts";
 import { debugEnabled } from "./debug.ts";
 
 const stage = mountGameShell({
@@ -26,6 +29,8 @@ const model = NORDERNEY_RIFFGAT;
 const clock = new Clock();
 const levelAt = (offset: number) => waterLevel(model, tideTime(clock.minute + offset));
 
+const world = new World(map);
+const tool = new BuildTool(world);
 const scene = new MapScene();
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -38,7 +43,8 @@ const game = new Phaser.Game({
 game.scene.add("map", scene, true, {
   map,
   level: () => levelAt(0),
-  showRuhezonen: () => false,
+  world,
+  tool,
 });
 
 const hud = createHud({
@@ -49,6 +55,12 @@ const hud = createHud({
   levelAt,
   zoom: (step) => scene.setZoomIndex(scene.zoomIndex + step),
 });
+
+const bar = createBuildBar(hud.layer, tool);
+tool.onChange = () => {
+  bar.update();
+  scene.markPreview();
+};
 
 let last = performance.now();
 function loop(now: number) {
@@ -75,7 +87,11 @@ window.addEventListener("keydown", (e) => {
   } else if (e.key === "1") clock.setSpeed(1);
   else if (e.key === "2") clock.setSpeed(2);
   else if (e.key === "3") clock.setSpeed(4);
-  else return;
+  else if (e.key === "Escape") {
+    if (tool.pending) tool.cancel();
+    else tool.select(null);
+    return;
+  } else return;
   hud.update();
 });
 
@@ -94,8 +110,21 @@ if (debugEnabled) {
         level: levelAt(0),
         zoom: game.scene.isActive("map") ? scene.cameras.main.zoom : 0,
         center: game.scene.isActive("map") ? scene.centerTile() : { x: 0, y: 0 },
+        tool: tool.tool,
+        paths: world.countPaths(),
+        houses: [...world.houses.values()].map((h) => ({ kind: h.kind, x: h.x, y: h.y })),
       };
     },
+    freeLand: (w, h) => {
+      const [ox, oy] = meta.pois.ort ?? meta.pois.hafen;
+      return findFreeLand(world, w, h, { x: ox, y: oy });
+    },
+    view: (x, y, zoomIndex) => {
+      scene.setZoomIndex(zoomIndex);
+      scene.centerOn(x, y);
+    },
+    tileToClient: (x, y) => scene.tileToClient(x, y),
+    pathAt: (x, y) => world.pathAt(x, y),
     skip: (minutes) => {
       clock.minute += minutes;
       hud.update();

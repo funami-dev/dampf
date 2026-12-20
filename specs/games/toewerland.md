@@ -217,6 +217,25 @@ einen Weg und kosten im Wirtschaftsmodus Geld (Bau + Unterhalt je Monat).
   Umweltabzug). **Keine Autos**, keine Straßen für Autos.
 - **Fahrradverleih:** Gäste in der Nähe leihen Räder und sind auf Wegen etwa 3× so schnell.
 
+### Erste Baustufe: Wege und Häuser (Version 0.3)
+
+Die erste spielbare Stufe auf dem Weg zu 1.0. Noch ohne Geld, Menschen und Speichern (Kreativ):
+
+- **Bauleiste** unten mit Sandweg, Pflasterweg, Bohlenweg, Wohnhaus, Ferienhaus und Abriss.
+  Nochmal Antippen oder Esc legt das Werkzeug weg. Mit gewähltem Werkzeug sind die Ruhezonen rot
+  markiert. Auf dem Handy zeigt die Leiste nur Symbole.
+- **Wege** liegen auf Wiese, Salzwiese, Gebüsch und Düne (nicht auf Strand, Watt, Wasser und in
+  Ruhezonen, nicht unter Häusern). Ziehen mit gedrückter Maustaste legt eine Linie in L-Form
+  (erst entlang der Insel, dann quer). Auf dem Touchscreen: Anfang antippen, Ende antippen, „✓“.
+  Ein anderer Weg auf derselben Kachel wird ersetzt.
+- **Häuser** (Wohnhaus, Ferienhaus) belegen 1 Kachel, brauchen erlaubtes Gelände und einen Weg
+  auf einer der 4 Nachbarkacheln (Weganschluss). Maus: Klick setzt. Touch: tippen, dann „✓“.
+  Wohnhaus 4 Zimmer, Ferienhaus 3 Zimmer (Vermieten kommt mit dem Infofenster).
+- **Abriss** entfernt das Haus auf der Kachel, sonst den Weg. Ein Haus ohne Weg bleibt stehen.
+- **Vorschau:** Die Kacheln unter dem Werkzeug leuchten grün (geht) oder rot (geht nicht). Geht
+  es nicht, nennt ein kurzer Hinweis den Grund (z. B. „Ruhezone“, „Kein Weg daneben“).
+- Karte verschieben mit gewähltem Werkzeug: rechte oder mittlere Maustaste, Tasten, ein Finger.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -426,6 +445,11 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   vermieten, eine Fahrt in den Fahrplan ziehen, mit Test-Hilfe vorspulen, Gäste kommen an.
 - **TW-AK-23** (E2E Mobile 375 × 667) Bauleiste, Fahrplan, Tempo, Menü sichtbar und bedienbar.
 - **TW-AK-24** Fokusverlust pausiert; Quellenangabe „© OpenStreetMap-Mitwirkende“ sichtbar.
+- **TW-AK-29** (Stufe 0.3) Wege ziehen: Eine gezogene Linie legt Wege in L-Form auf alle
+  erlaubten Kacheln dazwischen; auf verbotenen Kacheln (Ruhezone, Wasser, Strand, Haus) entsteht
+  kein Weg; Abriss entfernt Haus vor Weg.
+- **TW-AK-30** (Stufe 0.3) Bauleiste und Vorschau: Werkzeug wählen und weglegen, grüne/rote
+  Vorschau, Hinweis mit Grund; auf dem Handy mit Antippen und „✓“ bedienbar.
 
 ## Offene Punkte
 

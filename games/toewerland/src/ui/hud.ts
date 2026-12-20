@@ -71,11 +71,15 @@ export function createHud(o: HudOptions) {
     zoom.append(b);
   }
 
-  const note = el("div", "tw-note", "Vorschau: Bauen kommt bald");
   const attr = el("div", "tw-attr", o.attribution);
   attr.dataset.testid = "quelle";
-  layer.append(top, zoom, note, attr);
+  layer.append(top, zoom, attr);
   o.stage.append(layer);
+  // Berührungen der Knöpfe nicht an die Karte durchreichen: Phaser sieht sonst den Anfang, aber
+  // nicht das Ende und hält den Finger für weiter aufgesetzt (dann wird jeder Tipp zum Zoomen).
+  for (const t of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
+    layer.addEventListener(t, (e) => e.stopPropagation());
+  }
 
   let cachedDay = -1;
   let nextEx: ReturnType<typeof extrema> = [];
@@ -108,5 +112,5 @@ export function createHud(o: HudOptions) {
     }
   }
 
-  return { update };
+  return { update, layer };
 }

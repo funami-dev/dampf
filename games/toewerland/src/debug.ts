@@ -14,7 +14,18 @@ export interface DebugHooks {
     level: number;
     zoom: number;
     center: { x: number; y: number };
+    tool: string | null;
+    paths: number;
+    houses: { kind: string; x: number; y: number }[];
   };
+  /** freies Wiesen-Rechteck (w × h) nahe dem Ort */
+  freeLand(w: number, h: number): { x: number; y: number } | null;
+  /** Ansicht auf Kachel setzen (Zoomstufe 0–2) */
+  view(x: number, y: number, zoomIndex: number): void;
+  /** Fensterposition einer Kachelmitte */
+  tileToClient(x: number, y: number): { x: number; y: number };
+  /** Wegart auf einer Kachel (0 = keiner) */
+  pathAt(x: number, y: number): number;
   /** Spielzeit vorspulen (Minuten) */
   skip(minutes: number): void;
 }
