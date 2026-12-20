@@ -1,0 +1,104 @@
+.tw-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tw-layer button {
+  pointer-events: auto;
+}
+.tw-top {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: flex-start;
+}
+.tw-panel {
+  background: rgba(29, 53, 80, 0.85);
+  border-radius: 10px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.tw-time {
+  font-size: 20px;
+  font-weight: 700;
+}
+.tw-level {
+  font-weight: 700;
+}
+.tw-next {
+  font-size: 12px;
+  opacity: 0.9;
+}
+.tw-speeds,
+.tw-zoom {
+  display: flex;
+  gap: 4px;
+}
+.tw-speeds {
+  margin-left: auto;
+}
+.tw-zoom {
+  position: absolute;
+  right: 6px;
+  bottom: 30px;
+  flex-direction: column;
+}
+.tw-btn {
+  min-width: 44px;
+  min-height: 44px;
+  font:
+    700 16px/1 system-ui,
+    sans-serif;
+  color: #1d3550;
+  background: #fff;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tw-btn[aria-pressed="true"] {
+  background: #ffcc00;
+}
+.tw-note {
+  position: absolute;
+  left: 6px;
+  bottom: 30px;
+  background: rgba(29, 53, 80, 0.85);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.tw-attr {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: 11px;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+@media (max-width: 600px) {
+  .tw-next {
+    display: none;
+  }
+  .tw-speeds {
+    margin-left: 0;
+  }
+}

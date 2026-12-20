@@ -1,0 +1,25 @@
+{
+  "slug": "toewerland",
+  "title": "Töwerland",
+  "description": "Werde Bürgermeister von Juist: Baue Hafen, Häuser und Strand und plane die Fähren nach Ebbe und Flut.",
+  "thumbnail": "thumbnail.png",
+  "controls": {
+    "keyboard": true,
+    "touch": true
+  },
+  "status": "draft",
+  "order": 130,
+  "addedAt": "2026-12-20",
+  "version": "0.1.0",
+  "changelog": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-20",
+      "time": "14:00",
+      "items": [
+        "Vorschau: die ganze Insel Juist zum Ansehen",
+        "Ebbe und Flut nach echten Gezeiten, das Watt fällt trocken"
+      ]
+    }
+  ]
+}
