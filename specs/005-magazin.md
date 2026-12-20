@@ -1,19 +1,28 @@
-# 005 – Dampf-Magazin, Ausgabe 1
+# 005 – Dampf-Magazin (wöchentlich), Ausgabe 1
 
-**Status:** Entwurf
+**Status:** Abgenommen
 
 ## Zweck
 
 Ein **16-seitiges Magazin** über Dampf zum Blättern, Ausdrucken und Weitergeben: Berichte zu
 den Spielen für Kinder und Eltern, dazu ein Teil „Hinter den Kulissen“ mit
-Entwickler-Informationen. Ausgabe 1 erscheint im Dezember 2026 und zeigt den Stand der
-Spiele zu diesem Zeitpunkt.
+Entwickler-Informationen.
 
-## Format (Vorschlag, offene Punkte unten)
+## Erscheinen (Wunsch im Chat)
+
+- Das Magazin erscheint **jeden Sonntag** mit einer neuen Ausgabe (Nr. 1 am Sonntag, 20. Dezember 2026). Jede Ausgabe zeigt den Stand der Spiele an ihrem Erscheinungstag.
+- **Redaktionskonferenz freitags:** Claude erinnert den Nutzer jeden Freitag und bringt einen
+  Themenvorschlag für die Ausgabe am Sonntag mit (Neues der Woche aus den Neuigkeiten,
+  Feedback-Zahlen, Ideen). Die Themen werden wie immer im Spec abgenommen (je Ausgabe ein
+  Abschnitt „Ausgabe N“ in diesem Spec), dann wird gebaut und am Sonntag gemergt.
+- Ausgabe 1 hat 16 Seiten; spätere Ausgaben dürfen kürzer sein (mindestens 4 Seiten, immer
+  durch 4 teilbar, damit man sie als Heft drucken kann).
+
+## Format (abgenommen im Chat)
 
 - **PDF, A4-Hochformat, genau 16 Seiten**, druckbar (auch schwarz-weiß noch lesbar), zum
-  Herunterladen unter `https://dampf.vercel.app/magazin/dampf-01.pdf`.
-- Gebaut aus HTML/CSS im Repo (`magazin/01/`) und mit dem vorhandenen Chromium als PDF
+  Herunterladen unter `https://dampf.vercel.app/magazin/dampf-<NN>.pdf`.
+- Jede Ausgabe liegt in `magazin/<NN>/` (Texte, Bilder, `fakten.json`). Gebaut aus HTML/CSS und mit dem vorhandenen Chromium als PDF
   gedruckt (`npm run magazin`). Der Text bleibt im PDF auswählbar und durchsuchbar.
 - **Stil:** Dampf-Farben und Pixel-Schrift für Überschriften wie auf der Startseite,
   Comic-Titelbild im Stil des Hero-Banners (Chibi-Figuren). In den Spielberichten
@@ -45,12 +54,25 @@ Die Mitte des Hefts (Seiten 8–9) ist ein Poster zum Heraustrennen.
 
 Alle Zahlen (Versionen, Anzahl Spiele, Gebäude, Haltestellen, umgesetzte Wünsche) werden
 beim Bauen aus den Daten im Repo bzw. der Feedback-Statistik gelesen und für die Ausgabe in
-`magazin/01/fakten.json` festgehalten. So bleibt Ausgabe 1 ein fester Stand.
+`magazin/01/fakten.json` festgehalten. So bleibt jede Ausgabe ein fester Stand.
 
-## Startseite
+## Startseite und Archiv
 
-- Unter den Neuigkeiten ein kleiner Kasten **„📰 Dampf-Magazin Nr. 1“** mit Titelbild und
-  Link zum PDF.
+- Die Startseite zeigt **immer** den Kasten **„📰 Dampf-Magazin“** mit Titelbild, Nummer und
+  Datum der **neuesten** Ausgabe und Link zum PDF, dazu einen Link „Alle Ausgaben“.
+- **Archiv** unter `/magazin/`: alle bisherigen Ausgaben, neueste zuerst, je mit Titelbild,
+  Nummer, Datum, den Titelthemen und Link zum PDF.
+- Die Liste der Ausgaben steht in `magazin/ausgaben.json` (Nummer, Datum, Titelthemen,
+  Seitenzahl); Startseite und Archiv werden daraus beim Bauen erzeugt.
+
+## Bauen und Testen
+
+- `npm run magazin:fakten -- <Nr>` friert die Zahlen einer Ausgabe in `magazin/<NN>/fakten.json`
+  ein (einmal vor dem Schreiben). `npm run magazin -- <Nr>` baut PDF und Titelbild nach
+  `apps/portal/public/magazin/` (`--vorschau` legt zusätzlich Seitenbilder zum Ansehen ab).
+- Ändert ein PR nur eine Ausgabe (`magazin/`, die fertigen Hefte, `e2e/magazin.spec.ts`), laufen
+  nur die Magazin-E2E-Tests (Ergänzung zu BUILD-AK-15). Der Baukasten `magazin/kit/` gehört dazu;
+  Portal-Code (`apps/portal/src`) zählt weiter als gemeinsamer Code.
 
 ## Datenschutz und Quellen
 
@@ -73,13 +95,17 @@ beim Bauen aus den Daten im Repo bzw. der Feedback-Statistik gelesen und für di
   entsprechen dem Stand beim Erscheinen.
 - **MAG-AK-05** (Vitest) Im PDF-Text stehen die Quellenangaben (OpenStreetMap, DELFI/gtfs.de
   mit CC BY 4.0), aber keine Feedback-IDs und keine E-Mail-Adressen.
-- **MAG-AK-06** (E2E) Die Startseite zeigt den Magazin-Kasten, der Link liefert das PDF.
+- **MAG-AK-06** (E2E) Die Startseite zeigt den Magazin-Kasten mit der neuesten Ausgabe, der
+  Link liefert das PDF; „Alle Ausgaben“ führt zum Archiv.
+- **MAG-AK-07** (Vitest) `magazin/ausgaben.json`: Nummern lückenlos ab 1, jedes Datum ist ein
+  Sonntag, zu jeder Ausgabe gibt es PDF und Titelbild; Seitenzahl durch 4 teilbar.
+- **MAG-AK-08** (E2E) Das Archiv `/magazin/` listet alle Ausgaben, neueste zuerst, mit
+  funktionierenden Links.
 
-## Offene Punkte (zur Abnahme)
+## Entscheidungen (im Chat)
 
-1. **Format:** PDF zum Drucken (Vorschlag) oder lieber ein Web-Magazin zum Blättern im
-   Browser?
-2. **Bilder:** echte Spielbilder in den Berichten und Comic nur für Titel und
-   Hinter-den-Kulissen (Vorschlag), oder durchgehend Comic-Stil?
-3. **Veröffentlichen:** auf der Startseite verlinken (Vorschlag) oder erst einmal nur als
-   Datei für dich?
+- PDF zum Drucken (kein Web-Magazin).
+- Echte Spielbilder in den Berichten; Comic für Titel, Poster, Steckbriefe und
+  Hinter-den-Kulissen.
+- Auf der Startseite verlinkt, immer mit der neuesten Ausgabe; Archiv aller Ausgaben.
+- Erscheint jeden Sonntag, Redaktionskonferenz freitags.

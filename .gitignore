@@ -12,3 +12,7 @@ playwright-report
 
 # Cloudflare (Raum-Server)
 .wrangler/
+
+# Magazin: Zwischenstände (Spec 005)
+magazin/*/heft.html
+magazin/*/.vorschau/

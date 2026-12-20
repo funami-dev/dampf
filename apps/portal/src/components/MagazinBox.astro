@@ -1,0 +1,97 @@
+---
+import { datumText, pdfUrl, titelbildUrl, type Ausgabe } from "../lib/magazin.ts";
+
+interface Props {
+  /** neueste Ausgabe (Spec 005, MAG-AK-06) */
+  ausgabe: Ausgabe | undefined;
+}
+const { ausgabe } = Astro.props;
+---
+
+{ausgabe && (
+  <section class="magazin" aria-labelledby="magazin-title" data-testid="magazin">
+    <a class="cover" href={pdfUrl(ausgabe)} target="_blank" rel="noopener">
+      <img
+        src={titelbildUrl(ausgabe)}
+        alt={`Titelseite Dampf-Magazin Nr. ${ausgabe.nr}`}
+        width="397"
+        height="562"
+        loading="lazy"
+      />
+    </a>
+    <div>
+      <h2 id="magazin-title">📰 Dampf-Magazin</h2>
+      <p class="meta">
+        Nr. {ausgabe.nr} · {datumText(ausgabe)} · {ausgabe.seiten} Seiten
+      </p>
+      <p class="titel">{ausgabe.titel}</p>
+      <p class="themen">Außerdem: {ausgabe.themen.join(" · ")}</p>
+      <p class="links">
+        <a class="pdf" href={pdfUrl(ausgabe)} target="_blank" rel="noopener">
+          Heft lesen (PDF)
+        </a>
+        <a href="/magazin/">Alle Ausgaben</a>
+      </p>
+      <p class="hint">Jeden Sonntag neu – zum Lesen, Ausdrucken und Rätseln.</p>
+    </div>
+  </section>
+)}
+
+<style>
+  .magazin {
+    display: grid;
+    grid-template-columns: minmax(90px, 140px) 1fr;
+    gap: 1.1rem;
+    align-items: start;
+    margin: 0 0 2.5rem;
+    padding: 1rem 1.1rem 1.2rem;
+    background: var(--panel);
+    border: 3px solid #000;
+    box-shadow: 6px 6px 0 #000;
+  }
+  .cover img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 2px solid #000;
+  }
+  h2 {
+    font-family: var(--pixel);
+    font-size: 1rem;
+    color: var(--accent);
+    margin: 0 0 0.6rem;
+    line-height: 1.4;
+  }
+  p {
+    margin: 0 0 0.5rem;
+    line-height: 1.45;
+  }
+  .meta,
+  .hint {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .titel {
+    font-weight: 700;
+    font-size: 1.15rem;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.2rem;
+    align-items: center;
+    margin: 0.8rem 0;
+  }
+  .links a {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .links .pdf {
+    background: var(--warm);
+    color: #000;
+    padding: 0.5rem 0.8rem;
+    border: 2px solid #000;
+    box-shadow: 3px 3px 0 #000;
+    text-decoration: none;
+  }
+</style>

@@ -1,0 +1,171 @@
+{
+  "ausgabe": 1,
+  "stand": "2026-12-20",
+  "spiele": [
+    {
+      "slug": "hilden",
+      "titel": "Mein Hilden",
+      "version": "2.4.0",
+      "beschreibung": "Ganz Hilden als 3D-Miniatur: dreh, zoom und find deine Straße – oder geh zu Fuß durch die Stadt, bei Tag und Nacht.",
+      "seit": "2026-11-01",
+      "updates": 9,
+      "tastatur": true,
+      "touch": true
+    },
+    {
+      "slug": "wichtelhaus",
+      "titel": "Wichtelhaus",
+      "version": "1.19.0",
+      "beschreibung": "Ein kleiner Wichtel wohnt unter der Reformationskirche – der Eingang ist in den Treppenstufen. Schau ihm zu, bring ihm Essen und Geschenke – ganz in Ruhe.",
+      "seit": "2026-11-10",
+      "updates": 21,
+      "tastatur": true,
+      "touch": true
+    },
+    {
+      "slug": "waldlager",
+      "titel": "Die Gestrandeten",
+      "version": "1.42.0",
+      "beschreibung": "Nach dem Absturz auf einer einsamen Insel: Holz hacken, Feuer machen, Tiere entdecken und das Funkgerät im Wrack finden – allein oder zusammen.",
+      "seit": "2026-11-08",
+      "updates": 57,
+      "tastatur": true,
+      "touch": true
+    },
+    {
+      "slug": "knobel-insel",
+      "titel": "Knobel-Insel",
+      "version": "1.4.1",
+      "beschreibung": "Denk-Rätsel zum Anfassen: Stapel den Pfannkuchen-Turm um, bring Fuchs, Gans und Korn heil über den Fluss – und sieh, wie ein Computer denkt.",
+      "seit": "2026-11-26",
+      "updates": 6,
+      "tastatur": true,
+      "touch": true
+    },
+    {
+      "slug": "planetenlander",
+      "titel": "Planetenlander",
+      "version": "1.5.0",
+      "beschreibung": "Lande sanft auf Mond, Mars, Venus und Co. – jeweils mit der echten Schwerkraft. Wie stark zieht welcher Planet?",
+      "seit": "2026-11-09",
+      "updates": 8,
+      "tastatur": true,
+      "touch": true
+    },
+    {
+      "slug": "kabelsalat",
+      "titel": "Kabelsalat",
+      "version": "1.3.0",
+      "beschreibung": "Bau echte Stromkreise aus Batterie, Lämpchen und Schaltern, verbinde sie mit Kabeln und lerne Schaltpläne lesen.",
+      "seit": "2026-11-14",
+      "updates": 4,
+      "tastatur": true,
+      "touch": true
+    },
+    {
+      "slug": "snake",
+      "titel": "Snake",
+      "version": "1.1.1",
+      "beschreibung": "Friss Pixel, werde länger und beiß dir bloß nicht in den eigenen Schwanz. Am Rand geht's auf der anderen Seite weiter.",
+      "seit": "2026-11-01",
+      "updates": 3,
+      "tastatur": true,
+      "touch": true
+    },
+    {
+      "slug": "himmelhuepfer",
+      "titel": "Himmelhüpfer",
+      "version": "1.1.1",
+      "beschreibung": "Hüpf mit Mauli, Schweini oder Matti von Plattform zu Plattform immer höher in den Himmel und sammle Sterne.",
+      "seit": "2026-11-01",
+      "updates": 3,
+      "tastatur": true,
+      "touch": true
+    },
+    {
+      "slug": "semukri-run",
+      "titel": "SemUkri Run",
+      "version": "1.1.2",
+      "beschreibung": "100-Meter-Sprint mit Ukri, Semlaki oder Billy: Tippe abwechselnd links und rechts, schlag deinen Geist und lauf in die Top 10.",
+      "seit": "2026-11-01",
+      "updates": 4,
+      "tastatur": true,
+      "touch": true
+    },
+    {
+      "slug": "pilot-pro",
+      "titel": "Pilot Pro",
+      "version": "1.3.0",
+      "beschreibung": "3D-Flugsimulator: Wähl A320, A321, A340 oder A380 und deine Airline und flieg frei über Düsseldorf, den Rhein und Köln.",
+      "seit": "2026-11-01",
+      "updates": 4,
+      "tastatur": true,
+      "touch": true
+    },
+    {
+      "slug": "juist-faehre",
+      "titel": "Juist-Fähre",
+      "version": "1.1.0",
+      "beschreibung": "Sei Kapitän einer Frisia-Fähre: pünktlich von Norddeich nach Juist und zurück, mit zufriedenen Passagieren und sanftem Anlegen.",
+      "seit": "2026-11-01",
+      "updates": 2,
+      "tastatur": true,
+      "touch": true
+    },
+    {
+      "slug": "kasse",
+      "titel": "Kassen-Held",
+      "version": "1.1.0",
+      "beschreibung": "Sitz an der Kasse im EDEKA-Markt: Waren greifen, über den Scanner ziehen, Piep! Ganz ohne Zeitdruck, Kunde für Kunde.",
+      "seit": "2026-11-01",
+      "updates": 2,
+      "tastatur": true,
+      "touch": true
+    }
+  ],
+  "updatesGesamt": 123,
+  "hilden": {
+    "gebaeude": 34513,
+    "baeume": 84796,
+    "laternen": 5194,
+    "haltestellen": 192,
+    "haeuschen": 119,
+    "o3Haltestellen": 51,
+    "o3Fahrten": 675
+  },
+  "planeten": [
+    {
+      "id": "mond",
+      "name": "Mond",
+      "g": 1.62
+    },
+    {
+      "id": "pluto",
+      "name": "Pluto",
+      "g": 0.62
+    },
+    {
+      "id": "mars",
+      "name": "Mars",
+      "g": 3.71
+    },
+    {
+      "id": "venus",
+      "name": "Venus",
+      "g": 8.87
+    },
+    {
+      "id": "erde",
+      "name": "Erde",
+      "g": 9.81
+    },
+    {
+      "id": "jupiter",
+      "name": "Jupiter",
+      "g": 24.79
+    }
+  ],
+  "feedback": {
+    "umgesetzt": 81
+  }
+}
