@@ -35,6 +35,9 @@ export interface HildenState {
   buses: number;
   busOutdated: boolean | null;
   stopSigns: number;
+  /** H-Markierungen von oben, gezeichnete Wartehäuschen (Version 2.4) */
+  stopMarkers: number;
+  shelters: number;
 }
 
 export interface DebugHooks {
@@ -54,6 +57,10 @@ export interface DebugHooks {
   busPoint(i: number): [number, number] | null;
   /** O3-Haltestellen: Name, x, y */
   stops(): [string, number, number][];
+  /** Bildschirmpunkt (CSS-Pixel) der i-ten H-Markierung */
+  markerPoint(i: number): [number, number] | null;
+  /** Haltestellen mit Wartehäuschen: x, y */
+  shelterStops(): [number, number][];
 }
 
 declare global {

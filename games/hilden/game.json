@@ -10,8 +10,18 @@
   "status": "published",
   "order": 50,
   "addedAt": "2026-11-01",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "changelog": [
+    {
+      "version": "2.4.0",
+      "date": "2026-12-20",
+      "time": "12:30",
+      "items": [
+        "Alle Bushaltestellen haben jetzt ein H-Schild",
+        "Viele Haltestellen haben ein Wartehäuschen mit Bank und Glaswand",
+        "Von oben zeigen grüne H-Punkte, wo die Haltestellen sind – antippen zeigt den Namen"
+      ]
+    },
     {
       "version": "2.3.1",
       "date": "2026-12-20",

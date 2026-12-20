@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import type { Bus } from "../logic/bus.ts";
+import type { Stop } from "../logic/stops.ts";
+import { KERB } from "../logic/tile.ts";
 
 // Schlichter 12-m-Stadtbus (eigenes Low-Poly-Modell, keine Firmenlogos) und Haltestellen-Schilder.
 // Der Bus zeigt in lokaler +x-Richtung nach vorn.
@@ -139,7 +141,7 @@ export class BusFleet {
   }
 }
 
-// --- Haltestellen-Schilder (nur zu Fuß) ---
+// --- Haltestellen-Schilder (aus der Nähe) ---
 const hTexture = (() => {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
@@ -188,35 +190,95 @@ function nameMaterial(name: string) {
 }
 const nameGeometry = new THREE.PlaneGeometry(1.5, 0.26).translate(0, 2.1, 0);
 
+// --- Wartehäuschen (Version 2.4): offene Seite zeigt nach lokal +x ---
+const shelterGeometry = merge([
+  box(1.7, 0.08, 3.7, 0, 2.35, 0, "#5b6470"),
+  ...[-0.65, 0.65].flatMap((x) =>
+    [-1.65, 1.65].map((z) => box(0.06, 2.55, 0.06, x, 1.05, z, "#6d7680")),
+  ),
+  box(0.4, 0.05, 2.4, -0.4, 0.45, 0, "#a0703c"),
+  ...[-1, 1].map((z) => box(0.05, 0.6, 0.05, -0.4, 0.15, z, "#555b62")),
+]);
+const glassGeometry = merge([
+  box(0.02, 2.0, 3.3, -0.66, 1.25, 0, "#ffffff"),
+  box(1.25, 2.0, 0.02, 0, 1.25, -1.66, "#ffffff"),
+]);
+const shelterMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+const glassMaterial = new THREE.MeshLambertMaterial({
+  color: "#a8d8f0",
+  transparent: true,
+  opacity: 0.35,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+});
+
+function makeShelter(x: number, y: number, deg: number) {
+  const g = new THREE.Group();
+  g.add(
+    new THREE.Mesh(shelterGeometry, shelterMaterial),
+    new THREE.Mesh(glassGeometry, glassMaterial),
+  );
+  g.position.set(x, KERB, -y);
+  g.rotation.y = (deg * Math.PI) / 180;
+  g.traverse((o) => (o.renderOrder = 34));
+  return g;
+}
+
+function makeSign(s: Stop) {
+  const obj = new THREE.Group();
+  obj.add(
+    new THREE.Mesh(poleGeometry, poleMaterial),
+    new THREE.Mesh(hGeometry, hMaterial),
+    new THREE.Mesh(nameGeometry, nameMaterial(s.name)),
+  );
+  let { x, y } = s;
+  const h = s.shelter;
+  if (h && Math.hypot(h.x - x, h.y - y) < 2.5) {
+    // Schild neben das Häuschen, nicht hinein
+    const r = (h.deg * Math.PI) / 180;
+    x = h.x - Math.sin(r) * 2.3 + Math.cos(r) * 0.5;
+    y = h.y + Math.cos(r) * 2.3 + Math.sin(r) * 0.5;
+  }
+  obj.position.set(x, KERB, -y);
+  obj.userData.x = x;
+  obj.userData.y = y;
+  obj.traverse((o) => (o.renderOrder = 34));
+  return obj;
+}
+
+/** H-Schilder und Wartehäuschen aller Haltestellen; erst gebaut, wenn man in die Nähe kommt. */
 export class StopSigns {
   readonly group = new THREE.Group();
-  private signs: { x: number; y: number; obj: THREE.Group }[] = [];
+  private items: { s: Stop; sign: THREE.Group | null; shelter: THREE.Group | null }[];
+  /** gerade gezeichnete Wartehäuschen */
+  shelters = 0;
 
-  constructor(stops: [string, number, number][]) {
-    for (const [name, x, y] of stops) {
-      const obj = new THREE.Group();
-      obj.add(
-        new THREE.Mesh(poleGeometry, poleMaterial),
-        new THREE.Mesh(hGeometry, hMaterial),
-        new THREE.Mesh(nameGeometry, nameMaterial(name)),
-      );
-      obj.position.set(x, 0.12, -y);
-      obj.visible = false;
-      obj.traverse((o) => (o.renderOrder = 34));
-      this.group.add(obj);
-      this.signs.push({ x, y, obj });
-    }
+  constructor(stops: Stop[]) {
+    this.items = stops.map((s) => ({ s, sign: null, shelter: null }));
   }
 
-  /** zu Fuß: Schilder in der Nähe zeigen und zur Kamera drehen; gibt die Zahl zurück */
-  update(walker: { x: number; y: number } | null, camera: THREE.Camera, dist = 150): number {
+  /** In der Nähe (zu Fuß oder tief von oben): zeigen und Schilder zur Kamera drehen; gibt die Zahl zurück */
+  update(near: { x: number; y: number } | null, camera: THREE.Camera, dist = 150): number {
     let n = 0;
-    for (const s of this.signs) {
-      const on = !!walker && Math.hypot(s.x - walker.x, s.y - walker.y) < dist;
-      s.obj.visible = on;
+    this.shelters = 0;
+    for (const it of this.items) {
+      const { s } = it;
+      const on = !!near && Math.hypot(s.x - near.x, s.y - near.y) < dist;
+      if (on && !it.sign) {
+        it.sign = makeSign(s);
+        this.group.add(it.sign);
+        if (s.shelter) {
+          it.shelter = makeShelter(s.shelter.x, s.shelter.y, s.shelter.deg);
+          this.group.add(it.shelter);
+        }
+      }
+      if (it.sign) it.sign.visible = on;
+      if (it.shelter) it.shelter.visible = on;
       if (!on) continue;
       n++;
-      s.obj.rotation.y = Math.atan2(camera.position.x - s.x, camera.position.z + s.y);
+      if (it.shelter) this.shelters++;
+      const p = it.sign!.userData as { x: number; y: number };
+      it.sign!.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z + p.y);
     }
     return n;
   }

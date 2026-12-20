@@ -1,6 +1,6 @@
 # Spiel: Mein Hilden
 
-**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß) · Abgenommen (Version 2.2 – Boden) · Abgenommen (Version 2.3 – Ortsbus O3) · Entwurf (Version 2.4 – Haltestellen)
+**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß) · Abgenommen (Version 2.2 – Boden) · Abgenommen (Version 2.3 – Ortsbus O3) · Abgenommen (Version 2.4 – Haltestellen)
 **Slug:** `hilden`
 **Name:** „Mein Hilden“
 
@@ -207,7 +207,9 @@ einträgt, mit Wartehäuschen.
 
 - **Daten:** Bushaltestellen aus OpenStreetMap (über Overture Maps, wie die übrigen Kartendaten)
   im Gebiet: Lage, Name (ohne Ziffern, wie bei den anderen Beschriftungen) und ob es ein
-  Wartehäuschen gibt. In unserem Gebiet sind es etwa 480 Haltestellen, rund 280 mit Häuschen.
+  Wartehäuschen gibt. Im Spielgebiet (Hilden mit Rand) sind es rund 190 Haltestellen, etwa 120 mit Häuschen
+  (korrigiert beim Bauen: die 480 galten für den ganzen Download-Ausschnitt). Findet sich neben
+  der Straße kein freier Platz (Fahrbahn oder Gebäude im Weg), bleibt das Häuschen weg.
   Sie kommen in `index.json` als `stops` (Ziel: höchstens +30 kB). Alle Linien, nicht nur der O3.
 - **Zu Fuß und von oben aus der Nähe** (wie der Kleinkram, also innerhalb von etwa 150 m):
   - **Schild:** das grüne H-Schild mit Namen (wie beim O3).
@@ -282,7 +284,7 @@ Die alten Kriterien HI-AK-01 bis HI-AK-11 (Raster, Matti, Haus, Berufe) entfalle
 - **HI-AK-41** (E2E) Mit vorgegebener Uhrzeit (Test-Hook, Montag 8:00) fahren Busse (Test-Hook:
   Zahl > 0); „🚌 Bus O3 finden“ fliegt hin, Antippen zeigt „O3 → …“; zu Fuß an einer Haltestelle
   ist das H-Schild zu sehen.
-- **HI-AK-42** (Vitest, Daten) Mindestens 300 Haltestellen im Gebiet, davon mindestens 150 mit
+- **HI-AK-42** (Vitest, Daten) Mindestens 180 Haltestellen im Gebiet, davon mindestens 100 mit
   Wartehäuschen; Namen ohne Ziffern; die O3-Haltestelle „Stadtpark“ hat eine OSM-Haltestelle mit
   gleichem Namen in höchstens 40 m; `index.json` wächst um höchstens 30 kB.
 - **HI-AK-43** (Vitest) Wartehäuschen: liegt längs zur nächsten Straße (Abweichung ≤ 15°), steht

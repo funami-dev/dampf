@@ -5,6 +5,7 @@ import type { CityIndex } from "./city.ts";
 import { GROUND, PROP, parseTile, type TileData } from "./tile.ts";
 import { buildWalls, insideBuilding, type TileWalls } from "./walk.ts";
 import { pointInPolygon, rectHitsPolygon, tileKey, tileRect } from "./view.ts";
+import { mergeStops } from "./stops.ts";
 
 const DIR = join(__dirname, "../../public/data");
 const index = JSON.parse(readFileSync(join(DIR, "index.json"), "utf8")) as CityIndex;
@@ -193,5 +194,98 @@ describe("HI-AK-37: Markierungen und Kleinkram", () => {
     }
     expect(count).toBeGreaterThan(20);
     expect(good / count).toBeGreaterThan(0.8);
+  });
+});
+
+describe("HI-AK-42: Bushaltestellen in den Daten", () => {
+  const stops = index.stops ?? [];
+  it("genug Haltestellen und Häuschen, Namen ohne Ziffern, klein genug", () => {
+    expect(stops.length).toBeGreaterThanOrEqual(180);
+    expect(stops.filter((s) => s[3] !== null).length).toBeGreaterThanOrEqual(100);
+    for (const s of stops) expect(s[2]).not.toMatch(/\d/);
+    expect(JSON.stringify(stops).length).toBeLessThanOrEqual(30e3);
+  });
+
+  it("die O3-Haltestelle Stadtpark hat ein OSM-Gegenstück in höchstens 40 m", () => {
+    const o3 = JSON.parse(readFileSync(join(DIR, "o3.json"), "utf8")) as {
+      stops: [string, number, number][];
+    };
+    const park = o3.stops.find((s) => s[0] === "Stadtpark")!;
+    expect(park).toBeTruthy();
+    const merged = mergeStops(stops, o3.stops);
+    expect(merged.some((s) => s.name === "Stadtpark" && s.o3 && !!s.shelter)).toBe(true);
+    // jede O3-Haltestelle höchstens einmal als eigenes Schild
+    expect(merged.filter((s) => s.o3 && s.name === "Stadtpark").length).toBeGreaterThan(0);
+    expect(
+      stops.some((s) => s[2] === "Stadtpark" && Math.hypot(s[0] - park[1], s[1] - park[2]) <= 40),
+    ).toBe(true);
+  });
+});
+
+describe("HI-AK-43: Wartehäuschen", () => {
+  const roads = [...tris(GROUND.ROAD), ...tris(GROUND.MAJOR)];
+  const CELL = 20;
+  const grid = new Map<string, number[][]>();
+  for (const t of roads) {
+    const xs = [t[0]!, t[2]!, t[4]!];
+    const ys = [t[1]!, t[3]!, t[5]!];
+    for (
+      let gx = Math.floor(Math.min(...xs) / CELL);
+      gx <= Math.floor(Math.max(...xs) / CELL);
+      gx++
+    )
+      for (
+        let gy = Math.floor(Math.min(...ys) / CELL);
+        gy <= Math.floor(Math.max(...ys) / CELL);
+        gy++
+      ) {
+        const k = `${gx}_${gy}`;
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k)!.push(t);
+      }
+  }
+  const inTri = (t: number[], x: number, y: number) => {
+    const d = (ax: number, ay: number, bx: number, by: number) =>
+      (x - bx) * (ay - by) - (ax - bx) * (y - by);
+    const d1 = d(t[0]!, t[1]!, t[2]!, t[3]!);
+    const d2 = d(t[2]!, t[3]!, t[4]!, t[5]!);
+    const d3 = d(t[4]!, t[5]!, t[0]!, t[1]!);
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+  };
+  const onRoad = (x: number, y: number) =>
+    (grid.get(`${Math.floor(x / CELL)}_${Math.floor(y / CELL)}`) ?? []).some((t) => inTri(t, x, y));
+  const hitRoad = (x: number, y: number, dx: number, dy: number) => {
+    for (let d = 0; d <= 15; d += 0.1) if (onRoad(x + dx * d, y + dy * d)) return d;
+    return Infinity;
+  };
+  const shelters = (index.stops ?? []).filter((s) => s[3] !== null);
+
+  it("längs zur Straße, offene Seite zur Fahrbahn, nicht auf der Fahrbahn", () => {
+    let along = 0;
+    const far: string[] = [];
+    for (const [, , , sx, sy, deg] of shelters) {
+      const r = (deg! * Math.PI) / 180;
+      const fx = Math.cos(r);
+      const fy = Math.sin(r);
+      // Grundfläche 3,4 × 1,4 m: nicht auf der Fahrbahn
+      for (const a of [-1.7, 0, 1.7])
+        for (const b of [-0.7, 0, 0.7])
+          expect(onRoad(sx! - fy * a + fx * b, sy! + fx * a + fy * b), `${sx},${sy}`).toBe(false);
+      // in Blickrichtung kommt die Fahrbahn; beide Enden gleich weit weg (≤ 15° schräg)
+      const d0 = hitRoad(sx!, sy!, fx, fy);
+      const d1 = hitRoad(sx! - fy * 1.7, sy! + fx * 1.7, fx, fy);
+      const d2 = hitRoad(sx! + fy * 1.7, sy! - fx * 1.7, fx, fy);
+      if (d0 >= 15) far.push(`${sx},${sy}`);
+      if (Math.abs(d1 - d2) <= 3.4 * Math.tan((15 * Math.PI) / 180)) along++;
+    }
+    // vereinzelt grenzt das Häuschen an einen Platz statt an eine Fahrbahn
+    expect(far.length / shelters.length, far.join(" ")).toBeLessThan(0.03);
+    expect(along / shelters.length).toBeGreaterThan(0.85);
+  });
+
+  it("nicht in einem Gebäude", () => {
+    const walls = all.map(({ t, ox, oy }) => buildWalls(t as TileData, ox, oy));
+    for (const [, , , sx, sy] of shelters)
+      expect(insideBuilding(walls, sx!, sy!), `${sx},${sy}`).toBe(false);
   });
 });

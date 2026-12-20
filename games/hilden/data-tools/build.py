@@ -4,6 +4,7 @@ Eingaben (Arbeitsordner):
   <work>/ov/*.parquet   – Overture/OSM-Ebenen (overture.py)
   <work>/lod2/*.json    – LoD2-Gebäude je km-Kachel (lod2.py)
 Ausgabe: public/data/index.json und t_<i>_<j>.bin
+index.json "stops": [x, y, Name, Häuschen-x, -y, Blickrichtung° (zur Straße, mathematisch) oder null]
 
 Aufruf: python3 -I build.py <work> <ausgabeordner>
 
@@ -354,6 +355,66 @@ def props(work, region, roads):
                 ang = math.degrees(math.atan2(ty, tx))
         out.append((g.x, g.y, k, ang))
     print("Kleinkram", len(out))
+    return out
+
+
+DRIVE = {"motorway", "trunk", "primary", "secondary", "tertiary", "residential",
+         "unclassified", "living_street", "service", "unknown"}
+
+
+def bus_stops(work, region, roads, gnd, foot):
+    """Bushaltestellen (OSM): Lage, Name ohne Ziffern, Wartehäuschen längs der Straße."""
+    drv = [(l, c) for l, c in roads if c in DRIVE]
+    tree = shapely.STRtree([l for l, _ in drv])
+    pr = shapely.prepared.prep(region)
+    blocked = shapely.prepared.prep(
+        unary_union([gnd[c] for c in (ROAD, MAJOR) if gnd.get(c) is not None] + [foot])
+    )
+    cand = []
+    for r in rows(work, "infrastructure"):
+        if r["class"] != "bus_stop":
+            continue
+        g = to_utm(wkb.loads(r["geometry"]))
+        if g.geom_type != "Point":
+            g = g.centroid
+        if not pr.contains(g):
+            continue
+        tags = dict(r.get("source_tags") or [])
+        name = re.sub(r"\s+", " ", re.sub(r"\d", "", pname(r))).strip()
+        if not name:
+            continue
+        cand.append((g, name, tags.get("shelter") == "yes", tags.get("public_transport")))
+    out = []
+    for g, name, shelter, pt in cand:
+        if pt == "stop_position" and any(
+            n == name and q.distance(g) < 40 for q, n, _, t in cand if t != "stop_position"
+        ):
+            continue
+        if any(n == name and abs(x - g.x) < 3 and abs(y - g.y) < 3 for x, y, n, *_ in out):
+            continue
+        sh = [None, None, None]
+        if shelter:
+            i = tree.query_nearest(g, max_distance=30)
+            if len(i):
+                line, cls = drv[int(i[0])]
+                q = line.interpolate(line.project(g))
+                tx, ty = direction(line, q)
+                nx, ny = -ty, tx
+                side = 1 if (g.x - q.x) * nx + (g.y - q.y) * ny >= 0 else -1
+                nx, ny = nx * side, ny * side
+                w = ROAD_W[cls][1]
+                d0 = max(q.distance(g), w / 2 + 0.8) + 1.0
+                for d in (d0, d0 + 1, d0 + 2, d0 + 3):
+                    cx, cy = q.x + nx * d, q.y + ny * d
+                    if not blocked.intersects(rect(cx, cy, tx, ty, 3.6, 1.6)):
+                        sh = [
+                            round(cx - CX, 1),
+                            round(cy - CY, 1),
+                            round(math.degrees(math.atan2(-ny, -nx))) % 360,
+                        ]
+                        break
+        out.append([round(g.x - CX, 1), round(g.y - CY, 1), name] + sh)
+    print("Haltestellen", len(out), "Wartehäuschen", sum(1 for s in out if s[3] is not None))
     return out
 
 
@@ -747,6 +808,7 @@ def main(work, dst):
     roads = road_lines(work)
     gnd[MARK], crossings = markings(work, region, roads)
     prs = props(work, region, roads)
+    stops = bus_stops(work, region, roads, gnd, foot)
     trs = trees(work, region)
     lms = lamps(work, region)
     labels, streets = street_labels(work, region)
@@ -855,6 +917,7 @@ def main(work, dst):
         "streets": streets,
         "labels": labels,
         "crossings": crossings,
+        "stops": stops,
         "attribution": "© OpenStreetMap-Mitwirkende · Overture Maps · Geobasis NRW",
     }
     with open(os.path.join(dst, "index.json"), "w") as f:

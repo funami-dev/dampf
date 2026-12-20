@@ -1,4 +1,5 @@
 import type { Grid, Pt } from "./view.ts";
+import type { StopRow } from "./stops.ts";
 
 /** Ort zum Hinspringen (Menü „Orte“); mit `star` ein Wahrzeichen mit Info-Text. */
 export interface Place {
@@ -44,5 +45,7 @@ export interface CityIndex {
   labels: Label[];
   /** Fußgängerüberwege: x, y, Richtung der Straße (Grad), „z“ Zebrastreifen / „d“ Ampel-Furt */
   crossings?: [number, number, number, string][];
+  /** Bushaltestellen (Version 2.4), siehe logic/stops.ts */
+  stops?: StopRow[];
   attribution: string;
 }
