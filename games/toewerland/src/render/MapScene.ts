@@ -52,7 +52,7 @@ export class MapScene extends Phaser.Scene {
   private data_!: MapSceneData;
   private gfx!: Phaser.GameObjects.Graphics;
   private drawn = { x0: 0, x1: -1, y0: 0, y1: -1, level: NaN, zoomIndex: -1, ruhe: false };
-  zoomIndex = 1;
+  zoomIndex = 0;
   private labels: Phaser.GameObjects.Text[] = [];
   private drag: { x: number; y: number; sx: number; sy: number } | null = null;
   private pinch: { dist: number; zoomIndex: number } | null = null;
@@ -75,9 +75,10 @@ export class MapScene extends Phaser.Scene {
     const right = tileToScreen(map.w, 0).sx + TILE_W;
     const bottom = tileToScreen(map.w, map.h).sy + TILE_H;
     cam.setBounds(left, -TILE_H, right - left, bottom + TILE_H);
-    this.setZoomIndex(1);
-    const start = map.meta.pois.ort ?? map.meta.pois.hafen;
-    this.centerOn(start[0], start[1]);
+    // Start: weit genug heraus, dass Ort, Hafen und Watt zu sehen sind
+    this.setZoomIndex(0);
+    const [hx, hy] = map.meta.pois.hafen;
+    this.centerOn(hx - 10, hy - 15);
 
     for (const l of map.meta.labels) {
       const p = tileToScreen(l.tile[0], l.tile[1]);

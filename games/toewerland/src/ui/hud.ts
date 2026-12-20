@@ -96,9 +96,12 @@ export function createHud(o: HudOptions) {
     }
     const now = tideTime(o.clock.minute);
     const fmt = (ms: number) => formatClock(calendar(o.clock.minute + (ms - now) / 60000));
-    const hw = nextEx.find((e) => e.kind === "hoch" && e.ms > now);
-    const nw = nextEx.find((e) => e.kind === "niedrig" && e.ms > now);
-    next.textContent = `Hochwasser ${hw ? fmt(hw.ms) : "–"} · Niedrigwasser ${nw ? fmt(nw.ms) : "–"}`;
+    const coming = nextEx.filter((e) => e.ms > now).slice(0, 2);
+    next.textContent = coming.length
+      ? coming
+          .map((e) => `${e.kind === "hoch" ? "Hochwasser" : "Niedrigwasser"} ${fmt(e.ms)}`)
+          .join(" · ")
+      : "–";
     for (const [s, b] of buttons) {
       const on = s === 0 ? o.clock.paused : !o.clock.paused && o.clock.speed === s;
       b.setAttribute("aria-pressed", String(on));

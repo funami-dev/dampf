@@ -45,7 +45,7 @@ test("TW-AK-05: Pegel mit Hoch- und Niedrigwasser wird angezeigt und ändert sic
   await open(page);
   await expect(page.getByTestId("pegel")).toHaveText(/^Pegel [+-]?\d+ cm [↑↓]$/);
   await expect(page.getByTestId("tide-naechste")).toHaveText(
-    /Hochwasser \d\d:\d\d · Niedrigwasser \d\d:\d\d/,
+    /^(Hochwasser \d\d:\d\d · Niedrigwasser \d\d:\d\d|Niedrigwasser \d\d:\d\d · Hochwasser \d\d:\d\d)$/,
   );
   const l0 = (await state(page)).level;
   await page.evaluate(() => (window as unknown as { __dampf: DebugHooks }).__dampf.skip(180));
@@ -65,11 +65,13 @@ test("Karte: verschieben mit Maus und Tastatur, zoomen mit Mausrad", async ({ pa
   await expect.poll(async () => (await state(page)).center).not.toEqual(c0);
 
   const z0 = (await state(page)).zoom;
-  await page.mouse.wheel(0, 300);
-  await expect.poll(async () => (await state(page)).zoom).toBeLessThan(z0);
-  await page.getByTestId("zoom-plus").click();
-  await page.getByTestId("zoom-plus").click();
+  await page.mouse.wheel(0, -300);
   await expect.poll(async () => (await state(page)).zoom).toBeGreaterThan(z0);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(async () => (await state(page)).zoom).toBe(z0);
+  await page.getByTestId("zoom-plus").click();
+  await page.getByTestId("zoom-plus").click();
+  await expect.poll(async () => (await state(page)).zoom).toBe(1);
 });
 
 test("TW-AK-24: Fokusverlust pausiert, Quellenangabe ist sichtbar", async ({ page }) => {
@@ -89,7 +91,9 @@ test("TW-AK-23: Mobil – Tempo, Zoom und Uhr sind sichtbar und bedienbar", asyn
   await page.getByTestId("tempo-2").tap();
   expect((await state(page)).speed).toBe(2);
   const z0 = (await state(page)).zoom;
+  await page.getByTestId("zoom-plus").tap();
+  await expect.poll(async () => (await state(page)).zoom).toBeGreaterThan(z0);
   await page.getByTestId("zoom-minus").tap();
-  await expect.poll(async () => (await state(page)).zoom).toBeLessThan(z0);
+  await expect.poll(async () => (await state(page)).zoom).toBe(z0);
   await expectNoErrors(errors);
 });
