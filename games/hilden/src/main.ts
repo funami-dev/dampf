@@ -41,6 +41,8 @@ import { Labels } from "./render/labels.ts";
 import { buildFigure } from "./render/figure.ts";
 import { BusFleet, StopSigns, busWindowMaterial } from "./render/bus.ts";
 import { busesAt, outdated, prepare, type Bus, type O3, type O3Data } from "./logic/bus.ts";
+import { mergeStops, stopMarkers, type Stop } from "./logic/stops.ts";
+import { StopMarkers } from "./render/stopMarkers.ts";
 import {
   EYE,
   PITCH_LIMIT,
@@ -95,6 +97,7 @@ const layer = document.createElement("div");
 layer.className = "hi-layer";
 stage.append(layer);
 layer.innerHTML = `
+  <div class="hi-stops"></div>
   <div class="hi-labels"></div>
   <div class="hi-loading" role="status">Hilden wird gebaut …</div>
   <div class="hi-top">
@@ -169,13 +172,26 @@ async function loadO3() {
     const r = await fetch(`${DATA}o3.json`);
     if (!r.ok) return;
     o3 = prepare((await r.json()) as O3Data);
-    stopSigns = new StopSigns(o3.data.stops);
-    scene.add(stopSigns.group);
-    dirty = true;
   } catch {
     o3 = null;
+  } finally {
+    buildStops();
   }
 }
+/** Haltestellen (Version 2.4): OSM-Haltestellen plus O3-Haltestellen ohne Gegenstück */
+let stops: Stop[] = [];
+let markers: StopMarkers | null = null;
+let shelterCount = 0;
+function buildStops() {
+  if (!index) return;
+  stops = mergeStops(index.stops ?? [], o3?.data.stops ?? []);
+  stopSigns = new StopSigns(stops);
+  scene.add(stopSigns.group);
+  markers = new StopMarkers($(".hi-stops"), stopMarkers(stops));
+  dirty = true;
+}
+/** H-Markierungen nur von weiter oben (zu nah: Schilder, zu hoch: zu voll) */
+const markersOn = () => !walker && view.h >= 150 && view.h <= 500;
 /** Busse bewegen: von nah jedes Bild, von weit oben 5× pro Sekunde */
 function updateBuses(now: number) {
   if (!o3 || paused) return;
@@ -862,6 +878,15 @@ function tap(cx: number, cy: number) {
     return;
   }
   if (walker) return;
+  const sr = stage.getBoundingClientRect();
+  const m = markersOn() ? markers?.at(cx - sr.left, cy - sr.top) : null;
+  if (m) {
+    showText(
+      `🚏 Haltestelle ${m.name}`,
+      m.o3 ? `Linie ${o3?.data.line ?? "O3"}` : "Hier halten Busse.",
+    );
+    return;
+  }
   let best: Place | null = null;
   let bestD = 44;
   for (const p of index.places) {
@@ -1070,11 +1095,13 @@ function frame(now: number) {
   drawnBuildings = shown.reduce((s, t) => s + (t.lod === 1 ? t.bigCount : t.buildingCount), 0);
   for (const t of shown) if (t.lamps) t.lamps.visible = light.lightsOn;
   updateDetail();
-  stopSignsShown = stopSigns?.update(walker, camera) ?? 0;
+  stopSignsShown = stopSigns?.update(walker ?? (view.h < 150 ? view : null), camera) ?? 0;
+  shelterCount = stopSigns?.shelters ?? 0;
   groundUniforms.uTime.value = now / 1000;
   lampMaterial.size = walker ? 2.2 : 14;
   renderer.render(scene, camera);
   labels?.update(camera, stage.clientWidth, stage.clientHeight, !!walker);
+  markers?.update(camera, stage.clientWidth, stage.clientHeight, markersOn());
   dirty = false;
 }
 
@@ -1118,6 +1145,8 @@ if (debugEnabled) {
       buses: fleet.shown.length,
       busOutdated: o3 ? outdated(o3, busNow()) : null,
       stopSigns: stopSignsShown,
+      stopMarkers: markers?.shown.length ?? 0,
+      shelters: shelterCount,
     }),
     faceWall: () => {
       if (!walker) return null;
@@ -1145,6 +1174,13 @@ if (debugEnabled) {
       return s ? [s[0], s[1] - 0] : null;
     },
     stops: () => (o3 ? o3.data.stops.map(([n, x, y]) => [n, x, y]) : []),
+    markerPoint: (i) => {
+      const c = markers?.shown[i];
+      if (!c) return null;
+      const r = stage.getBoundingClientRect();
+      return [r.left + c.sx, r.top + c.sy];
+    },
+    shelterStops: () => stops.filter((s) => s.shelter).map((s) => [s.x, s.y]),
     walkTo: (x, y, dir) => {
       pendingWalk = { x, y, dir, exact: false };
       if (walker) {

@@ -36,6 +36,8 @@ interface HiState {
   buses: number;
   busOutdated: boolean | null;
   stopSigns: number;
+  stopMarkers: number;
+  shelters: number;
 }
 interface Hooks {
   state(): HiState;
@@ -47,6 +49,8 @@ interface Hooks {
   setBusTime(iso: string | null): void;
   busPoint(i: number): [number, number] | null;
   stops(): [string, number, number][];
+  markerPoint(i: number): [number, number] | null;
+  shelterStops(): [number, number][];
 }
 
 declare global {
@@ -508,5 +512,45 @@ test("HI-AK-41: Ortsbus O3 – Busse nach Fahrplan, finden, antippen, Haltestell
   await hooks(page, (h, a) => h.walkTo((a as number[])[0]!, (a as number[])[1]!, 0), [sx, sy]);
   await walking(page);
   await expect.poll(async () => (await state(page)).stopSigns).toBeGreaterThan(0);
+  await expectNoErrors(errors);
+});
+
+test("HI-AK-44: Haltestellen – H-Markierungen von oben, Schild und Wartehäuschen zu Fuß", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  await open(page);
+  // Stadtpark von oben in 300 m Höhe
+  await hooks(page, (h) => h.setView({ x: -150, y: -300, h: 300, tilt: 45, rot: 0 }));
+  await settle(page);
+  await expect.poll(async () => (await state(page)).stopMarkers).toBeGreaterThan(0);
+  await expect
+    .poll(async () => {
+      const p = await hooks(page, (h) => h.markerPoint(0));
+      if (!p) return null;
+      if (isMobile(page)) await page.touchscreen.tap(p[0], p[1]);
+      else await page.mouse.click(p[0], p[1]);
+      return (await state(page)).info;
+    })
+    .toMatch(/^🚏 Haltestelle /);
+  await page.getByRole("button", { name: "OK" }).click();
+
+  // zu hoch: keine Markierungen
+  await hooks(page, (h) => h.setView({ x: -150, y: -300, h: 720, tilt: 45, rot: 0 }));
+  await settle(page);
+  await expect.poll(async () => (await state(page)).stopMarkers).toBe(0);
+
+  // zu Fuß an einer Haltestelle mit Häuschen
+  const shelters = await hooks(page, (h) => h.shelterStops());
+  expect(shelters.length).toBeGreaterThan(100);
+  const [sx, sy] = shelters.reduce((a, b) =>
+    Math.hypot(b[0] + 182, b[1] + 271) < Math.hypot(a[0] + 182, a[1] + 271) ? b : a,
+  );
+  await hooks(page, (h, a) => h.walkTo((a as number[])[0]!, (a as number[])[1]!, 0), [sx, sy]);
+  await walking(page);
+  await expect.poll(async () => (await state(page)).stopSigns).toBeGreaterThan(0);
+  expect((await state(page)).shelters).toBeGreaterThan(0);
+  expect((await state(page)).stopMarkers).toBe(0);
   await expectNoErrors(errors);
 });

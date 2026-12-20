@@ -1,6 +1,6 @@
 # Spiel: Mein Hilden
 
-**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß) · Abgenommen (Version 2.2 – Boden) · Abgenommen (Version 2.3 – Ortsbus O3)
+**Status:** Abgenommen (Version 2.0 – Miniatur-Stadt) · Abgenommen (Version 2.1 – Zu Fuß) · Abgenommen (Version 2.2 – Boden) · Abgenommen (Version 2.3 – Ortsbus O3) · Abgenommen (Version 2.4 – Haltestellen)
 **Slug:** `hilden`
 **Name:** „Mein Hilden“
 
@@ -200,6 +200,29 @@ Fahrplan, ähnlich wie auf travic.app.
   Verspätungen für den O3, ist aber 15 MB groß und müsste über den Dampf-Worker gefiltert werden),
   weitere Linien.
 
+## Haltestellen auf der Karte (Version 2.4, Feedback `fb_si23r5ju`)
+
+Alle Bushaltestellen sind zu sehen – mit Haltestellen-Schild und, wo OpenStreetMap eines
+einträgt, mit Wartehäuschen.
+
+- **Daten:** Bushaltestellen aus OpenStreetMap (über Overture Maps, wie die übrigen Kartendaten)
+  im Gebiet: Lage, Name (ohne Ziffern, wie bei den anderen Beschriftungen) und ob es ein
+  Wartehäuschen gibt. Im Spielgebiet (Hilden mit Rand) sind es rund 190 Haltestellen, etwa 120 mit Häuschen
+  (korrigiert beim Bauen: die 480 galten für den ganzen Download-Ausschnitt). Findet sich neben
+  der Straße kein freier Platz (Fahrbahn oder Gebäude im Weg), bleibt das Häuschen weg.
+  Sie kommen in `index.json` als `stops` (Ziel: höchstens +30 kB). Alle Linien, nicht nur der O3.
+- **Zu Fuß und von oben aus der Nähe** (wie der Kleinkram, also innerhalb von etwa 150 m):
+  - **Schild:** das grüne H-Schild mit Namen (wie beim O3).
+  - **Wartehäuschen:** kleines 3D-Häuschen (Dach, Glaswände hinten und an der Seite, Bank),
+    längs zur nächsten Straße ausgerichtet, mit der offenen Seite zur Fahrbahn, etwas von der
+    Fahrbahn zurückgesetzt. Keine Kollision beim Gehen (man läuft wie bei Bänken hindurch).
+- **Von weiter oben** (bis etwa 500 m Höhe): ein kleines rundes grünes „H“ als Markierung an der
+  Haltestelle; Antippen zeigt „🚏 Haltestelle Stadtpark“ und, wenn dort der O3 hält, „Linie O3“.
+  Höher oben keine Markierungen (zu voll).
+- **O3-Haltestellen:** Liegt eine OSM-Haltestelle höchstens 40 m von einer O3-Haltestelle mit
+  gleichem Namen, wird nur ein Schild gezeigt (das OSM-Schild, mit „Linie O3“ beim Antippen).
+- Quellenangabe bleibt: OpenStreetMap-Mitwirkende (ODbL).
+
 ## Akzeptanzkriterien
 
 - **HI-AK-20** (Vitest, Daten) Die Kacheln decken das ganze Stadtgebiet ab; es gibt mindestens
@@ -261,6 +284,14 @@ Die alten Kriterien HI-AK-01 bis HI-AK-11 (Raster, Matti, Haus, Berufe) entfalle
 - **HI-AK-41** (E2E) Mit vorgegebener Uhrzeit (Test-Hook, Montag 8:00) fahren Busse (Test-Hook:
   Zahl > 0); „🚌 Bus O3 finden“ fliegt hin, Antippen zeigt „O3 → …“; zu Fuß an einer Haltestelle
   ist das H-Schild zu sehen.
+- **HI-AK-42** (Vitest, Daten) Mindestens 180 Haltestellen im Gebiet, davon mindestens 100 mit
+  Wartehäuschen; Namen ohne Ziffern; die O3-Haltestelle „Stadtpark“ hat eine OSM-Haltestelle mit
+  gleichem Namen in höchstens 40 m; `index.json` wächst um höchstens 30 kB.
+- **HI-AK-43** (Vitest) Wartehäuschen: liegt längs zur nächsten Straße (Abweichung ≤ 15°), steht
+  nicht auf der Fahrbahn und nicht in einem Gebäude.
+- **HI-AK-44** (E2E) Von oben in 300 m Höhe sind H-Markierungen zu sehen (Test-Hook: Zahl > 0);
+  Antippen zeigt „Haltestelle …“; in 720 m Höhe keine Markierungen. Zu Fuß an einer Haltestelle
+  mit Häuschen werden Schild und Häuschen gezeichnet (Test-Hook: Zahl > 0).
 
 ## Nicht-Ziele (Version 2.0/2.1)
 
