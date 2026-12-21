@@ -10,6 +10,8 @@ import { idx, inBounds } from "./terrain.ts";
 import type { Fleet } from "./fleet.ts";
 import { shipType, tripMinutes } from "./ships.ts";
 import { berthOf } from "./shipview.ts";
+import { shipEcon } from "./balance.ts";
+import type { Economy } from "./economy.ts";
 
 export interface Tile {
   x: number;
@@ -299,6 +301,8 @@ export class Guests {
   constructor(
     private world: World,
     private fleet: Fleet,
+    /** Kasse (Einnahmen, Fahrtkosten, Preisfaktor); fehlt in Tests ohne Geld */
+    private econ?: Economy,
   ) {}
 
   /** Neues Spiel: alles leer, Rechnung ab `minute` */
@@ -398,6 +402,8 @@ export class Guests {
     const day = Math.floor(m / MINUTES_PER_DAY);
     const tod = m - day * MINUTES_PER_DAY;
     if (tod === 0) {
+      this.econ?.midnight(day);
+      this.chargeNight();
       this.today = { arrived: 0, left: 0, cancelled: 0 };
       this.cancelWaiting();
       this.book(m);
@@ -424,6 +430,17 @@ export class Guests {
     }
   }
 
+  /** Kurtaxe für die Nacht: jeder Gast mit Unterkunft auf der Insel */
+  private chargeNight() {
+    if (!this.econ) return;
+    let n = 0;
+    for (const g of this.list) {
+      if (g.house === null || g.state === "norddeich" || g.state === "faehre") continue;
+      n++;
+    }
+    this.econ.earn("kurtaxe", n * this.econ.prices.kurtaxe);
+  }
+
   /** Wer bis Mitternacht keinen Platz auf der Fähre bekommen hat, sagt ab */
   private cancelWaiting() {
     const before = this.list.length;
@@ -442,7 +459,8 @@ export class Guests {
       const n = h.rented - this.usedRooms(h);
       for (let k = 0; k < n; k++) free.push(h);
     }
-    let rooms = Math.round(free.length * SEASON_DEMAND[season] * BOOKING_RATE);
+    const factor = this.econ?.priceFactor() ?? 1;
+    let rooms = Math.round(free.length * SEASON_DEMAND[season] * BOOKING_RATE * factor);
     const s = this.stats();
     const room = Math.floor((MAX_PEOPLE - s.locals - s.onIsland - s.norddeich) / BEDS_PER_ROOM);
     rooms = Math.max(0, Math.min(rooms, room));
@@ -477,7 +495,10 @@ export class Guests {
       const t = shipType(s.type);
       const dur = tripMinutes(t);
       for (const trip of s.trips) {
-        if (trip.dep === m) this.board(s.uid, trip.from, t.pax, `${s.uid}:${trip.dep}`);
+        if (trip.dep === m) {
+          this.econ?.spend("fahrten", shipEcon(s.type).trip);
+          this.board(s.uid, trip.from, t.pax, `${s.uid}:${trip.dep}`);
+        }
         if (trip.dep + dur === m) this.land(s.uid, trip.from, k, m);
       }
     });
@@ -496,6 +517,7 @@ export class Guests {
       n++;
     }
     this.loads.set(key, n);
+    this.econ?.earn("hafen", n * this.econ.prices.hafen);
     if (n) this.version++;
   }
 
@@ -513,6 +535,7 @@ export class Guests {
       const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
       g.leaveDay = day + g.nights;
       this.today.arrived++;
+      this.econ?.earn("fahrpreis", this.econ.prices.fahrpreis);
       if (!h) {
         // Unterkunft abgerissen: gleich wieder zum Hafen
         g.house = null;

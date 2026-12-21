@@ -8,6 +8,9 @@ import { calendar, formatClock, tideTime } from "./logic/calendar.ts";
 import { FIGURE, MapScene, figureScale } from "./render/MapScene.ts";
 import { Guests } from "./logic/guests.ts";
 import { createInfo } from "./ui/info.ts";
+import { Economy } from "./logic/economy.ts";
+import { createMoney } from "./ui/money.ts";
+import { euro } from "./logic/balance.ts";
 import { tileToScreen } from "./logic/iso.ts";
 import { createHud } from "./ui/hud.ts";
 import { createBuildBar } from "./ui/buildbar.ts";
@@ -49,11 +52,12 @@ const clock = new Clock();
 const levelAt = (offset: number) => waterLevel(model, tideTime(clock.minute + offset));
 
 const world = new World(map);
-const tool = new BuildTool(world);
 const channel = computeChannel(map);
 const fleet = new Fleet(model, channel.sill, world);
+const economy = new Economy(world, fleet);
+const tool = new BuildTool(world, economy);
 const placer = new ShipPlacer(world, channel);
-const guests = new Guests(world, fleet);
+const guests = new Guests(world, fleet, economy);
 /** Kleidungsfarben der Gäste */
 const COLORS = [0xe4572e, 0x2e86ab, 0xf4c542, 0x76b041, 0xa23b72, 0xff8c42, 0x17bebb, 0xffffff];
 const scene = new MapScene();
@@ -125,6 +129,8 @@ const hud = createHud({
     info
       ? `${info.name || DEFAULT_NAME} · ${info.mode === "kreativ" ? "Kreativ" : "Wirtschaft"}`
       : "",
+  cash: () =>
+    info && economy.hasCash ? { text: `💰 ${euro(economy.cash)}`, minus: economy.cash < 0 } : null,
   people: () => {
     if (!info) return { line: "", details: [] };
     const s = guests.stats();
@@ -147,7 +153,7 @@ function save(): boolean {
   if (!info) return false;
   fleet.prune(clock.minute);
   guests.prune(clock.minute);
-  return writeStore(localStorage, snapshot(info, world, clock, fleet, guests), {
+  return writeStore(localStorage, snapshot(info, world, clock, fleet, guests, economy), {
     auto: true,
     slot: info.slot,
   });
@@ -167,6 +173,9 @@ const menu = createMenu({
     tool.select(null);
     timetable.close();
     infoBox.close();
+    money.close();
+    money.closeReport();
+    economy.reset(i.mode);
     fleet.clear();
     world.clear();
     buildStartTown(world);
@@ -185,7 +194,9 @@ const menu = createMenu({
     tool.select(null);
     timetable.close();
     infoBox.close();
-    info = applyState(s, world, clock, fleet, guests);
+    money.close();
+    money.closeReport();
+    info = applyState(s, world, clock, fleet, guests, economy);
     centerOnTown();
     lastSaveDay = Math.floor(clock.minute / SAVE_EVERY);
   },
@@ -197,9 +208,25 @@ const menu = createMenu({
 const SAVE_EVERY = 2 * 1440;
 let lastSaveDay = 0;
 
-const timetable = createTimetable({ layer: hud.layer, fleet, model, clock, guests });
+const timetable = createTimetable({ layer: hud.layer, fleet, model, clock, guests, economy });
+const money = createMoney({ layer: hud.layer, economy });
+// Monatsbericht erscheint im Modus Wirtschaft von selbst
+economy.onReport = (r) => {
+  if (economy.hasCash) money.openReport(r);
+};
 const infoBox = createInfo({ layer: hud.layer, world, guests, clock });
-const bar = createBuildBar(hud.layer, tool, () => timetable.toggle());
+const bar = createBuildBar(
+  hud.layer,
+  tool,
+  () => {
+    money.close();
+    timetable.toggle();
+  },
+  () => {
+    timetable.close();
+    money.toggle();
+  },
+);
 tool.onChange = () => {
   if (tool.active) infoBox.close();
   bar.update();
@@ -221,6 +248,7 @@ function loop(now: number) {
   hud.update();
   timetable.update();
   infoBox.update();
+  money.update();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -254,11 +282,14 @@ window.addEventListener("keydown", (e) => {
   else if (e.key === "f" || e.key === "F") {
     if (info) {
       tool.select(null);
+      money.close();
       timetable.toggle();
     }
     return;
   } else if (e.key === "Escape") {
-    if (timetable.isOpen) timetable.close();
+    if (money.reportOpen) money.closeReport();
+    else if (money.isOpen) money.close();
+    else if (timetable.isOpen) timetable.close();
     else if (infoBox.isOpen) infoBox.close();
     else if (tool.pending) tool.cancel();
     else if (tool.active) tool.select(null);
@@ -303,6 +334,14 @@ if (debugEnabled) {
         }),
         visibleGuests: guests.visible(clock.minute).map((v) => v.g.id),
         houseRooms: [...world.houses.values()].map((h) => ({ x: h.x, y: h.y, rented: h.rented })),
+        money: {
+          cash: economy.cash,
+          hasCash: economy.hasCash,
+          prices: { ...economy.prices },
+          factor: economy.priceFactor(),
+          month: economy.month,
+          reports: economy.reports.map((r) => r.month),
+        },
       };
     },
     freeLand: (w, h) => {

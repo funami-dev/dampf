@@ -510,3 +510,116 @@ test("TW-AK-35/36: Gäste kommen mit der Fähre, laufen sichtbar, Antippen zeigt
   expect(s3.guests.map((x) => x.name).sort()).toEqual(s2.guests.map((x) => x.name).sort());
   await expectNoErrors(errors);
 });
+
+/** neues Spiel im Modus Wirtschaft */
+async function openEconomy(page: Page) {
+  await load(page);
+  await press(page, "start-neu");
+  await press(page, "neu-wirtschaft");
+  await press(page, "neu-los");
+  await expect(page.getByTestId("menu")).toBeHidden();
+}
+
+test("TW-AK-37: Kasse in Wirtschaft, Bauen kostet, Kreativ ohne Kasse", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await openEconomy(page);
+  await page.getByTestId("tempo-0").click();
+  await expect(page.getByTestId("kasse")).toHaveText("💰 15,0 Mio. €");
+  const { at } = await buildSite(page);
+  await page.getByTestId("gruppe-wege").click();
+  await page.getByTestId("bau-sandweg").click();
+  const a = await at(0, 0);
+  const b = await at(5, 0);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 6 });
+  await expect(page.getByTestId("bau-hinweis")).toHaveText("Kosten: 1.200 €");
+  await page.mouse.up();
+  await page.getByTestId("gruppe-haeuser").click();
+  await page.getByTestId("bau-wohnhaus").click();
+  const h = await at(1, 1);
+  await page.mouse.move(h.x, h.y);
+  await expect(page.getByTestId("bau-hinweis")).toHaveText("Kosten: 250.000 €");
+  await page.mouse.click(h.x, h.y);
+  const m = (await state(page)).money;
+  expect(m.cash).toBe(15_000_000 - 1200 - 250_000);
+  expect(m.month.out.bau).toBe(251_200);
+  await expect(page.getByTestId("kasse")).toHaveText("💰 14,7 Mio. €");
+
+  // Kreativ: keine Kasse (Platz 1 ist belegt → überschreiben)
+  await load(page);
+  await page.getByTestId("start-neu").click();
+  await page.getByTestId("neu-los").click();
+  await page.getByTestId("ueberschreiben-ja").click();
+  await expect(page.getByTestId("menu")).toBeHidden();
+  await expect(page.getByTestId("kasse")).toBeHidden();
+  expect((await state(page)).money.hasCash).toBe(false);
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-38/39: Regler, Monatsbericht und Speichern", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await openEconomy(page);
+  await page.getByTestId("tempo-0").click();
+  await page.getByTestId("geld-knopf").click();
+  await expect(page.getByTestId("geld")).toBeVisible();
+  await expect(page.getByTestId("preisfaktor")).toHaveText(/100 %/);
+  await page.getByTestId("regler-kurtaxe").fill("6");
+  await expect(page.getByTestId("wert-kurtaxe")).toHaveText("6,00 €");
+  await page.getByTestId("regler-fahrpreis").fill("60");
+  await expect(page.getByTestId("wert-fahrpreis")).toHaveText("60 €");
+  const m = (await state(page)).money;
+  expect(m.prices).toEqual({ kurtaxe: 6, fahrpreis: 60, hafen: 1 });
+  expect(m.factor).toBeLessThan(1);
+  await expect(page.getByTestId("preisfaktor")).not.toHaveText(/100 %/);
+  await expect(page.getByTestId("bericht-zeigen")).toBeDisabled();
+  await page.getByTestId("geld-zu").click();
+
+  // eine Spielwoche vorspulen: Unterhalt wird abgebucht, Bericht erscheint
+  for (let d = 0; d < 7; d++) {
+    await page.evaluate(() => (window as unknown as Hooks).__dampf.skip(1440));
+    await expect.poll(async () => (await state(page)).day).toBe(d + 2);
+  }
+  await expect(page.getByTestId("bericht")).toBeVisible();
+  await expect(page.getByTestId("bericht")).toContainText("Monatsbericht – Monat 1");
+  await expect(page.getByTestId("bericht-ergebnis")).toHaveText(/^−[\d.]+ €$/);
+  await expect(page.getByTestId("bericht-verlauf")).toBeVisible();
+  const after = (await state(page)).money;
+  expect(after.reports).toEqual([1]);
+  expect(after.cash).toBeLessThan(15_000_000);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("bericht")).toBeHidden();
+  await page.getByTestId("geld-knopf").click();
+  await page.getByTestId("bericht-zeigen").click();
+  await expect(page.getByTestId("bericht")).toBeVisible();
+  await page.getByTestId("bericht-zu").click();
+
+  // gespeichert und wieder geladen
+  await page.keyboard.press("Escape");
+  await page.getByTestId("menu-knopf").click();
+  await page.getByTestId("menu-speichern").click();
+  await load(page);
+  await page.getByTestId("start-weiterspielen").click();
+  const loaded = (await state(page)).money;
+  expect(loaded.prices).toEqual({ kurtaxe: 6, fahrpreis: 60, hafen: 1 });
+  expect(loaded.reports).toEqual([1]);
+  expect(Math.abs(loaded.cash - after.cash)).toBeLessThan(1000);
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-23/38: Mobil – Geld-Fenster mit Reglern", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobil");
+  const errors = trackErrors(page);
+  await openEconomy(page);
+  await expect(page.getByTestId("kasse")).toBeInViewport();
+  await page.getByTestId("geld-knopf").tap();
+  await expect(page.getByTestId("geld")).toBeInViewport();
+  await expect(page.getByTestId("regler-kurtaxe")).toBeInViewport();
+  await page.getByTestId("regler-hafen").fill("2");
+  await expect(page.getByTestId("wert-hafen")).toHaveText("2,00 €");
+  await page.getByTestId("geld-zu").tap();
+  await expect(page.getByTestId("geld")).toBeHidden();
+  await expectNoErrors(errors);
+});

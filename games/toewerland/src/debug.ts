@@ -1,3 +1,5 @@
+import type { SliderId } from "./logic/balance.ts";
+import type { Ledger } from "./logic/economy.ts";
 import type { GuestState, GuestStats } from "./logic/guests.ts";
 /**
  * Lese- und Test-Schnittstelle für E2E-Tests. Nur aktiv mit ?e2e in der URL, damit der normale
@@ -29,6 +31,14 @@ export interface DebugHooks {
     /** IDs der Gäste, die gerade auf der Karte zu sehen sind */
     visibleGuests: number[];
     houseRooms: { x: number; y: number; rented: number }[];
+    money: {
+      cash: number;
+      hasCash: boolean;
+      prices: Record<SliderId, number>;
+      factor: number;
+      month: Ledger;
+      reports: number[];
+    };
   };
   /** Bildschirm-Position (Körpermitte) einer sichtbaren Gast-Figur */
   guestClient(id: number): { x: number; y: number } | null;

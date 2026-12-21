@@ -44,7 +44,12 @@ const GROUPS: Group[] = [
  * Bauleiste unten mit Gruppen (Spec Töwerland, „Dritte Stufe“): Antippen einer Gruppe klappt ihre
  * Werkzeuge auf. Dazu „✓“/„✗“ für Touch, ein Hinweis und der Knopf „Fahrplan“.
  */
-export function createBuildBar(layer: HTMLElement, tool: BuildTool, onTimetable: () => void) {
+export function createBuildBar(
+  layer: HTMLElement,
+  tool: BuildTool,
+  onTimetable: () => void,
+  onMoney: () => void,
+) {
   const wrap = document.createElement("div");
   wrap.className = "tw-build";
 
@@ -95,7 +100,11 @@ export function createBuildBar(layer: HTMLElement, tool: BuildTool, onTimetable:
     tool.select(null);
     onTimetable();
   });
-  bar.append(abriss, plan);
+  const money = iconButton("💶", "Geld", "geld-knopf", () => {
+    tool.select(null);
+    onMoney();
+  });
+  bar.append(abriss, plan, money);
 
   wrap.append(hint, confirmRow, toolRow, bar);
   layer.append(wrap);
@@ -112,8 +121,9 @@ export function createBuildBar(layer: HTMLElement, tool: BuildTool, onTimetable:
     }
     toolRow.hidden = open === null;
     confirmRow.hidden = !tool.pending;
-    hint.textContent = tool.hint;
-    hint.hidden = !tool.hint;
+    const text = tool.hint || tool.costHint();
+    hint.textContent = text;
+    hint.hidden = !text;
   }
   update();
   return {

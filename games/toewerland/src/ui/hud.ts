@@ -17,6 +17,8 @@ export interface HudOptions {
   player: () => string;
   /** Menschen auf der Insel: kurze Zeile und Einzelheiten (leer = ausblenden) */
   people: () => { line: string; details: string[] };
+  /** Kasse (nur Wirtschaft), sonst null */
+  cash: () => { text: string; minus: boolean } | null;
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = "") => {
@@ -48,7 +50,9 @@ export function createHud(o: HudOptions) {
     details.hidden = !details.hidden;
     update();
   });
-  info.append(date, time, player, people, details);
+  const cash = el("span", "tw-cash");
+  cash.dataset.testid = "kasse";
+  info.append(date, time, player, cash, people, details);
   const tide = el("div", "tw-panel tw-tide");
   const level = el("span", "tw-level");
   level.dataset.testid = "pegel";
@@ -114,6 +118,12 @@ export function createHud(o: HudOptions) {
     date.textContent = `Tag ${c.dayOfSeason} · ${c.season} · Jahr ${c.year}`;
     time.textContent = formatClock(c);
     player.textContent = o.player();
+    const money = o.cash();
+    cash.hidden = !money;
+    if (money) {
+      cash.textContent = money.text;
+      cash.classList.toggle("tw-minus", money.minus);
+    }
     const p = o.people();
     people.textContent = p.line;
     people.hidden = !p.line;

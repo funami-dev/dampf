@@ -461,3 +461,85 @@
     width: auto;
   }
 }
+.tw-money {
+  max-width: 520px;
+}
+.tw-money-cash {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.tw-minus {
+  color: #ff8a80;
+}
+.tw-money-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+.tw-money-slider input {
+  width: 100%;
+  accent-color: #ffd23f;
+  pointer-events: auto;
+}
+.tw-money-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tw-money-table {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.tw-money-head {
+  font-weight: 700;
+  margin-top: 4px;
+  opacity: 0.9;
+}
+.tw-money-sum {
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+  padding-top: 2px;
+  font-size: 14px;
+}
+.tw-report {
+  top: 70px;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(420px, calc(100% - 12px));
+  z-index: 16;
+}
+.tw-report[hidden] {
+  display: none;
+}
+.tw-report-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 80px;
+}
+.tw-report-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  flex: 1;
+  max-width: 36px;
+}
+.tw-report-bar {
+  width: 100%;
+  background: #6fcf73;
+  border-radius: 3px 3px 0 0;
+}
+.tw-report-bar.tw-minus-bar {
+  background: #ff8a80;
+}
+.tw-cash {
+  font-size: 13px;
+  font-weight: 700;
+}

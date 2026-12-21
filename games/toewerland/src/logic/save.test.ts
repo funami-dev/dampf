@@ -17,6 +17,8 @@ import { computeChannel } from "./channel.ts";
 import { Fleet } from "./fleet.ts";
 import { START_SHIP } from "./ships.ts";
 import { Guests } from "./guests.ts";
+import { Economy } from "./economy.ts";
+import { START_CAPITAL } from "./balance.ts";
 import { NORDERNEY_RIFFGAT } from "./tide.ts";
 import { parseIsland, type IslandMeta } from "./terrain.ts";
 
@@ -160,6 +162,35 @@ describe("Töwerland Speichern", () => {
       guests: { seed: 1, last: 0, list: [{}], loads: [], today: [0, 0, 0] },
     };
     expect(validate(bad)).toBeNull();
+  });
+
+  it("TW-AK-39: Kasse, Regler und Berichte werden mitgespeichert", () => {
+    const sill = computeChannel(map).sill;
+    const w = new World(map);
+    buildStartTown(w);
+    const f = new Fleet(NORDERNEY_RIFFGAT, sill, w);
+    const e = new Economy(w, f);
+    e.reset("wirtschaft");
+    e.spend("bau", 1_234_567);
+    e.setPrice("kurtaxe", 3.3);
+    e.midnight(7);
+    const clock = new Clock();
+    const info = { name: "A", mode: "wirtschaft" as const, slot: 1 as const };
+    const state = JSON.parse(JSON.stringify(snapshot(info, w, clock, f, undefined, e)));
+    expect(validate(state)).not.toBeNull();
+    const w2 = new World(map);
+    const f2 = new Fleet(NORDERNEY_RIFFGAT, sill, w2);
+    const e2 = new Economy(w2, f2);
+    applyState(state, w2, new Clock(), f2, undefined, e2);
+    expect(e2.cash).toBeCloseTo(e.cash);
+    expect(e2.prices.kurtaxe).toBe(3.3);
+    expect(e2.reports).toHaveLength(1);
+    expect(e2.hasCash).toBe(true);
+    // alter Spielstand ohne Geld: Startkapital
+    delete state.economy;
+    applyState(state, w2, new Clock(), f2, undefined, e2);
+    expect(e2.cash).toBe(START_CAPITAL);
+    expect(validate({ ...state, economy: { cash: 1 } })).toBeNull();
   });
 
   it("TW-AK-32: kaputte oder fremde Daten gelten als beschädigt, ohne Absturz", () => {

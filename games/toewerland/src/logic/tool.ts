@@ -13,6 +13,10 @@ import {
   type Tool,
   type World,
 } from "./build.ts";
+import { DEMOLISH_SHARE, HOUSE_PRICE, PIER_PRICE, euro, pathPrice } from "./balance.ts";
+import type { Economy } from "./economy.ts";
+
+export const NO_MONEY = "Zu wenig Geld in der Kasse";
 
 export interface PreviewTile extends Tile {
   ok: boolean;
@@ -31,7 +35,50 @@ export class BuildTool {
   private dragging = false;
   onChange: () => void = () => {};
 
-  constructor(private world: World) {}
+  constructor(
+    private world: World,
+    /** Kasse (fehlt in Tests ohne Geld) */
+    private econ?: Economy,
+  ) {}
+
+  /** Kacheln der aktuellen Aktion */
+  private tiles(): Tile[] {
+    if (!this.tool || !this.cursor) return [];
+    return this.isPathTool() && this.anchor ? pathLine(this.anchor, this.cursor) : [this.cursor];
+  }
+
+  /** Was die Aktion auf den Kacheln kostet (nur erlaubte Kacheln zählen) */
+  costAt(tool: Tool, tiles: Tile[]): number {
+    const w = this.world;
+    let n = 0;
+    for (const t of tiles) {
+      if (w.check(tool, t.x, t.y) !== "ok") continue;
+      const path = TOOL_PATH[tool];
+      const pier = pierSizeOf(tool);
+      if (path !== undefined) n += pathPrice(path);
+      else if (pier) n += PIER_PRICE[pier];
+      else if (tool === "abriss") n += demolishCost(w, t);
+      else n += HOUSE_PRICE[tool as HouseKind];
+    }
+    return n;
+  }
+
+  /** Kosten der Vorschau (0 ohne Werkzeug) */
+  cost(): number {
+    return this.tool ? this.costAt(this.tool, this.tiles()) : 0;
+  }
+
+  private affordable(): boolean {
+    return !this.econ || this.econ.canPay(this.cost());
+  }
+
+  /** Kosten-Hinweis, wenn es eine Kasse gibt und die Aktion geht */
+  costHint(): string {
+    if (!this.econ?.hasCash || this.hint) return "";
+    const c = this.cost();
+    if (!c) return "";
+    return this.affordable() ? `Kosten: ${euro(c)}` : NO_MONEY;
+  }
 
   get active(): boolean {
     return this.tool !== null;
@@ -60,7 +107,11 @@ export class BuildTool {
     if (!this.tool || !this.cursor) return [];
     const tiles =
       this.isPathTool() && this.anchor ? pathLine(this.anchor, this.cursor) : [this.cursor];
-    return tiles.map((t) => ({ ...t, ok: this.world.check(this.tool!, t.x, t.y) === "ok" }));
+    const money = this.affordable();
+    return tiles.map((t) => ({
+      ...t,
+      ok: money && this.world.check(this.tool!, t.x, t.y) === "ok",
+    }));
   }
 
   /** Maus bewegt sich (ohne Taste) oder Finger zieht eine Linie */
@@ -135,7 +186,7 @@ export class BuildTool {
     const tiles =
       this.isPathTool() && this.anchor ? pathLine(this.anchor, this.cursor) : [this.cursor];
     const reasons = tiles.map((t) => this.world.check(this.tool!, t.x, t.y));
-    if (reasons.some((r) => r === "ok")) return "";
+    if (reasons.some((r) => r === "ok")) return this.affordable() ? "" : NO_MONEY;
     const r = reasons.find((x) => x !== "gleich") ?? reasons[0]!;
     return REASON_TEXT[r];
   }
@@ -146,22 +197,39 @@ export class BuildTool {
     const c = this.cursor!;
     let reason: Reason;
     const path = TOOL_PATH[tool];
+    const cost = this.cost();
+    if (this.econ && !this.econ.canPay(cost)) {
+      this.hint = NO_MONEY;
+      return;
+    }
     if (path !== undefined) {
       const n = w.placePathLine(this.anchor ?? c, c, path);
       this.hint = n > 0 ? "" : this.firstProblem() || REASON_TEXT.gleich;
+      this.econ?.spend("bau", n * pathPrice(path));
       return;
     }
     const pier = pierSizeOf(tool);
     if (tool === "abriss") {
       reason = w.canDemolish(c.x, c.y);
-      if (reason === "ok") w.demolish(c.x, c.y);
+      if (reason === "ok" && w.demolish(c.x, c.y)) this.econ?.spend("abriss", cost);
     } else if (pier) {
       reason = w.canPier(c.x, c.y);
-      if (reason === "ok") w.placePier(c.x, c.y, pier);
+      if (reason === "ok" && w.placePier(c.x, c.y, pier)) this.econ?.spend("bau", cost);
     } else {
       reason = w.check(tool, c.x, c.y);
-      if (reason === "ok") w.placeHouse(c.x, c.y, tool as HouseKind);
+      if (reason === "ok" && w.placeHouse(c.x, c.y, tool as HouseKind)) {
+        this.econ?.spend("bau", cost);
+      }
     }
     this.hint = REASON_TEXT[reason];
   }
+}
+
+/** Abriss: 10 % des Baupreises von dem, was auf der Kachel zuerst abgerissen würde */
+export function demolishCost(w: World, t: Tile): number {
+  const pier = w.pierAt(t.x, t.y);
+  if (pier) return PIER_PRICE[pier.size] * DEMOLISH_SHARE;
+  const h = w.houseAt(t.x, t.y);
+  if (h) return HOUSE_PRICE[h.kind] * DEMOLISH_SHARE;
+  return pathPrice(w.pathAt(t.x, t.y)) * DEMOLISH_SHARE;
 }

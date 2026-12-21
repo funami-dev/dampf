@@ -10,8 +10,19 @@
   "status": "draft",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "changelog": [
+    {
+      "version": "0.7.0",
+      "date": "2026-12-21",
+      "time": "15:30",
+      "items": [
+        "Im Modus Wirtschaft hast du jetzt eine Kasse mit 15 Millionen Euro",
+        "Bauen und Schiffe kosten Geld, Gäste bringen Fahrpreis, Kurtaxe und Hafengebühr",
+        "Mit dem Knopf „Geld“ stellst du die Preise ein – zu teuer, und es kommen weniger Gäste",
+        "Jede Spielwoche gibt es einen Monatsbericht"
+      ]
+    },
     {
       "version": "0.6.0",
       "date": "2026-12-21",

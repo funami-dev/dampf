@@ -14,6 +14,7 @@ import type { Clock } from "./clock.ts";
 import type { Fleet, Place } from "./fleet.ts";
 import { SHIP_TYPES } from "./ships.ts";
 import { validGuests, type Guests, type SavedGuests } from "./guests.ts";
+import { validEconomy, type Economy, type SavedEconomy } from "./economy.ts";
 
 export const STORAGE_KEY = "dampf.toewerland.v1";
 export const SLOT_COUNT = 3;
@@ -44,6 +45,8 @@ export interface GameState {
   ships?: { type: string; start: Place; trips: [number, Place][] }[];
   /** ab Stufe 0.6 */
   guests?: SavedGuests;
+  /** ab Stufe 0.7 */
+  economy?: SavedEconomy;
   savedAt: number;
 }
 
@@ -67,6 +70,7 @@ export function snapshot(
   clock: Clock,
   fleet?: Fleet,
   guests?: Guests,
+  economy?: Economy,
 ): GameState {
   const paths: number[] = [];
   world.paths.forEach((k, i) => {
@@ -93,6 +97,7 @@ export function snapshot(
       trips: s.trips.map((t) => [t.dep, t.from] as [number, Place]),
     })),
     ...(guests ? { guests: guests.save() } : {}),
+    ...(economy ? { economy: economy.save() } : {}),
     savedAt: Date.now(),
   };
 }
@@ -104,6 +109,7 @@ export function applyState(
   clock: Clock,
   fleet?: Fleet,
   guests?: Guests,
+  economy?: Economy,
 ): GameInfo {
   fleet?.clear();
   world.clear();
@@ -131,6 +137,7 @@ export function applyState(
     );
   }
   world.version++;
+  economy?.load(s.mode, s.economy);
   if (guests) {
     if (s.guests) guests.load(s.guests);
     else guests.reset(s.minute);
@@ -181,6 +188,7 @@ export function validate(x: unknown): GameState | null {
     }
   }
   if (s.guests !== undefined && !validGuests(s.guests)) return null;
+  if (s.economy !== undefined && !validEconomy(s.economy)) return null;
   if (typeof s.savedAt !== "number") return null;
   return s as unknown as GameState;
 }

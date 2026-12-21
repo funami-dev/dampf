@@ -338,7 +338,7 @@ Einheimischen werden nur gezählt (sichtbar ab einer späteren Stufe).
 
 ### Fünfte Stufe: Geld (Version 0.7)
 
-Entwurf (Stand 21.12.2026). Noch ohne Strand (also ohne Strandkorbmiete), Laune, Balken und
+Vom Nutzer im Chat abgenommen am 21.12.2026. Noch ohne Strand (also ohne Strandkorbmiete), Laune, Balken und
 Baggern.
 
 - **Kasse:** Nur im Modus **Wirtschaft**. Startkapital **15 Mio. €** (reicht für einen großen

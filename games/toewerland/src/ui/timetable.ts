@@ -4,6 +4,8 @@ import { SHIP_TYPES, shipType, tripMinutes } from "../logic/ships.ts";
 import { waterLevel, windows, type TideModel } from "../logic/tide.ts";
 import type { Clock } from "../logic/clock.ts";
 import type { Guests } from "../logic/guests.ts";
+import type { Economy } from "../logic/economy.ts";
+import { SELL_SHARE, euro, shipEcon } from "../logic/balance.ts";
 
 export interface TimetableOptions {
   layer: HTMLElement;
@@ -11,6 +13,7 @@ export interface TimetableOptions {
   model: TideModel;
   clock: Clock;
   guests?: Guests;
+  economy?: Economy;
 }
 
 const SVGNS = "http://www.w3.org/2000/svg";
@@ -148,22 +151,31 @@ export function createTimetable(o: TimetableOptions) {
   function fleetList(): HTMLElement {
     const box = el("div", "tw-plan-fleet");
     const free = fleet.canAddShip();
+    const econ = o.economy;
     box.append(
       el(
         "p",
         "tw-plan-small",
-        free
-          ? "Schiff dazuholen (im Kreativ-Modus kostenlos):"
-          : "Kein freier Liegeplatz – baue einen weiteren oder größeren Anleger.",
+        !free
+          ? "Kein freier Liegeplatz – baue einen weiteren oder größeren Anleger."
+          : econ?.hasCash
+            ? `Schiff kaufen (in der Kasse: ${euro(econ.cash)}):`
+            : "Schiff dazuholen (im Kreativ-Modus kostenlos):",
       ),
     );
     for (const t of SHIP_TYPES) {
       const b = btn(
-        `${t.name} · ${t.pax} Plätze · Tiefgang ${fmtM(t.draft)} · ${t.knots} kn${t.estimated ? " (geschätzt)" : ""}`,
+        `${t.name} · ${t.pax} Plätze · Tiefgang ${fmtM(t.draft)} · ${t.knots} kn${t.estimated ? " (geschätzt)" : ""}${econ?.hasCash ? ` · ${euro(shipEcon(t.id).price)}` : ""}`,
         `flotte-${t.id}`,
         () => {
+          const price = shipEcon(t.id).price;
+          if (econ && !econ.canPay(price)) {
+            say("Zu wenig Geld in der Kasse.");
+            return;
+          }
           const added = fleet.addShip(t.id);
           if (added) {
+            econ?.spend("schiffe", econ.hasCash ? price : 0);
             uid = added.uid;
             showFleet = false;
             say(`${t.name} gehört jetzt zur Flotte.`);
@@ -171,7 +183,7 @@ export function createTimetable(o: TimetableOptions) {
         },
         "tw-plan-shipbtn",
       );
-      b.disabled = !free;
+      b.disabled = !free || (!!econ && !econ.canPay(shipEcon(t.id).price));
       box.append(b);
     }
     return box;
@@ -291,7 +303,9 @@ export function createTimetable(o: TimetableOptions) {
         btn("Schiff abgeben", "flotte-abgeben", () => {
           if (fleet.removeShip(s.uid, clock.minute)) {
             uid = fleet.ships[0]?.uid ?? 0;
-            say(`${t.name} wurde abgegeben.`);
+            const back = o.economy?.hasCash ? shipEcon(s.type).price * SELL_SHARE : 0;
+            if (back) o.economy!.refund("schiffe", back);
+            say(`${t.name} wurde abgegeben.${back ? ` ${euro(back)} zurück in die Kasse.` : ""}`);
           }
         }),
       );
