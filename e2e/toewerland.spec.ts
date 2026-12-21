@@ -347,6 +347,8 @@ test("TW-AK-06/08: Fahrplan mit Vorschlag, Wasser-Hinweis und fahrendem Schiff",
   test.skip(isMobile(page), "nur Desktop");
   const errors = trackErrors(page);
   await open(page);
+  // Zeit anhalten: sonst zeichnet der Fahrplan neu, während der Test misst
+  await page.getByTestId("tempo-0").click();
   await page.keyboard.press("f");
   await expect(page.getByTestId("fahrplan")).toBeVisible();
   const uid = (await state(page)).ships[0]!.uid;
@@ -363,6 +365,7 @@ test("TW-AK-06/08: Fahrplan mit Vorschlag, Wasser-Hinweis und fahrendem Schiff",
     [uid, Math.ceil((s0.minute + 60) / 5) * 5],
   );
   expect(dry).toBeGreaterThan(0);
+  await expect(page.getByTestId("fahrplan-leiste")).toBeVisible();
   const bar = (await page.getByTestId("fahrplan-leiste").boundingBox())!;
   await page.mouse.click(bar.x + ((dry - d0) / 1440) * bar.width, bar.y + bar.height - 10);
   await expect(page.getByTestId("fahrplan-hinweis")).toHaveText(/Zu wenig Wasser/);
