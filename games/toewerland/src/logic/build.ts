@@ -33,6 +33,8 @@ export const TOOL_PATH: Partial<Record<Tool, PathCode>> = {
 };
 
 export const HOUSE_ROOMS: Record<HouseKind, number> = { wohnhaus: 4, ferienhaus: 3, hotel: 10 };
+/** vermietete Zimmer eines neuen Wohnhauses */
+export const WOHNHAUS_RENTED = 1;
 export const HOUSE_KINDS = Object.keys(HOUSE_ROOMS) as HouseKind[];
 
 export interface House {
@@ -180,7 +182,8 @@ export class World {
       x,
       y,
       rooms,
-      rented: kind === "wohnhaus" ? 0 : rooms,
+      // Wohnhaus: 1 Zimmer vermietet (Spec „Vierte Stufe“), sonst alle
+      rented: kind === "wohnhaus" ? WOHNHAUS_RENTED : rooms,
     };
     this.houses.set(h.id, h);
     this.occ[idx(this.map, x, y)] = h.id;

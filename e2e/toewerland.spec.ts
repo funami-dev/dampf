@@ -407,3 +407,106 @@ test("TW-AK-23/33: Mobil – Fahrplan öffnen und Vorschlag antippen", async ({ 
   await expect(page.getByTestId("fahrplan")).toBeHidden();
   await expectNoErrors(errors);
 });
+
+const dampf = (page: Page) =>
+  ({
+    view: (x: number, y: number, z: number) =>
+      page.evaluate(
+        ([a, b, c]) => (window as unknown as Hooks).__dampf.view(a!, b!, c!),
+        [x, y, z],
+      ),
+    tile: (x: number, y: number) =>
+      page.evaluate(([a, b]) => (window as unknown as Hooks).__dampf.tileToClient(a!, b!), [x, y]),
+    skip: (m: number) => page.evaluate((v) => (window as unknown as Hooks).__dampf.skip(v), m),
+    guest: (id: number) =>
+      page.evaluate((v) => (window as unknown as Hooks).__dampf.guestClient(v), id),
+  }) as const;
+
+/** Ansicht auf eine Kachel und warten, bis die Kamera dort ist */
+async function lookAt(page: Page, x: number, y: number) {
+  await dampf(page).view(x, y, 2);
+  await expect.poll(async () => (await state(page)).center).toEqual({ x, y });
+}
+
+test("TW-AK-34: Wohnhaus antippen, vermietete Zimmer einstellen, Einheimische zählen", async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  await open(page);
+  await press(page, "tempo-0");
+  await expect(page.getByTestId("leute")).toHaveText(/^👥 30 · 🧳 0 · 🛏 \d+ frei$/);
+  const s = await state(page);
+  expect(s.people).toMatchObject({ locals: 30, beds: 40, norddeich: 8 });
+  const h = s.houses.find((x) => x.kind === "wohnhaus")!;
+  await lookAt(page, h.x, h.y);
+  const p = await dampf(page).tile(h.x, h.y);
+  if (isMobile(page)) await page.touchscreen.tap(p.x, p.y);
+  else await page.mouse.click(p.x, p.y);
+  await expect(page.getByTestId("info")).toBeVisible();
+  await expect(page.getByTestId("info-titel")).toHaveText("Wohnhaus");
+  const rented = Number(await page.getByTestId("info-vermietet").textContent());
+  await press(page, "info-plus");
+  await expect(page.getByTestId("info-vermietet")).toHaveText(String(rented + 1));
+  await expect(page.getByTestId("info-einheimische")).toHaveText(String(4 - rented - 1));
+  expect((await state(page)).people.locals).toBe(29);
+  if (isMobile(page)) await expect(page.getByTestId("info")).toBeInViewport();
+  await press(page, "leute");
+  await expect(page.getByTestId("leute-details")).toContainText("Einheimische: 29");
+  await press(page, "info-zu");
+  await expect(page.getByTestId("info")).toBeHidden();
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-35/36: Gäste kommen mit der Fähre, laufen sichtbar, Antippen zeigt den Gast", async ({
+  page,
+}) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId("tempo-0").click();
+  // ohne Fahrt kommt niemand
+  await dampf(page).skip(240);
+  await expect.poll(async () => (await state(page)).people.onIsland).toBe(0);
+
+  await page.getByTestId("fahrplan-knopf").click();
+  await page.getByTestId("fahrplan-vorschlag").click();
+  const s = await state(page);
+  const arrive = s.ships[0]!.trips.find((t) => t.from === "norddeich")!;
+  await dampf(page).skip(arrive.dep + 45 - s.minute + 2);
+  await expect.poll(async () => (await state(page)).people.onIsland).toBe(8);
+  // Fahrtenliste nennt die Gäste der Fahrt
+  await expect(page.getByTestId("fahrplan")).toContainText("8 Gäste");
+  await page.getByTestId("fahrplan-zu").click();
+
+  const s2 = await state(page);
+  expect(s2.visibleGuests.length).toBe(8);
+  const g = s2.guests.find((x) => x.id === s2.visibleGuests[0])!;
+  expect(g.state).toBe("kommt");
+  await lookAt(page, s2.piers[0]!.x, s2.piers[0]!.y);
+  const c = (await dampf(page).guest(g.id))!;
+  expect(c).not.toBeNull();
+  await page.mouse.click(c.x, c.y);
+  await expect(page.getByTestId("info-titel")).toHaveText(/\S+ \S+/);
+  const name = await page.getByTestId("info-titel").textContent();
+  expect(s2.guests.some((x) => x.name === name)).toBe(true);
+  await expect(page.getByTestId("info-art")).toHaveText("Gast");
+  await expect(page.getByTestId("info-naechte")).toHaveText(/^Nacht 1 von [3-7]$/);
+  await expect(page.getByTestId("info-tut")).toHaveText("geht zur Unterkunft");
+
+  // später sind alle im Zimmer und nicht mehr zu sehen
+  await dampf(page).skip(90);
+  await expect.poll(async () => (await state(page)).visibleGuests.length).toBe(0);
+  await expect(page.getByTestId("info-tut")).toHaveText("ist im Zimmer");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("info")).toBeHidden();
+
+  // gespeichert und wieder geladen
+  await page.getByTestId("menu-knopf").click();
+  await page.getByTestId("menu-speichern").click();
+  await load(page);
+  await page.getByTestId("start-weiterspielen").click();
+  const s3 = await state(page);
+  expect(s3.people.onIsland).toBe(8);
+  expect(s3.guests.map((x) => x.name).sort()).toEqual(s2.guests.map((x) => x.name).sort());
+  await expectNoErrors(errors);
+});

@@ -1,0 +1,155 @@
+import type { House, World } from "../logic/build.ts";
+import type { Clock } from "../logic/clock.ts";
+import { BEDS_PER_ROOM, HOUSE_NAME, RENT_TEXT, localsIn, type Guests } from "../logic/guests.ts";
+
+export interface InfoOptions {
+  layer: HTMLElement;
+  world: World;
+  guests: Guests;
+  clock: Clock;
+}
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = "") => {
+  const e = document.createElement(tag);
+  e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+};
+
+/**
+ * Infofenster (Spec Töwerland, „Vierte Stufe: Gäste“): ein Haus mit Zimmern, Einheimischen und
+ * Gästen (beim Wohnhaus mit „−“/„+“ für vermietete Zimmer) oder ein Gast mit Name, Unterkunft,
+ * Nächten und was er gerade tut.
+ */
+export function createInfo(o: InfoOptions) {
+  const panel = el("div", "tw-infobox");
+  panel.dataset.testid = "info";
+  panel.hidden = true;
+  o.layer.append(panel);
+
+  let house: number | null = null;
+  let guest: number | null = null;
+  let hint = "";
+  let key = "";
+
+  const row = (label: string, value: string, testid: string) => {
+    const r = el("div", "tw-info-row");
+    const v = el("span", "tw-info-val", value);
+    v.dataset.testid = testid;
+    r.append(el("span", "tw-info-label", label), v);
+    return r;
+  };
+
+  const btn = (text: string, label: string, testid: string, onClick: () => void) => {
+    const b = el("button", "tw-btn", text);
+    b.type = "button";
+    b.setAttribute("aria-label", label);
+    b.dataset.testid = testid;
+    b.addEventListener("click", onClick);
+    return b;
+  };
+
+  function houseView(h: House): HTMLElement[] {
+    const g = o.guests;
+    const title = el("strong", "tw-info-title", HOUSE_NAME[h.kind]);
+    title.dataset.testid = "info-titel";
+    const parts: HTMLElement[] = [title];
+    parts.push(row("Zimmer", String(h.rooms), "info-zimmer"));
+    if (h.kind === "wohnhaus") {
+      const rent = el("div", "tw-info-row");
+      const v = el("span", "tw-info-val", String(h.rented));
+      v.dataset.testid = "info-vermietet";
+      const set = (n: number) => {
+        const r = g.setRented(h, n);
+        hint = RENT_TEXT[r];
+        render(true);
+      };
+      rent.append(
+        el("span", "tw-info-label", "an Gäste vermietet"),
+        btn("−", "Ein Zimmer weniger vermieten", "info-minus", () => set(h.rented - 1)),
+        v,
+        btn("+", "Ein Zimmer mehr vermieten", "info-plus", () => set(h.rented + 1)),
+      );
+      parts.push(rent);
+      parts.push(row("Einheimische", String(localsIn(h)), "info-einheimische"));
+    }
+    parts.push(
+      row("Gäste jetzt / Betten", `${g.guestsIn(h)} / ${h.rented * BEDS_PER_ROOM}`, "info-gaeste"),
+    );
+    return parts;
+  }
+
+  function guestView(id: number): HTMLElement[] {
+    const g = o.guests.get(id);
+    if (!g) return [el("p", "tw-plan-small", "Dieser Gast ist abgereist.")];
+    const d = o.guests.describe(g, o.clock.minute);
+    const title = el("strong", "tw-info-title", d.name);
+    title.dataset.testid = "info-titel";
+    return [
+      title,
+      row("Art", "Gast", "info-art"),
+      row("Unterkunft", d.lodging, "info-unterkunft"),
+      row("Aufenthalt", d.nights, "info-naechte"),
+      row("Gerade", d.doing, "info-tut"),
+    ];
+  }
+
+  function render(force: boolean) {
+    if (panel.hidden) return;
+    const h = house !== null ? o.world.houses.get(house) : undefined;
+    if (house !== null && !h) {
+      close();
+      return;
+    }
+    const g = guest !== null ? o.guests.get(guest) : undefined;
+    const k = h
+      ? `h${h.id}:${h.rented}:${o.guests.version}:${hint}`
+      : g
+        ? `g${g.id}:${g.state}:${g.house}:${Math.floor(o.clock.minute / 60)}`
+        : `x${guest}`;
+    if (!force && k === key) return;
+    key = k;
+    const head = el("div", "tw-info-head");
+    const body = h ? houseView(h) : guestView(guest!);
+    head.append(body[0]!, btn("✕", "Schließen", "info-zu", close));
+    const msg = el("p", "tw-plan-hint", hint);
+    msg.dataset.testid = "info-hinweis";
+    panel.replaceChildren(head, ...body.slice(1), msg);
+  }
+
+  function showHouse(h: House) {
+    house = h.id;
+    guest = null;
+    hint = "";
+    panel.hidden = false;
+    render(true);
+  }
+
+  function showGuest(id: number) {
+    guest = id;
+    house = null;
+    hint = "";
+    panel.hidden = false;
+    render(true);
+  }
+
+  function close() {
+    panel.hidden = true;
+    house = null;
+    guest = null;
+  }
+
+  return {
+    showHouse,
+    showGuest,
+    close,
+    update: () => render(false),
+    get isOpen() {
+      return !panel.hidden;
+    },
+    /** gewählter Gast (für die Markierung auf der Karte) */
+    get guest() {
+      return guest;
+    },
+  };
+}

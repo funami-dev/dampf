@@ -74,7 +74,7 @@ describe("Töwerland Bauen", () => {
     expect(w.canHouse(m.x + 6, m.y + 1)).toBe("kein-weg");
     const h = w.placeHouse(m.x, m.y + 1, "wohnhaus")!;
     expect(h.rooms).toBe(4);
-    expect(h.rented).toBe(0);
+    expect(h.rented).toBe(1);
     const f = w.placeHouse(m.x + 1, m.y + 1, "ferienhaus")!;
     expect(f.rented).toBe(f.rooms);
     expect(w.canHouse(m.x, m.y + 1)).toBe("haus");

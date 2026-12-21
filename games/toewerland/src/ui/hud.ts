@@ -15,6 +15,8 @@ export interface HudOptions {
   onMenu: () => void;
   /** Name und Spielart für die Anzeige */
   player: () => string;
+  /** Menschen auf der Insel: kurze Zeile und Einzelheiten (leer = ausblenden) */
+  people: () => { line: string; details: string[] };
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = "") => {
@@ -35,7 +37,18 @@ export function createHud(o: HudOptions) {
   time.dataset.testid = "uhr";
   const player = el("span", "tw-player");
   player.dataset.testid = "spieler";
-  info.append(date, time, player);
+  const people = el("button", "tw-people");
+  people.type = "button";
+  people.dataset.testid = "leute";
+  people.setAttribute("aria-label", "Menschen auf der Insel");
+  const details = el("ul", "tw-people-details");
+  details.dataset.testid = "leute-details";
+  details.hidden = true;
+  people.addEventListener("click", () => {
+    details.hidden = !details.hidden;
+    update();
+  });
+  info.append(date, time, player, people, details);
   const tide = el("div", "tw-panel tw-tide");
   const level = el("span", "tw-level");
   level.dataset.testid = "pegel";
@@ -101,6 +114,16 @@ export function createHud(o: HudOptions) {
     date.textContent = `Tag ${c.dayOfSeason} · ${c.season} · Jahr ${c.year}`;
     time.textContent = formatClock(c);
     player.textContent = o.player();
+    const p = o.people();
+    people.textContent = p.line;
+    people.hidden = !p.line;
+    if (!details.hidden) {
+      const text = p.details.join("\n");
+      if (details.dataset.text !== text) {
+        details.dataset.text = text;
+        details.replaceChildren(...p.details.map((d) => el("li", "", d)));
+      }
+    }
     const lvl = Math.round(o.levelAt(0));
     const rising = o.levelAt(10) > o.levelAt(0);
     level.textContent = `Pegel ${lvl > 0 ? "+" : ""}${lvl} cm ${rising ? "↑" : "↓"}`;

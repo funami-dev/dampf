@@ -1,3 +1,4 @@
+import type { GuestState, GuestStats } from "./logic/guests.ts";
 /**
  * Lese- und Test-Schnittstelle für E2E-Tests. Nur aktiv mit ?e2e in der URL, damit der normale
  * Spielbetrieb keine Abkürzungen anbietet.
@@ -23,7 +24,14 @@ export interface DebugHooks {
     ships: { uid: number; type: string; status: string; trips: { dep: number; from: string }[] }[];
     /** Namen der Schiffe, die gerade auf der Karte zu sehen sind */
     visibleShips: string[];
+    people: GuestStats;
+    guests: { id: number; name: string; state: GuestState; house: number[] | null }[];
+    /** IDs der Gäste, die gerade auf der Karte zu sehen sind */
+    visibleGuests: number[];
+    houseRooms: { x: number; y: number; rented: number }[];
   };
+  /** Bildschirm-Position (Körpermitte) einer sichtbaren Gast-Figur */
+  guestClient(id: number): { x: number; y: number } | null;
   /** Liegt eine Fahrt mit dieser Abfahrt ganz im Tide-Fenster? */
   enoughWater(uid: number, dep: number): boolean;
   /** freies Wiesen-Rechteck (w × h) nahe dem Ort */

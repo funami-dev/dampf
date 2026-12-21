@@ -13,6 +13,7 @@ import {
 import type { Clock } from "./clock.ts";
 import type { Fleet, Place } from "./fleet.ts";
 import { SHIP_TYPES } from "./ships.ts";
+import { validGuests, type Guests, type SavedGuests } from "./guests.ts";
 
 export const STORAGE_KEY = "dampf.toewerland.v1";
 export const SLOT_COUNT = 3;
@@ -41,6 +42,8 @@ export interface GameState {
   /** ab Stufe 0.5 */
   piers?: { size: PierSize; x: number; y: number }[];
   ships?: { type: string; start: Place; trips: [number, Place][] }[];
+  /** ab Stufe 0.6 */
+  guests?: SavedGuests;
   savedAt: number;
 }
 
@@ -58,7 +61,13 @@ export interface GameInfo {
   slot: SlotNo;
 }
 
-export function snapshot(info: GameInfo, world: World, clock: Clock, fleet?: Fleet): GameState {
+export function snapshot(
+  info: GameInfo,
+  world: World,
+  clock: Clock,
+  fleet?: Fleet,
+  guests?: Guests,
+): GameState {
   const paths: number[] = [];
   world.paths.forEach((k, i) => {
     if (k) paths.push(i, k);
@@ -83,12 +92,19 @@ export function snapshot(info: GameInfo, world: World, clock: Clock, fleet?: Fle
       start: s.start,
       trips: s.trips.map((t) => [t.dep, t.from] as [number, Place]),
     })),
+    ...(guests ? { guests: guests.save() } : {}),
     savedAt: Date.now(),
   };
 }
 
 /** Spielstand in Welt und Uhr übernehmen */
-export function applyState(s: GameState, world: World, clock: Clock, fleet?: Fleet): GameInfo {
+export function applyState(
+  s: GameState,
+  world: World,
+  clock: Clock,
+  fleet?: Fleet,
+  guests?: Guests,
+): GameInfo {
   fleet?.clear();
   world.clear();
   const n = world.paths.length;
@@ -115,6 +131,10 @@ export function applyState(s: GameState, world: World, clock: Clock, fleet?: Fle
     );
   }
   world.version++;
+  if (guests) {
+    if (s.guests) guests.load(s.guests);
+    else guests.reset(s.minute);
+  }
   clock.minute = s.minute;
   clock.speed = s.speed;
   clock.paused = false;
@@ -160,6 +180,7 @@ export function validate(x: unknown): GameState | null {
       }
     }
   }
+  if (s.guests !== undefined && !validGuests(s.guests)) return null;
   if (typeof s.savedAt !== "number") return null;
   return s as unknown as GameState;
 }

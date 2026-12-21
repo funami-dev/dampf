@@ -294,7 +294,7 @@ Noch ohne Fahrgäste (die kommen mit der Menschen-Stufe), ohne Wartehalle, Bagge
 
 ### Vierte Stufe: Gäste (Version 0.6)
 
-Entwurf (Stand 21.12.2026). Noch ohne Geld, Regler, Laune, Strand, Wartehalle und Tagesgäste; die
+Vom Nutzer im Chat abgenommen am 21.12.2026. Noch ohne Geld, Regler, Laune, Strand, Wartehalle und Tagesgäste; die
 Einheimischen werden nur gezählt (sichtbar ab einer späteren Stufe).
 
 - **Zimmer und Betten:** Jedes Zimmer hat 2 Betten. Hotel klein 10 Zimmer (20 Betten),
@@ -308,7 +308,8 @@ Einheimischen werden nur gezählt (sichtbar ab einer späteren Stufe).
 - **Buchen:** Jeden Tag um 0 Uhr buchen neue Gäste freie Betten in **Paaren** (1 Zimmer = 2
   Gäste): Anzahl freie Zimmer × Saison (Sommer 100 %, Frühling und Herbst 50 %, Winter 10 %) ×
   0,4, gerundet. Die Gäste warten dann in Norddeich. Das Zufallsergebnis hängt nur vom Spielstand
-  ab (gleicher Stand → gleiche Gäste).
+  ab (gleicher Stand → gleiche Gäste). Beim Start eines neuen Spiels buchen die ersten Gäste sofort (sonst kämen
+  die ersten erst am zweiten Tag).
 - **Anreise:** Jede Fahrt ab Norddeich nimmt wartende Gäste mit, bis die Plätze des Schiffs voll
   sind (früheste Buchung zuerst). Wer bis Mitternacht keinen Platz bekommen hat, sagt ab; sein
   Zimmer wird wieder frei. Höchstens 5.000 Menschen auf der Insel: Dann bucht niemand mehr, und

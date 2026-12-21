@@ -5,7 +5,10 @@ import { parseIsland, type IslandMeta } from "./logic/terrain.ts";
 import { NORDERNEY_RIFFGAT, waterLevel } from "./logic/tide.ts";
 import { Clock } from "./logic/clock.ts";
 import { calendar, formatClock, tideTime } from "./logic/calendar.ts";
-import { MapScene } from "./render/MapScene.ts";
+import { FIGURE, MapScene, figureScale } from "./render/MapScene.ts";
+import { Guests } from "./logic/guests.ts";
+import { createInfo } from "./ui/info.ts";
+import { tileToScreen } from "./logic/iso.ts";
 import { createHud } from "./ui/hud.ts";
 import { createBuildBar } from "./ui/buildbar.ts";
 import { World, findFreeLand } from "./logic/build.ts";
@@ -50,6 +53,9 @@ const tool = new BuildTool(world);
 const channel = computeChannel(map);
 const fleet = new Fleet(model, channel.sill, world);
 const placer = new ShipPlacer(world, channel);
+const guests = new Guests(world, fleet);
+/** Kleidungsfarben der Gäste */
+const COLORS = [0xe4572e, 0x2e86ab, 0xf4c542, 0x76b041, 0xa23b72, 0xff8c42, 0x17bebb, 0xffffff];
 const scene = new MapScene();
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -66,7 +72,40 @@ game.scene.add("map", scene, true, {
   tool,
   frozen: () => menu.open,
   ships: () => placer.positions(fleet, clock.minute),
+  people: () =>
+    info
+      ? guests.visible(clock.minute).map((v) => ({
+          id: v.g.id,
+          x: v.x,
+          y: v.y,
+          color: COLORS[v.g.id % COLORS.length]!,
+          selected: infoBox.guest === v.g.id,
+        }))
+      : [],
+  pick: (wx: number, wy: number, tile: { x: number; y: number }) => pick(wx, wy, tile),
 });
+
+/** Antippen ohne Werkzeug: Gast (Figur) vor Haus, sonst Fenster zu */
+function pick(wx: number, wy: number, tile: { x: number; y: number }) {
+  if (!info) return;
+  const k = figureScale(scene.cameras.main.zoom);
+  let best: { id: number; d: number } | null = null;
+  for (const v of guests.visible(clock.minute)) {
+    const p = tileToScreen(v.x, v.y);
+    const dx = Math.abs(wx - p.sx);
+    const top = p.sy - (FIGURE.h + 6) * k;
+    if (dx > FIGURE.w * 1.5 * k || wy < top || wy > p.sy + 6 * k) continue;
+    const d = dx + Math.abs(wy - (p.sy - (FIGURE.h * k) / 2));
+    if (!best || d < best.d) best = { id: v.g.id, d };
+  }
+  if (best) {
+    infoBox.showGuest(best.id);
+    return;
+  }
+  const h = world.houseAt(tile.x, tile.y);
+  if (h) infoBox.showHouse(h);
+  else infoBox.close();
+}
 
 /** laufendes Spiel (null = noch keins gestartet) */
 let info: GameInfo | null = null;
@@ -86,13 +125,29 @@ const hud = createHud({
     info
       ? `${info.name || DEFAULT_NAME} · ${info.mode === "kreativ" ? "Kreativ" : "Wirtschaft"}`
       : "",
+  people: () => {
+    if (!info) return { line: "", details: [] };
+    const s = guests.stats();
+    return {
+      line: `👥 ${s.locals} · 🧳 ${s.onIsland} · 🛏 ${s.freeBeds} frei${s.full ? " · Insel voll" : ""}`,
+      details: [
+        `Einheimische: ${s.locals}`,
+        `Gäste auf der Insel: ${s.onIsland}`,
+        `Gästebetten: ${s.beds} (${s.freeBeds} frei)`,
+        `Gebucht, warten in Norddeich: ${s.norddeich}`,
+        `Warten am Anleger: ${s.waiting}`,
+        `Heute angereist: ${s.arrivedToday} · abgereist: ${s.leftToday} · abgesagt: ${s.cancelledToday}`,
+      ],
+    };
+  },
 });
 
 /** Speichern in den automatischen Stand und den Platz des Spiels */
 function save(): boolean {
   if (!info) return false;
   fleet.prune(clock.minute);
-  return writeStore(localStorage, snapshot(info, world, clock, fleet), {
+  guests.prune(clock.minute);
+  return writeStore(localStorage, snapshot(info, world, clock, fleet, guests), {
     auto: true,
     slot: info.slot,
   });
@@ -111,10 +166,14 @@ const menu = createMenu({
     info = i;
     tool.select(null);
     timetable.close();
+    infoBox.close();
     fleet.clear();
     world.clear();
     buildStartTown(world);
     fleet.addShip(START_SHIP);
+    // die ersten Gäste buchen gleich beim Start (sonst erst um Mitternacht)
+    guests.reset(START_MINUTE);
+    guests.book(START_MINUTE);
     clock.minute = START_MINUTE;
     clock.speed = 1;
     clock.paused = false;
@@ -125,7 +184,8 @@ const menu = createMenu({
   onLoad: (s) => {
     tool.select(null);
     timetable.close();
-    info = applyState(s, world, clock, fleet);
+    infoBox.close();
+    info = applyState(s, world, clock, fleet, guests);
     centerOnTown();
     lastSaveDay = Math.floor(clock.minute / SAVE_EVERY);
   },
@@ -137,9 +197,11 @@ const menu = createMenu({
 const SAVE_EVERY = 2 * 1440;
 let lastSaveDay = 0;
 
-const timetable = createTimetable({ layer: hud.layer, fleet, model, clock });
+const timetable = createTimetable({ layer: hud.layer, fleet, model, clock, guests });
+const infoBox = createInfo({ layer: hud.layer, world, guests, clock });
 const bar = createBuildBar(hud.layer, tool, () => timetable.toggle());
 tool.onChange = () => {
+  if (tool.active) infoBox.close();
   bar.update();
   scene.markPreview();
 };
@@ -149,6 +211,7 @@ function loop(now: number) {
   if (!menu.open) clock.tick(now - last);
   last = now;
   if (info && !menu.open) {
+    guests.advance(clock.minute);
     const k = Math.floor(clock.minute / SAVE_EVERY);
     if (k !== lastSaveDay) {
       lastSaveDay = k;
@@ -157,6 +220,7 @@ function loop(now: number) {
   }
   hud.update();
   timetable.update();
+  infoBox.update();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -195,6 +259,7 @@ window.addEventListener("keydown", (e) => {
     return;
   } else if (e.key === "Escape") {
     if (timetable.isOpen) timetable.close();
+    else if (infoBox.isOpen) infoBox.close();
     else if (tool.pending) tool.cancel();
     else if (tool.active) tool.select(null);
     else if (info) menu.openMenu();
@@ -231,6 +296,13 @@ if (debugEnabled) {
           trips: s.trips.map((t) => ({ dep: t.dep, from: t.from })),
         })),
         visibleShips: placer.positions(fleet, clock.minute).map((p) => p.name),
+        people: guests.stats(),
+        guests: guests.list.map((g) => {
+          const h = g.house !== null ? world.houses.get(g.house) : undefined;
+          return { id: g.id, name: g.name, state: g.state, house: h ? [h.x, h.y] : null };
+        }),
+        visibleGuests: guests.visible(clock.minute).map((v) => v.g.id),
+        houseRooms: [...world.houses.values()].map((h) => ({ x: h.x, y: h.y, rented: h.rented })),
       };
     },
     freeLand: (w, h) => {
@@ -242,6 +314,13 @@ if (debugEnabled) {
       scene.centerOn(x, y);
     },
     tileToClient: (x, y) => scene.tileToClient(x, y),
+    guestClient: (id) => {
+      const v = guests.visible(clock.minute).find((x) => x.g.id === id);
+      if (!v) return null;
+      const p = scene.tileToClient(v.x, v.y);
+      const k = figureScale(scene.cameras.main.zoom) * scene.cameras.main.zoom;
+      return { x: p.x, y: p.y - (FIGURE.h * k) / 2 };
+    },
     pathAt: (x, y) => world.pathAt(x, y),
     enoughWater: (uid, dep) => fleet.enoughWater(fleet.typeOf(uid), dep),
     skip: (minutes) => {

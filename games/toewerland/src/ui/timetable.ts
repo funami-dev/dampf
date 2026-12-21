@@ -3,12 +3,14 @@ import { TRIP_TEXT, PLAN_DAYS, type Fleet, type OwnedShip, type Trip } from "../
 import { SHIP_TYPES, shipType, tripMinutes } from "../logic/ships.ts";
 import { waterLevel, windows, type TideModel } from "../logic/tide.ts";
 import type { Clock } from "../logic/clock.ts";
+import type { Guests } from "../logic/guests.ts";
 
 export interface TimetableOptions {
   layer: HTMLElement;
   fleet: Fleet;
   model: TideModel;
   clock: Clock;
+  guests?: Guests;
 }
 
 const SVGNS = "http://www.w3.org/2000/svg";
@@ -24,13 +26,14 @@ const fmtM = (cm: number) => `${(cm / 100).toFixed(2).replace(".", ",")} m`;
 const clockAt = (m: number) => formatClock(calendar(m));
 
 /** Text für den Zustand eines Schiffs */
-export function shipStatus(fleet: Fleet, s: OwnedShip, now: number): string {
+export function shipStatus(fleet: Fleet, s: OwnedShip, now: number, aboard = 0): string {
   const st = fleet.state(s, now);
   if (st.kind === "juist") return "liegt in Juist";
   if (st.kind === "norddeich") return "liegt in Norddeich";
   const to = st.trip.from === "juist" ? "Norddeich" : "Juist";
   const left = Math.ceil(st.minutes * (1 - st.progress));
-  return `unterwegs nach ${to} (noch ${left} min)`;
+  const pax = aboard ? `, ${aboard} ${aboard === 1 ? "Gast" : "Gäste"} an Bord` : "";
+  return `unterwegs nach ${to} (noch ${left} min${pax})`;
 }
 
 /**
@@ -86,7 +89,7 @@ export function createTimetable(o: TimetableOptions) {
     const s = ship();
     if (s) uid = s.uid;
     // Neu zeichnen bei Änderungen oder alle 5 Spielminuten (Jetzt-Linie, Zustand)
-    const key = `${fleet.version}|${day()}|${uid}|${Math.floor(clock.minute / 5)}|${showFleet}|${dayOffset}`;
+    const key = `${fleet.version}|${day()}|${uid}|${Math.floor(clock.minute / 5)}|${showFleet}|${dayOffset}|${o.guests?.version ?? 0}`;
     if (!force && key === drawnKey) return;
     drawnKey = key;
 
@@ -117,7 +120,11 @@ export function createTimetable(o: TimetableOptions) {
         say("");
       });
       b.setAttribute("aria-pressed", String(sh.uid === uid));
-      const st = el("span", "tw-plan-status", shipStatus(fleet, sh, clock.minute));
+      const st = el(
+        "span",
+        "tw-plan-status",
+        shipStatus(fleet, sh, clock.minute, o.guests?.aboard(sh.uid) ?? 0),
+      );
       st.dataset.testid = `schiff-status-${sh.uid}`;
       b.append(st);
       tabs.append(b);
@@ -233,7 +240,13 @@ export function createTimetable(o: TimetableOptions) {
     trips.forEach((tr, i) => {
       const to = tr.from === "juist" ? "Norddeich" : "Juist";
       const from = tr.from === "juist" ? "Juist" : "Norddeich";
-      const li = el("li", "", `ab ${from} ${clockAt(tr.dep)} → an ${to} ${clockAt(tr.dep + dur)}`);
+      const load = o.guests?.loads.get(`${s.uid}:${tr.dep}`);
+      const pax = load === undefined ? "" : ` · ${load} ${load === 1 ? "Gast" : "Gäste"}`;
+      const li = el(
+        "li",
+        "",
+        `ab ${from} ${clockAt(tr.dep)} → an ${to} ${clockAt(tr.dep + dur)}${pax}`,
+      );
       li.dataset.testid = `fahrt-${i}`;
       if (tr === selected) li.className = "tw-plan-sel";
       list.append(li);

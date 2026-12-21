@@ -33,6 +33,18 @@ function along(route: Tile[], f: number): { x: number; y: number; dx: number; dy
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, dx: b.x - a.x, dy: b.y - a.y };
 }
 
+/** Liegeplätze der Reihe nach verteilt: Schiff k → Anleger und Platz */
+export function berthOf(world: World, k: number): { pier: Pier; slot: number } | null {
+  let n = k;
+  const piers = [...world.piers.values()].sort((a, b) => a.id - b.id);
+  for (const p of piers) {
+    const b = PIER_BERTHS[p.size];
+    if (n < b) return { pier: p, slot: n };
+    n -= b;
+  }
+  return null;
+}
+
 export class ShipPlacer {
   private routes = new Map<number, Tile[]>();
   private version = -1;
@@ -55,22 +67,10 @@ export class ShipPlacer {
     return r;
   }
 
-  /** Liegeplätze der Reihe nach verteilt: Schiff k → Anleger und Platz */
-  private berth(k: number): { pier: Pier; slot: number } | null {
-    let n = k;
-    const piers = [...this.world.piers.values()].sort((a, b) => a.id - b.id);
-    for (const p of piers) {
-      const b = PIER_BERTHS[p.size];
-      if (n < b) return { pier: p, slot: n };
-      n -= b;
-    }
-    return null;
-  }
-
   positions(fleet: Fleet, minute: number): ShipPos[] {
     const out: ShipPos[] = [];
     fleet.ships.forEach((s, k) => {
-      const place = this.berth(k);
+      const place = berthOf(this.world, k);
       if (!place) return;
       const t = shipType(s.type);
       const route = this.route(place.pier);

@@ -48,7 +48,26 @@ export interface MapSceneData {
   frozen: () => boolean;
   /** sichtbare Schiffe (Kachel-Koordinaten als Kommazahlen) */
   ships: () => ShipView[];
+  /** sichtbare Menschen (Kachel-Koordinaten als Kommazahlen) */
+  people: () => PersonView[];
+  /** Tippen/Klicken ohne Werkzeug: Welt-Pixel und Kachel */
+  pick: (wx: number, wy: number, tile: { x: number; y: number }) => void;
 }
+
+export interface PersonView {
+  id: number;
+  x: number;
+  y: number;
+  /** Kleidungsfarbe */
+  color: number;
+  selected: boolean;
+}
+
+/** Figur: Füße auf der Kachel-Position, Körper darüber (Welt-Pixel bei Zoom 1) */
+export const FIGURE = { w: 10, h: 32 };
+
+/** Figuren-Maßstab je Zoom, damit sie weit draußen nicht verschwinden */
+export const figureScale = (zoom: number) => Math.max(1, 0.5 / zoom);
 
 export interface ShipView {
   uid: number;
@@ -90,6 +109,7 @@ export class MapScene extends Phaser.Scene {
   private objects!: Phaser.GameObjects.Graphics;
   private previewG!: Phaser.GameObjects.Graphics;
   private shipG!: Phaser.GameObjects.Graphics;
+  private peopleG!: Phaser.GameObjects.Graphics;
   private shipLabels = new Map<number, Phaser.GameObjects.Text>();
   private previewDirty = true;
   private drawn = {
@@ -125,6 +145,7 @@ export class MapScene extends Phaser.Scene {
     this.objects = this.add.graphics().setDepth(5);
     this.previewG = this.add.graphics().setDepth(8);
     this.shipG = this.add.graphics().setDepth(6);
+    this.peopleG = this.add.graphics().setDepth(7);
     this.input.mouse?.disableContextMenu();
     const cam = this.cameras.main;
     cam.setBackgroundColor(0x3a6f99);
@@ -193,6 +214,9 @@ export class MapScene extends Phaser.Scene {
         tool.mouseUp(this.tileAt(p));
       } else if (this.drag && !this.drag.moved && !this.pinch && tool.active && p.wasTouch) {
         tool.tap(this.tileAt(p));
+      } else if (this.drag && !this.drag.moved && !this.pinch && !tool.active) {
+        const w = this.cameras.main.getWorldPoint(p.x, p.y);
+        this.data_.pick(w.x, w.y, this.tileAt(p));
       }
       if (touches.length < 2) this.pinch = null;
       if (touches.length === 0) this.drag = null;
@@ -286,6 +310,35 @@ export class MapScene extends Phaser.Scene {
     this.redraw(false);
     if (this.previewDirty) this.drawPreview();
     this.drawShips();
+    this.drawPeople();
+  }
+
+  /** Menschen jedes Bild neu, nur im Bildausschnitt */
+  private drawPeople() {
+    const g = this.peopleG;
+    g.clear();
+    const cam = this.cameras.main;
+    const v = cam.worldView;
+    const k = figureScale(cam.zoom);
+    const w = FIGURE.w * k;
+    const h = FIGURE.h * k;
+    for (const p of this.data_.people()) {
+      const { sx, sy } = tileToScreen(p.x, p.y);
+      if (sx < v.x - w || sx > v.right + w || sy < v.y || sy > v.bottom + h) continue;
+      if (p.selected) {
+        g.lineStyle(3 * k, 0xffd23f, 1);
+        g.strokeEllipse(sx, sy, w * 2.4, w * 1.2);
+      }
+      // Schatten, Beine, Körper, Kopf
+      g.fillStyle(0x000000, 0.25);
+      g.fillEllipse(sx, sy, w * 1.4, w * 0.6);
+      g.fillStyle(0x2d3a4a, 1);
+      g.fillRect(sx - w * 0.4, sy - h * 0.3, w * 0.8, h * 0.3);
+      g.fillStyle(p.color, 1);
+      g.fillRect(sx - w / 2, sy - h * 0.72, w, h * 0.45);
+      g.fillStyle(0xf1c7a1, 1);
+      g.fillCircle(sx, sy - h * 0.84, w * 0.45);
+    }
   }
 
   /** Schiffe jedes Bild neu (es sind nur wenige) */

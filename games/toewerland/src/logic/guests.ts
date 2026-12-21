@@ -1,0 +1,804 @@
+/**
+ * Gäste (Spec Töwerland, „Vierte Stufe: Gäste“): buchen freie Zimmer, warten in Norddeich, kommen
+ * mit der Fähre, gehen über die Wege zur Unterkunft, spazieren, reisen nach 3–7 Nächten wieder ab.
+ * Gerechnet wird in ganzen Spielminuten; die Lage beim Gehen wird für das Zeichnen zwischen den
+ * Minuten berechnet. Reine Logik ohne Grafik.
+ */
+import { MINUTES_PER_DAY, calendar, type Season } from "./calendar.ts";
+import { Path, type House, type Pier, type World } from "./build.ts";
+import { idx, inBounds } from "./terrain.ts";
+import type { Fleet } from "./fleet.ts";
+import { shipType, tripMinutes } from "./ships.ts";
+import { berthOf } from "./shipview.ts";
+
+export interface Tile {
+  x: number;
+  y: number;
+}
+
+/** Betten je Zimmer */
+export const BEDS_PER_ROOM = 2;
+/** höchstens so viele Menschen gleichzeitig auf der Insel */
+export const MAX_PEOPLE = 5000;
+/** Anteil der freien Zimmer, die an einem Tag gebucht werden (bei 100 % Saison) */
+export const BOOKING_RATE = 0.4;
+export const SEASON_DEMAND: Record<Season, number> = {
+  Sommer: 1,
+  Frühling: 0.5,
+  Herbst: 0.5,
+  Winter: 0.1,
+};
+export const MIN_NIGHTS = 3;
+export const MAX_NIGHTS = 7;
+/** Abreise: Unterkunft verlassen um 8 Uhr */
+export const LEAVE_MINUTE = 8 * 60;
+/** Spaziergang zwischen 9 und 17 Uhr */
+const WALK_FROM = 9 * 60;
+const WALK_SPAN = 8 * 60;
+/** so weit (Kacheln über Wege) geht ein Spaziergang höchstens */
+const STROLL_RANGE = 30;
+
+/** Kacheln je Spielminute nach Wegart */
+export const WALK_SPEED: Record<number, number> = {
+  [Path.None]: 3,
+  [Path.Sand]: 3,
+  [Path.Bohlen]: 4,
+  [Path.Pflaster]: 5,
+};
+
+export type GuestState =
+  | "norddeich" // gebucht, wartet in Norddeich
+  | "faehre" // an Bord
+  | "kommt" // geht vom Anleger zur Unterkunft
+  | "zimmer"
+  | "spaziert"
+  | "geht" // geht zum Hafen (Abreise)
+  | "wartet"; // wartet am Anleger
+
+export const STATE_TEXT: Record<GuestState, string> = {
+  norddeich: "wartet in Norddeich auf die Fähre",
+  faehre: "ist auf der Fähre",
+  kommt: "geht zur Unterkunft",
+  zimmer: "ist im Zimmer",
+  spaziert: "macht einen Spaziergang",
+  geht: "geht zum Hafen",
+  wartet: "wartet am Anleger",
+};
+
+export interface Walk {
+  tiles: Tile[];
+  /** Ankunftszeit an jeder Kachel in Minuten ab Start */
+  times: number[];
+  t0: number;
+}
+
+export interface Guest {
+  id: number;
+  name: string;
+  /** Unterkunft (Haus-ID) oder null nach dem Auszug */
+  house: number | null;
+  nights: number;
+  /** Tag (ab 0) der Abreise; gesetzt bei der Ankunft */
+  leaveDay: number;
+  state: GuestState;
+  /** Schiff, auf dem der Gast ist (bei „faehre“) */
+  ship: number;
+  /** fährt gerade ab (an Bord ab Juist) */
+  leaving: boolean;
+  walk: Walk | null;
+  /** Tag des letzten Spaziergangs */
+  walked: number;
+  /** wo er wartet (Anleger) */
+  at: Tile | null;
+}
+
+export interface GuestStats {
+  locals: number;
+  onIsland: number;
+  beds: number;
+  freeBeds: number;
+  norddeich: number;
+  waiting: number;
+  arrivedToday: number;
+  leftToday: number;
+  cancelledToday: number;
+  full: boolean;
+}
+
+/** gespeicherte Form eines Gasts (Unterkunft als Kachel) */
+export interface SavedGuest {
+  name: string;
+  house: [number, number] | null;
+  nights: number;
+  leaveDay: number;
+  state: GuestState;
+  ship: number;
+  leaving: boolean;
+  walked: number;
+}
+
+export interface SavedGuests {
+  seed: number;
+  last: number;
+  list: SavedGuest[];
+  loads: [string, number][];
+  today: [number, number, number];
+}
+
+const FIRST = [
+  "Anna",
+  "Ben",
+  "Clara",
+  "David",
+  "Emma",
+  "Finn",
+  "Greta",
+  "Hannes",
+  "Ida",
+  "Jonas",
+  "Karla",
+  "Lukas",
+  "Mia",
+  "Noah",
+  "Ole",
+  "Paula",
+  "Quirin",
+  "Rieke",
+  "Simon",
+  "Tilda",
+  "Uwe",
+  "Vera",
+  "Wiebke",
+  "Xaver",
+  "Yara",
+  "Zoe",
+  "Lotta",
+  "Mats",
+  "Frieda",
+  "Theo",
+  "Hanna",
+  "Jan",
+  "Merle",
+  "Piet",
+  "Sanne",
+  "Tjark",
+  "Inke",
+  "Hauke",
+  "Smilla",
+  "Bente",
+];
+const LAST = [
+  "Albers",
+  "Brandt",
+  "Claßen",
+  "Dirks",
+  "Eilers",
+  "Frerichs",
+  "Gerdes",
+  "Hinrichs",
+  "Janssen",
+  "Kruse",
+  "Lüken",
+  "Meyer",
+  "Neumann",
+  "Oltmanns",
+  "Peters",
+  "Rösing",
+  "Schmidt",
+  "Tammen",
+  "Ulrichs",
+  "Vogel",
+  "Wilts",
+  "Ziegler",
+  "Becker",
+  "Hoffmann",
+  "Krüger",
+  "Lange",
+  "Möller",
+  "Schulz",
+  "Wagner",
+  "Weber",
+];
+
+/** kleiner, speicherbarer Zufallsgenerator (mulberry32) */
+function nextRandom(state: { seed: number }): number {
+  state.seed = (state.seed + 0x6d2b79f5) | 0;
+  let t = state.seed;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** Minute des Spaziergangs eines Gasts an einem Tag (fest, ohne Zufallszustand) */
+function strollMinute(id: number, day: number): number {
+  let h = Math.imul(id ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(day + 1, 0xc2b2ae35);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0x27d4eb2f);
+  h ^= h >>> 16;
+  return WALK_FROM + ((h >>> 0) % WALK_SPAN);
+}
+
+const isWohn = (h: House) => h.kind === "wohnhaus";
+
+/** Einheimische in einem Haus (1 je nicht vermietetem Zimmer im Wohnhaus) */
+export const localsIn = (h: House) => (isWohn(h) ? h.rooms - h.rented : 0);
+
+export type RentResult = "ok" | "belegt" | "grenze" | "keins";
+export const RENT_TEXT: Record<RentResult, string> = {
+  ok: "",
+  belegt: "In diesem Zimmer wohnen gerade Gäste – erst nach der Abreise",
+  grenze: "Mehr Zimmer hat das Haus nicht",
+  keins: "Hier werden alle Zimmer an Gäste vermietet",
+};
+
+/** Gehweg über Wege (kürzester Weg, 4 Nachbarn); null, wenn es keinen gibt */
+export function findRoute(world: World, from: Tile, to: Tile): Tile[] | null {
+  const m = world.map;
+  if (!inBounds(m, from.x, from.y) || !inBounds(m, to.x, to.y)) return null;
+  const start = idx(m, from.x, from.y);
+  const goal = idx(m, to.x, to.y);
+  if (start === goal) return [from];
+  const prev = new Map<number, number>([[start, -1]]);
+  const queue = [start];
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q]!;
+    const x = i % m.w;
+    const y = (i - x) / m.w;
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (!inBounds(m, nx, ny)) continue;
+      const j = idx(m, nx, ny);
+      if (prev.has(j)) continue;
+      if (j !== goal && !world.paths[j]) continue;
+      prev.set(j, i);
+      if (j === goal) return unwind(prev, goal, m.w);
+      queue.push(j);
+    }
+  }
+  return null;
+}
+
+const DIRS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+function unwind(prev: Map<number, number>, end: number, w: number): Tile[] {
+  const out: Tile[] = [];
+  for (let i = end; i !== -1; i = prev.get(i)!) out.push({ x: i % w, y: Math.floor(i / w) });
+  return out.reverse();
+}
+
+/** gerade Linie (querfeldein), wenn es keinen Weg gibt */
+function straight(a: Tile, b: Tile): Tile[] {
+  const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y), 1);
+  const out: Tile[] = [];
+  for (let k = 0; k <= n; k++) {
+    out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+  }
+  return out;
+}
+
+export class Guests {
+  readonly list: Guest[] = [];
+  private nextId = 1;
+  private rng = { seed: 1 };
+  /** zuletzt gerechnete Spielminute */
+  last = 0;
+  /** Gäste je Fahrt („uid:Abfahrt“) */
+  readonly loads = new Map<string, number>();
+  private today = { arrived: 0, left: 0, cancelled: 0 };
+  private routes = new Map<string, Tile[]>();
+  private routesVersion = -1;
+  /** zählt jede Änderung hoch (für die Anzeige) */
+  version = 0;
+
+  constructor(
+    private world: World,
+    private fleet: Fleet,
+  ) {}
+
+  /** Neues Spiel: alles leer, Rechnung ab `minute` */
+  reset(minute: number, seed = 1) {
+    this.list.length = 0;
+    this.nextId = 1;
+    this.rng.seed = seed;
+    this.last = Math.floor(minute);
+    this.loads.clear();
+    this.today = { arrived: 0, left: 0, cancelled: 0 };
+    this.version++;
+  }
+
+  private random(): number {
+    return nextRandom(this.rng);
+  }
+
+  /** Zimmer eines Hauses, die gerade Gäste belegen (gebucht bis Auszug) */
+  usedRooms(h: House): number {
+    let n = 0;
+    for (const g of this.list) if (g.house === h.id) n++;
+    return Math.ceil(n / BEDS_PER_ROOM);
+  }
+
+  guestsIn(h: House): number {
+    let n = 0;
+    for (const g of this.list) {
+      if (
+        g.house === h.id &&
+        (g.state === "zimmer" || g.state === "spaziert" || g.state === "kommt")
+      )
+        n++;
+    }
+    return n;
+  }
+
+  /** vermietete Zimmer eines Wohnhauses einstellen */
+  setRented(h: House, n: number): RentResult {
+    if (!isWohn(h)) return "keins";
+    if (n < 0 || n > h.rooms) return "grenze";
+    if (n < this.usedRooms(h)) return "belegt";
+    h.rented = n;
+    this.world.version++;
+    this.version++;
+    return "ok";
+  }
+
+  stats(): GuestStats {
+    let locals = 0;
+    let beds = 0;
+    let used = 0;
+    for (const h of this.world.houses.values()) {
+      locals += localsIn(h);
+      beds += h.rented * BEDS_PER_ROOM;
+      used += Math.min(h.rented, this.usedRooms(h)) * BEDS_PER_ROOM;
+    }
+    let onIsland = 0;
+    let norddeich = 0;
+    let waiting = 0;
+    for (const g of this.list) {
+      if (g.state === "norddeich") norddeich++;
+      else if (g.state === "faehre") continue;
+      else onIsland++;
+      if (g.state === "wartet") waiting++;
+    }
+    return {
+      locals,
+      onIsland,
+      beds,
+      freeBeds: Math.max(0, beds - used),
+      norddeich,
+      waiting,
+      arrivedToday: this.today.arrived,
+      leftToday: this.today.left,
+      cancelledToday: this.today.cancelled,
+      full: locals + onIsland + norddeich >= MAX_PEOPLE,
+    };
+  }
+
+  /** Alle Spielminuten bis `now` rechnen */
+  advance(now: number) {
+    const end = Math.floor(now);
+    if (end < this.last) {
+      this.last = end;
+      return;
+    }
+    if (this.routesVersion !== this.world.version) {
+      this.routes.clear();
+      this.routesVersion = this.world.version;
+      this.dropMissingHouses();
+    }
+    for (let m = this.last + 1; m <= end; m++) this.step(m);
+    this.last = end;
+  }
+
+  private step(m: number) {
+    const day = Math.floor(m / MINUTES_PER_DAY);
+    const tod = m - day * MINUTES_PER_DAY;
+    if (tod === 0) {
+      this.today = { arrived: 0, left: 0, cancelled: 0 };
+      this.cancelWaiting();
+      this.book(m);
+    }
+    this.ships(m);
+    // Gehwege zu Ende?
+    for (const g of this.list) {
+      if (!g.walk) continue;
+      const w = g.walk;
+      if (m < w.t0 + w.times[w.times.length - 1]!) continue;
+      g.walk = null;
+      if (g.state === "geht") {
+        g.state = "wartet";
+        g.at = this.harbor();
+      } else if (g.state === "kommt" || g.state === "spaziert") g.state = "zimmer";
+      this.version++;
+    }
+    if (tod === LEAVE_MINUTE) this.departures(day, m);
+    for (const g of this.list) {
+      if (g.state !== "zimmer" || g.walked === day || g.leaveDay === day) continue;
+      if (tod !== strollMinute(g.id, day)) continue;
+      g.walked = day;
+      this.stroll(g, m);
+    }
+  }
+
+  /** Wer bis Mitternacht keinen Platz auf der Fähre bekommen hat, sagt ab */
+  private cancelWaiting() {
+    const before = this.list.length;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      if (this.list[i]!.state === "norddeich") this.list.splice(i, 1);
+    }
+    this.today.cancelled += before - this.list.length;
+    if (before !== this.list.length) this.version++;
+  }
+
+  /** Buchen um 0 Uhr (und beim Start eines neuen Spiels): freie Zimmer × Saison × Rate, in Paaren */
+  book(m: number) {
+    const season = calendar(m).season;
+    const free: House[] = [];
+    for (const h of this.world.houses.values()) {
+      const n = h.rented - this.usedRooms(h);
+      for (let k = 0; k < n; k++) free.push(h);
+    }
+    let rooms = Math.round(free.length * SEASON_DEMAND[season] * BOOKING_RATE);
+    const s = this.stats();
+    const room = Math.floor((MAX_PEOPLE - s.locals - s.onIsland - s.norddeich) / BEDS_PER_ROOM);
+    rooms = Math.max(0, Math.min(rooms, room));
+    for (let k = 0; k < rooms && free.length; k++) {
+      const j = Math.floor(this.random() * free.length);
+      const h = free.splice(j, 1)[0]!;
+      const nights = MIN_NIGHTS + Math.floor(this.random() * (MAX_NIGHTS - MIN_NIGHTS + 1));
+      const last = LAST[Math.floor(this.random() * LAST.length)]!;
+      for (let b = 0; b < BEDS_PER_ROOM; b++) {
+        const first = FIRST[Math.floor(this.random() * FIRST.length)]!;
+        this.list.push({
+          id: this.nextId++,
+          name: `${first} ${last}`,
+          house: h.id,
+          nights,
+          leaveDay: -1,
+          state: "norddeich",
+          ship: 0,
+          leaving: false,
+          walk: null,
+          walked: -1,
+          at: null,
+        });
+      }
+    }
+    if (rooms) this.version++;
+  }
+
+  /** Ab- und Anlegen der Schiffe in Minute m */
+  private ships(m: number) {
+    this.fleet.ships.forEach((s, k) => {
+      const t = shipType(s.type);
+      const dur = tripMinutes(t);
+      for (const trip of s.trips) {
+        if (trip.dep === m) this.board(s.uid, trip.from, t.pax, `${s.uid}:${trip.dep}`);
+        if (trip.dep + dur === m) this.land(s.uid, trip.from, k, m);
+      }
+    });
+  }
+
+  private board(uid: number, from: "juist" | "norddeich", seats: number, key: string) {
+    let n = 0;
+    const want = from === "norddeich" ? "norddeich" : "wartet";
+    for (const g of this.list) {
+      if (n >= seats) break;
+      if (g.state !== want) continue;
+      g.state = "faehre";
+      g.ship = uid;
+      g.leaving = from === "juist";
+      g.at = null;
+      n++;
+    }
+    this.loads.set(key, n);
+    if (n) this.version++;
+  }
+
+  private land(uid: number, from: "juist" | "norddeich", k: number, m: number) {
+    const day = Math.floor(m / MINUTES_PER_DAY);
+    const berth = berthOf(this.world, k);
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const g = this.list[i]!;
+      if (g.state !== "faehre" || g.ship !== uid) continue;
+      if (from === "juist") {
+        this.list.splice(i, 1);
+        this.today.left++;
+        continue;
+      }
+      const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
+      g.leaveDay = day + g.nights;
+      this.today.arrived++;
+      if (!h) {
+        // Unterkunft abgerissen: gleich wieder zum Hafen
+        g.house = null;
+        g.state = "wartet";
+        g.at = berth?.pier ?? null;
+        continue;
+      }
+      const start = berth ? { x: berth.pier.x, y: berth.pier.y } : { x: h.x, y: h.y };
+      g.state = "kommt";
+      g.walk = this.walkBetween(start, h, m);
+    }
+    this.version++;
+  }
+
+  /** um 8 Uhr: Abreisende verlassen die Unterkunft und gehen zum Hafen */
+  private departures(day: number, m: number) {
+    for (const g of this.list) {
+      if (g.leaveDay !== day || g.house === null) continue;
+      if (g.state !== "zimmer" && g.state !== "spaziert" && g.state !== "kommt") continue;
+      this.leaveHouse(g, m);
+    }
+  }
+
+  private leaveHouse(g: Guest, m: number) {
+    const from = g.walk ? this.posAt(g, m) : this.houseTile(g);
+    g.house = null;
+    const target = this.harbor();
+    if (!target || !from) {
+      g.walk = null;
+      g.state = "wartet";
+      g.at = target ?? from;
+      return;
+    }
+    g.state = "geht";
+    g.walk = this.walkBetween(roundTile(from), target, m);
+    this.version++;
+  }
+
+  private houseTile(g: Guest): Tile | null {
+    const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
+    return h ? { x: h.x, y: h.y } : null;
+  }
+
+  /** Abgerissene Unterkunft: wer dort wohnt, reist ab; wer noch bucht, sagt ab */
+  private dropMissingHouses() {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const g = this.list[i]!;
+      if (g.house === null || this.world.houses.has(g.house)) continue;
+      if (g.state === "norddeich") {
+        this.list.splice(i, 1);
+        this.today.cancelled++;
+      } else if (g.state === "faehre") g.house = null;
+      else {
+        const p = g.walk ? this.posAt(g, this.last) : null;
+        const at = p ? roundTile(p) : null;
+        g.house = null;
+        g.walk = null;
+        const target = this.harbor();
+        if (target && at) {
+          g.state = "geht";
+          g.walk = this.walkBetween(at, target, this.last);
+        } else {
+          g.state = "wartet";
+          g.at = target ?? at;
+        }
+      }
+      this.version++;
+    }
+  }
+
+  /** Treffpunkt am Hafen: der erste Anleger */
+  private harbor(): Tile | null {
+    let best: Pier | null = null;
+    for (const p of this.world.piers.values()) if (!best || p.id < best.id) best = p;
+    return best ? { x: best.x, y: best.y } : null;
+  }
+
+  private stroll(g: Guest, m: number) {
+    const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
+    if (!h) return;
+    const m_ = this.world.map;
+    // erreichbare Wegkacheln um das Haus (Breitensuche, begrenzt)
+    const start = idx(m_, h.x, h.y);
+    const dist = new Map<number, number>([[start, 0]]);
+    const prev = new Map<number, number>([[start, -1]]);
+    const queue = [start];
+    const reach: number[] = [];
+    for (let q = 0; q < queue.length; q++) {
+      const i = queue[q]!;
+      const d = dist.get(i)!;
+      if (d >= STROLL_RANGE) continue;
+      const x = i % m_.w;
+      const y = (i - x) / m_.w;
+      for (const [dx, dy] of DIRS) {
+        if (!inBounds(m_, x + dx, y + dy)) continue;
+        const j = idx(m_, x + dx, y + dy);
+        if (dist.has(j) || !this.world.paths[j]) continue;
+        dist.set(j, d + 1);
+        prev.set(j, i);
+        queue.push(j);
+        if (d + 1 >= 4) reach.push(j);
+      }
+    }
+    if (!reach.length) return;
+    const goal = reach[Math.floor(this.random() * reach.length)]!;
+    const out = unwind(prev, goal, m_.w);
+    const tiles = [...out, ...out.slice(0, -1).reverse()];
+    g.state = "spaziert";
+    g.walk = this.timed(tiles, m);
+    this.version++;
+  }
+
+  private walkBetween(a: Tile, b: Tile, m: number): Walk {
+    const key = `${a.x},${a.y}>${b.x},${b.y}`;
+    let tiles = this.routes.get(key);
+    if (!tiles) {
+      tiles = findRoute(this.world, a, b) ?? straight(a, b);
+      this.routes.set(key, tiles);
+    }
+    return this.timed(tiles, m);
+  }
+
+  private timed(tiles: Tile[], m: number): Walk {
+    const times = [0];
+    for (let k = 1; k < tiles.length; k++) {
+      const t = tiles[k]!;
+      const kind = Number.isInteger(t.x) ? this.world.pathAt(t.x, t.y) : Path.None;
+      times.push(times[k - 1]! + 1 / WALK_SPEED[kind]!);
+    }
+    return { tiles, times, t0: m };
+  }
+
+  /** Lage eines Gasts (Kachel, Kommazahlen) oder null, wenn er nicht zu sehen ist */
+  posAt(g: Guest, minute: number): Tile | null {
+    if (g.walk) {
+      const w = g.walk;
+      const t = minute - w.t0;
+      const ts = w.times;
+      if (t <= 0) return { ...w.tiles[0]! };
+      if (t >= ts[ts.length - 1]!) return { ...w.tiles[w.tiles.length - 1]! };
+      let k = 1;
+      while (ts[k]! < t) k++;
+      const a = w.tiles[k - 1]!;
+      const b = w.tiles[k]!;
+      const f = (t - ts[k - 1]!) / (ts[k]! - ts[k - 1]! || 1);
+      return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+    }
+    if (g.state === "wartet" && g.at) {
+      // nebeneinander auf dem Anleger stehen
+      const k = g.id % 7;
+      return { x: g.at.x + ((k % 3) - 1) * 0.22, y: g.at.y + (Math.floor(k / 3) - 1) * 0.22 };
+    }
+    return null;
+  }
+
+  /** sichtbare Gäste zur Zeit `minute` */
+  visible(minute: number): { g: Guest; x: number; y: number }[] {
+    const out: { g: Guest; x: number; y: number }[] = [];
+    for (const g of this.list) {
+      const p = this.posAt(g, minute);
+      if (!p) continue;
+      // beim Gehen leicht versetzt, damit Gruppen nicht genau übereinander laufen
+      const o = g.walk ? ((g.id % 5) - 2) * 0.13 : 0;
+      out.push({ g, x: p.x + o, y: p.y - o });
+    }
+    return out;
+  }
+
+  /** Gäste an Bord eines Schiffs */
+  aboard(uid: number): number {
+    let n = 0;
+    for (const g of this.list) if (g.state === "faehre" && g.ship === uid) n++;
+    return n;
+  }
+
+  get(id: number): Guest | undefined {
+    return this.list.find((g) => g.id === id);
+  }
+
+  /** Text für das Infofenster eines Gasts */
+  describe(
+    g: Guest,
+    minute: number,
+  ): { name: string; lodging: string; nights: string; doing: string } {
+    const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
+    const lodging = h ? `${HOUSE_NAME[h.kind]} (${h.x}, ${h.y})` : "–";
+    const day = Math.floor(minute / MINUTES_PER_DAY);
+    let nights = `${g.nights} Nächte`;
+    if (g.leaveDay >= 0) {
+      const done = Math.min(g.nights, Math.max(1, g.nights - (g.leaveDay - day) + 1));
+      nights =
+        g.house === null ? `reist ab nach ${g.nights} Nächten` : `Nacht ${done} von ${g.nights}`;
+    }
+    return { name: g.name, lodging, nights, doing: STATE_TEXT[g.state] };
+  }
+
+  /** Fahrten vor gestern vergessen (wie der Fahrplan) */
+  prune(now: number) {
+    const keep = (Math.floor(now / MINUTES_PER_DAY) - 1) * MINUTES_PER_DAY;
+    for (const k of this.loads.keys()) if (Number(k.split(":")[1]) < keep) this.loads.delete(k);
+  }
+
+  save(): SavedGuests {
+    return {
+      seed: this.rng.seed,
+      last: this.last,
+      list: this.list.map((g) => {
+        const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
+        return {
+          name: g.name,
+          house: h ? [h.x, h.y] : null,
+          nights: g.nights,
+          leaveDay: g.leaveDay,
+          state: g.state,
+          ship: g.ship,
+          leaving: g.leaving,
+          walked: g.walked,
+        };
+      }),
+      loads: [...this.loads],
+      today: [this.today.arrived, this.today.left, this.today.cancelled],
+    };
+  }
+
+  /**
+   * Gespeicherte Gäste übernehmen. Wer gerade ging, ist danach am Ziel (Wege werden nicht
+   * gespeichert): kommt/spaziert → im Zimmer, geht → wartet am Anleger.
+   */
+  load(s: SavedGuests) {
+    this.reset(s.last, s.seed);
+    for (const x of s.loads) this.loads.set(x[0], x[1]);
+    this.today = { arrived: s.today[0], left: s.today[1], cancelled: s.today[2] };
+    for (const o of s.list) {
+      const h = o.house ? this.world.houseAt(o.house[0], o.house[1]) : undefined;
+      let state = o.state;
+      if (state === "kommt" || state === "spaziert") state = "zimmer";
+      if (state === "geht") state = "wartet";
+      if (!h && state !== "wartet" && state !== "faehre") continue;
+      this.list.push({
+        id: this.nextId++,
+        name: o.name,
+        house: h ? h.id : null,
+        nights: o.nights,
+        leaveDay: o.leaveDay,
+        state,
+        ship: o.ship,
+        leaving: o.leaving,
+        walk: null,
+        walked: o.walked,
+        at: state === "wartet" ? this.harbor() : null,
+      });
+    }
+  }
+}
+
+export const HOUSE_NAME: Record<House["kind"], string> = {
+  wohnhaus: "Wohnhaus",
+  ferienhaus: "Ferienhaus",
+  hotel: "Hotel",
+};
+
+const roundTile = (t: Tile): Tile => ({ x: Math.round(t.x), y: Math.round(t.y) });
+
+const STATES = Object.keys(STATE_TEXT);
+const int = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
+
+/** Prüft gespeicherte Gäste (fremde Daten) */
+export function validGuests(x: unknown): x is SavedGuests {
+  if (!x || typeof x !== "object") return false;
+  const s = x as Record<string, unknown>;
+  if (!int(s.seed) || !int(s.last) || !Array.isArray(s.list) || !Array.isArray(s.loads))
+    return false;
+  if (!Array.isArray(s.today) || s.today.length !== 3 || !s.today.every(int)) return false;
+  if (s.list.length > MAX_PEOPLE) return false;
+  for (const l of s.loads as unknown[]) {
+    if (!Array.isArray(l) || typeof l[0] !== "string" || !int(l[1])) return false;
+  }
+  for (const g of s.list as unknown[]) {
+    const o = (g ?? {}) as Record<string, unknown>;
+    if (typeof o.name !== "string" || o.name.length > 40) return false;
+    if (!STATES.includes(o.state as string)) return false;
+    if (!int(o.nights) || o.nights < MIN_NIGHTS || o.nights > MAX_NIGHTS) return false;
+    if (!int(o.leaveDay) || !int(o.ship) || !int(o.walked) || typeof o.leaving !== "boolean")
+      return false;
+    if (o.house !== null && !(Array.isArray(o.house) && o.house.length === 2 && o.house.every(int)))
+      return false;
+  }
+  return true;
+}

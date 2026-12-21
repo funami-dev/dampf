@@ -16,6 +16,7 @@ import { START_HOUSES, buildStartTown } from "./start.ts";
 import { computeChannel } from "./channel.ts";
 import { Fleet } from "./fleet.ts";
 import { START_SHIP } from "./ships.ts";
+import { Guests } from "./guests.ts";
 import { NORDERNEY_RIFFGAT } from "./tide.ts";
 import { parseIsland, type IslandMeta } from "./terrain.ts";
 
@@ -123,6 +124,42 @@ describe("Töwerland Speichern", () => {
     delete old.ships;
     expect(validate(old)).not.toBeNull();
     expect(validate({ ...old, ships: [{ type: "u-boot", start: "juist", trips: [] }] })).toBeNull();
+  });
+
+  it("TW-AK-36: Gäste und vermietete Zimmer werden mitgespeichert", () => {
+    const sill = computeChannel(map).sill;
+    const w = new World(map);
+    buildStartTown(w);
+    const f = new Fleet(NORDERNEY_RIFFGAT, sill, w);
+    const ship = f.addShip(START_SHIP)!;
+    const clock = new Clock();
+    const g = new Guests(w, f);
+    g.reset(clock.minute);
+    const wohn = [...w.houses.values()].find((h) => h.kind === "wohnhaus")!;
+    g.setRented(wohn, 3);
+    g.book(clock.minute);
+    f.suggest(ship.uid, 0, clock.minute);
+    clock.minute += 8 * 60;
+    g.advance(clock.minute);
+    const store = new MemoryStorage();
+    writeStore(store, snapshot({ name: "A", mode: "kreativ", slot: 1 }, w, clock, f, g), {
+      slot: 1,
+    });
+    const loaded = readStore(store).slots[0];
+    expect(loaded).not.toBe("kaputt");
+    const w2 = new World(map);
+    const f2 = new Fleet(NORDERNEY_RIFFGAT, sill, w2);
+    const g2 = new Guests(w2, f2);
+    applyState(loaded as GameState, w2, new Clock(), f2, g2);
+    expect(w2.houseAt(wohn.x, wohn.y)!.rented).toBe(3);
+    expect(g2.list.map((x) => x.name)).toEqual(g.list.map((x) => x.name));
+    expect(g2.stats().onIsland).toBe(g.stats().onIsland);
+    // kaputte Gäste-Daten → beschädigt
+    const bad = {
+      ...(loaded as object),
+      guests: { seed: 1, last: 0, list: [{}], loads: [], today: [0, 0, 0] },
+    };
+    expect(validate(bad)).toBeNull();
   });
 
   it("TW-AK-32: kaputte oder fremde Daten gelten als beschädigt, ohne Absturz", () => {
