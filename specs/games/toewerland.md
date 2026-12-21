@@ -336,6 +336,62 @@ Einheimischen werden nur gezählt (sichtbar ab einer späteren Stufe).
 - **Gespeichert** werden auch die Gäste (Name, Unterkunft, Nächte, was sie gerade tun) und die
   vermieteten Zimmer.
 
+### Fünfte Stufe: Geld (Version 0.7)
+
+Entwurf (Stand 21.12.2026). Noch ohne Strand (also ohne Strandkorbmiete), Laune, Balken und
+Baggern.
+
+- **Kasse:** Nur im Modus **Wirtschaft**. Startkapital **15 Mio. €** (reicht für einen großen
+  Anleger, ein zweites Schnellboot, 20 Wohnhäuser und hat dann noch gut die Hälfte übrig – Platz
+  für ein mittleres Hotel, sobald es baubar ist). Der Startort (Weg, Häuser, Hotel, kleiner
+  Anleger, Inselexpress 1) kostet nichts. Im Modus **Kreativ** gibt es keine Kasse; Preise und
+  Regler gibt es trotzdem, sie wirken auf die Gäste.
+- **Baupreise** (Wertetabelle `balance.ts`, kann beim Ausprobieren noch angepasst werden):
+
+  | Bau                           | Preis                           | Unterhalt je Monat       |
+  | ----------------------------- | ------------------------------- | ------------------------ |
+  | Sandweg (je Kachel)           | 200 €                           | 2 €                      |
+  | Bohlenweg (je Kachel)         | 600 €                           | 6 €                      |
+  | Pflasterweg (je Kachel)       | 1.000 €                         | 4 €                      |
+  | Wohnhaus                      | 250.000 €                       | 500 €                    |
+  | Ferienhaus                    | 300.000 €                       | 800 €                    |
+  | Anleger klein / mittel / groß | 150.000 / 400.000 / 1.000.000 € | 2.000 / 5.000 / 10.000 € |
+  | Hotel (Startort)              | –                               | 3.000 €                  |
+
+- **Schiffe:** Preis und Unterhalt je Monat nach Größe, dazu **Kosten je Fahrt** (Treibstoff,
+  Mannschaft):
+
+  | Schiffe                         | Preis      | Unterhalt | je Fahrt |
+  | ------------------------------- | ---------- | --------- | -------- |
+  | Töwi 1–3                        | 1 Mio. €   | 8.000 €   | 100 €    |
+  | Inselexpress 1–3                | 1,5 Mio. € | 12.000 €  | 150 €    |
+  | Frisia E-I, Frisia X, Frisia XI | 4 Mio. €   | 25.000 €  | 300 €    |
+  | Frisia I, II, III, IV, VI, IX   | 9 Mio. €   | 50.000 €  | 600 €    |
+
+  „Schiff abgeben“ bringt die Hälfte des Preises zurück.
+
+- **Bauen mit Geld:** Bauen und Schiff dazuholen gehen nur, wenn die Kasse den Preis deckt; sonst
+  Hinweis „Zu wenig Geld in der Kasse“. Die Vorschau nennt die Kosten (beim Weg für die ganze
+  Linie). **Abriss** kostet 10 % des Baupreises. Durch Unterhalt kann die Kasse ins Minus gehen;
+  dann geht nichts Neues, bis sie wieder im Plus ist (kein Verlieren).
+- **Einnahmen** (in beiden Modi gerechnet, in Kreativ nur zur Anzeige):
+  - **Fahrpreis** (Hin- und Rückfahrt) zahlt jeder Gast bei der Anreise.
+  - **Kurtaxe** zahlt jeder Gast für jede Nacht auf der Insel (um 0 Uhr).
+  - **Hafengebühr** zahlt jeder Fahrgast bei jeder Fahrt (hin und zurück).
+- **Regler** (Knopf „Geld“, in beiden Modi): Kurtaxe 0–6 € (Start 4,80 €), Fahrpreis 10–60 €
+  (Start 40 €), Hafengebühr 0–5 € (Start 1 €), in Schritten von 0,10 € bzw. 1 €. Die Strandkorbmiete
+  kommt mit dem Strand.
+- **Wirkung der Preise:** Der Preis eines Aufenthalts ist Fahrpreis + 5 × Kurtaxe + 2 ×
+  Hafengebühr (Startwerte: 66 €). Die Buchungen eines Tages werden mit dem **Preisfaktor**
+  66 € ÷ Preis malgenommen, begrenzt auf 0,25–1,5 (teurer → weniger Gäste, billiger → mehr).
+- **Monat = 1 Spielwoche** (7 Tage). Am Monatsende (Mitternacht vor Tag 8, 15, …) wird der
+  Unterhalt von Bauten und Schiffen abgebucht und ein **Monatsbericht** erstellt: Einnahmen nach
+  Art, Ausgaben (Bau, Abriss, Schiffe, Unterhalt, Fahrten), Ergebnis, Kasse, dazu ein kleiner
+  Balkenverlauf der letzten 8 Monate. Er erscheint als Fenster (wegklickbar) und ist im
+  Geld-Fenster wieder abrufbar. In Kreativ erscheint er nicht von selbst.
+- **Kopfzeile:** In Wirtschaft steht die Kasse oben („💰 15,0 Mio. €“, rot im Minus).
+- **Gespeichert** werden Kasse, Regler, die laufenden Zahlen des Monats und die Berichte.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -565,6 +621,13 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   nur mit einer Fahrt ab Juist, sonst Warten am Anleger; nie mehr als 5.000 Menschen.
 - **TW-AK-36** (Stufe 0.6) Figuren: Gäste laufen sichtbar über die Wege; Antippen zeigt Name,
   Unterkunft, Nächte und was sie tun; Gäste und vermietete Zimmer werden gespeichert.
+- **TW-AK-37** (Stufe 0.7) Kasse: Wirtschaft startet mit 15 Mio. €; Bauen, Abriss und Schiffe
+  kosten nach der Wertetabelle; ohne genug Geld geht kein Bau; im Minus geht nichts Neues; Kreativ
+  hat keine Kasse.
+- **TW-AK-38** (Stufe 0.7) Einnahmen und Regler: Fahrpreis bei Anreise, Kurtaxe je Nacht,
+  Hafengebühr je Fahrt; höhere Preise senken die Buchungen (Preisfaktor), niedrigere erhöhen sie.
+- **TW-AK-39** (Stufe 0.7) Monatsbericht: Nach jeder Spielwoche wird der Unterhalt abgebucht und
+  ein Bericht mit Einnahmen, Ausgaben und Verlauf gezeigt; Kasse und Regler werden gespeichert.
 
 ## Offene Punkte
 
