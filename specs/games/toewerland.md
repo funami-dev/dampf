@@ -255,6 +255,43 @@ Die erste spielbare Stufe auf dem Weg zu 1.0. Noch ohne Geld, Menschen und Speic
 - **Kaputte Daten:** Ein Platz, der sich nicht lesen lässt, gilt als leer und zeigt „Spielstand
   beschädigt“; das Spiel stürzt nicht ab.
 
+### Dritte Stufe: Hafen und Fahrplan (Version 0.5)
+
+Noch ohne Fahrgäste (die kommen mit der Menschen-Stufe), ohne Wartehalle, Baggern und Geld.
+
+- **Bauleiste mit Gruppen:** Wege, Häuser, Hafen, Abriss. Antippen einer Gruppe klappt ihre
+  Werkzeuge auf (am Computer wie auf dem Handy).
+- **Anleger** klein, mittel, groß (1, 2, 4 Liegeplätze). Ein Anleger belegt eine Kachel im
+  **Hafenbecken** (Merkmal aus der Karte) direkt neben einem Weg.
+- **Fahrrinne:** fest aus der Karte berechnet: der kürzeste Weg vom Hafenbecken zum südlichen
+  Kartenrand über Wasser, das mindestens so tief ist wie das Hafenbecken (−1,60 m NHN). Die
+  flachste Stelle (**Barre**) ist damit −1,60 m NHN.
+- **Tide-Fenster** eines Schiffs: Zeiten, in denen der Wasserstand mindestens **Barre + Tiefgang +
+  30 cm** ist. Eine Fahrt geht nur, wenn sie **von der Abfahrt bis zur Ankunft** in einem Fenster
+  liegt.
+- **Flotte:** Zu Beginn gehört der Gemeinde der **Inselexpress 1** am kleinen Anleger. „Schiff
+  dazuholen“ zeigt alle Schiffe der Liste mit Plätzen, Tiefgang und Tempo; im Kreativ-Modus kostet
+  das nichts. Es kann nur so viele Schiffe geben wie Liegeplätze. „Schiff abgeben“ geht nur ohne
+  geplante Fahrten.
+- **Fahrplan** (Knopf „Fahrplan“, Taste F): ein Tag als Zeitleiste 0–24 Uhr mit der Tidekurve.
+  Für das gewählte Schiff sind seine Tide-Fenster grün. Planbar sind heute (ab jetzt) und die
+  nächsten 2 Tage.
+  - **Antippen** der Zeitleiste legt eine Fahrt an (auf 5 Minuten gerundet). Die Richtung ergibt
+    sich daraus, wo das Schiff dann liegt: in Juist → „ab Juist“, sonst „ab Norddeich“.
+  - **Ziehen** einer Fahrt verschiebt sie; passt sie dort nicht, springt sie zurück.
+  - Antippen einer Fahrt wählt sie; „Fahrt löschen“ entfernt sie und alle späteren Fahrten dieses
+    Schiffs (sonst stimmen die Richtungen nicht mehr).
+  - Zwischen zwei Fahrten liegt das Schiff mindestens 15 Minuten am Anleger. Eine Fahrt, die mit
+    der nächsten geplanten Fahrt nicht zusammenpasst, wird abgelehnt (mit Grund).
+  - **„Vorschlag“** füllt den Rest des Tages: immer die frühestmögliche passende Fahrt.
+  - **„Wie gestern“** übernimmt die Fahrten des Vortags, verschoben um den Abstand der ersten
+    Hochwasser beider Tage; was dann nicht passt, fällt weg.
+- **Fahrzeit** nach der Formel oben (Schnellboote 45 Minuten). Das Schiff fährt sichtbar auf der
+  Fahrrinne mit seinem Namen daneben bis zum Kartenrand und kommt dort auch wieder herein; das Stück
+  auf der Karte dauert ein Drittel der Fahrzeit (mit echter Geschwindigkeit wäre es nur einen
+  Augenblick zu sehen). In Norddeich ist es nicht zu sehen.
+- **Gespeichert** werden auch Anleger, Flotte und Fahrplan.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -474,6 +511,9 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
 - **TW-AK-32** (Stufe 0.4) Speichern: Neuladen der Seite und „Weiterspielen“ stellen Tag, Uhrzeit,
   Wege, Häuser, Name und Modus wieder her; Speichern/Laden über die 3 Plätze; kaputte Daten
   zeigen „Spielstand beschädigt“ ohne Absturz.
+- **TW-AK-33** (Stufe 0.5) Hafen: Anleger nur im Hafenbecken neben einem Weg; der Startort hat
+  einen kleinen Anleger mit dem Inselexpress 1; Schiffe fahren sichtbar mit Namen auf der
+  Fahrrinne; mehr Schiffe als Liegeplätze gehen nicht.
 
 ## Offene Punkte
 

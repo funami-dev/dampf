@@ -237,3 +237,157 @@
   font-size: 12px;
   opacity: 0.85;
 }
+.tw-bar .tw-btn[hidden],
+.tw-tools[hidden],
+.tw-plan[hidden] {
+  display: none;
+}
+.tw-plan {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  max-height: 78%;
+  overflow-y: auto;
+  pointer-events: auto;
+  background: rgba(29, 53, 80, 0.96);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 15;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+/* sonst drückt das Flex-Layout die Zeitleiste auf dem Handy auf Höhe 0 */
+.tw-plan > * {
+  flex-shrink: 0;
+}
+.tw-plan-head,
+.tw-plan-tabs,
+.tw-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.tw-plan-head strong {
+  font-size: 18px;
+  margin-right: auto;
+}
+.tw-plan-day {
+  font-size: 14px;
+  min-width: 150px;
+  text-align: center;
+}
+.tw-plan-tabs .tw-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.tw-plan-status {
+  font-size: 11px;
+  font-weight: 500;
+}
+.tw-plan-small {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.9;
+}
+.tw-plan-hint {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffd76a;
+}
+.tw-plan-hint:empty {
+  display: none;
+}
+.tw-plan-svg {
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.tw-plan-bg {
+  fill: #e9eef2;
+}
+.tw-plan-window {
+  fill: #9fe0a8;
+}
+.tw-plan-grid {
+  stroke: #b7c3cc;
+  stroke-width: 1;
+}
+.tw-plan-tick {
+  font:
+    600 13px system-ui,
+    sans-serif;
+  fill: #4a5d6c;
+}
+.tw-plan-curve {
+  fill: none;
+  stroke: #2a6ea8;
+  stroke-width: 3;
+}
+.tw-plan-min {
+  stroke: #1f8f2e;
+  stroke-width: 2;
+  stroke-dasharray: 8 6;
+}
+.tw-plan-now {
+  stroke: #d43a2f;
+  stroke-width: 3;
+}
+.tw-plan-trip rect {
+  fill: #1d5f9a;
+  stroke: #0e2f4d;
+  stroke-width: 2;
+}
+.tw-plan-trip.norddeich rect {
+  fill: #c9741d;
+}
+.tw-plan-trip.sel rect {
+  stroke: #ffcc00;
+  stroke-width: 5;
+}
+.tw-plan-trip text {
+  font:
+    700 15px system-ui,
+    sans-serif;
+  fill: #fff;
+  pointer-events: none;
+}
+.tw-plan-list {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 14px;
+}
+.tw-plan-sel {
+  color: #ffd76a;
+  font-weight: 700;
+}
+.tw-plan-fleet {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tw-plan-shipbtn {
+  text-align: left;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.tw-plan-shipbtn:disabled {
+  opacity: 0.55;
+}
+.tw-danger {
+  background: #f3b0a8;
+}
+@media (min-width: 700px) {
+  .tw-plan-list {
+    columns: 2;
+  }
+}

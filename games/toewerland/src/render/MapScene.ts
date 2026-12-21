@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { TILE_H, TILE_W, tileToScreen, screenToTile, visibleRange } from "../logic/iso.ts";
-import { FLAG_RUHEZONE, Terrain, idx, type IslandMap } from "../logic/terrain.ts";
+import { FLAG_HAFEN, FLAG_RUHEZONE, Terrain, idx, type IslandMap } from "../logic/terrain.ts";
 import { Path, type House, type World } from "../logic/build.ts";
 import type { BuildTool } from "../logic/tool.ts";
 
@@ -46,6 +46,20 @@ export interface MapSceneData {
   tool: BuildTool;
   /** true, solange ein Menü offen ist (keine Tasten für die Karte) */
   frozen: () => boolean;
+  /** sichtbare Schiffe (Kachel-Koordinaten als Kommazahlen) */
+  ships: () => ShipView[];
+}
+
+export interface ShipView {
+  uid: number;
+  name: string;
+  x: number;
+  y: number;
+  /** Fahrtrichtung (Einheitsvektor in Kacheln) */
+  dx: number;
+  dy: number;
+  /** Länge in Kacheln */
+  length: number;
 }
 
 /** Platzhalter-Farben der Wege */
@@ -75,6 +89,8 @@ export class MapScene extends Phaser.Scene {
   private gfx!: Phaser.GameObjects.Graphics;
   private objects!: Phaser.GameObjects.Graphics;
   private previewG!: Phaser.GameObjects.Graphics;
+  private shipG!: Phaser.GameObjects.Graphics;
+  private shipLabels = new Map<number, Phaser.GameObjects.Text>();
   private previewDirty = true;
   private drawn = {
     x0: 0,
@@ -84,6 +100,7 @@ export class MapScene extends Phaser.Scene {
     level: NaN,
     zoomIndex: -1,
     ruhe: false,
+    harbor: false,
     version: -1,
   };
   zoomIndex = 0;
@@ -107,6 +124,7 @@ export class MapScene extends Phaser.Scene {
     this.gfx = this.add.graphics();
     this.objects = this.add.graphics().setDepth(5);
     this.previewG = this.add.graphics().setDepth(8);
+    this.shipG = this.add.graphics().setDepth(6);
     this.input.mouse?.disableContextMenu();
     const cam = this.cameras.main;
     cam.setBackgroundColor(0x3a6f99);
@@ -267,6 +285,77 @@ export class MapScene extends Phaser.Scene {
     if (k.S?.isDown || k.DOWN?.isDown) cam.scrollY += speed;
     this.redraw(false);
     if (this.previewDirty) this.drawPreview();
+    this.drawShips();
+  }
+
+  /** Schiffe jedes Bild neu (es sind nur wenige) */
+  private drawShips() {
+    const g = this.shipG;
+    g.clear();
+    const seen = new Set<number>();
+    for (const s of this.data_.ships()) {
+      seen.add(s.uid);
+      const half = s.length / 2;
+      const w = Math.max(0.35, s.length * 0.16);
+      const px = -s.dy;
+      const py = s.dx;
+      const pt = (along: number, side: number) =>
+        tileToScreen(s.x + s.dx * along + px * side, s.y + s.dy * along + py * side);
+      const poly = (pts: { sx: number; sy: number }[], color: number) => {
+        g.fillStyle(color, 1);
+        g.beginPath();
+        g.moveTo(pts[0]!.sx, pts[0]!.sy);
+        for (const p of pts.slice(1)) g.lineTo(p.sx, p.sy);
+        g.closePath();
+        g.fillPath();
+      };
+      // Rumpf (dunkelblau), Aufbau (weiß), etwas angehoben
+      const lift = (p: { sx: number; sy: number }, h: number) => ({ sx: p.sx, sy: p.sy - h });
+      const hull = [
+        pt(half, 0),
+        pt(half * 0.6, w),
+        pt(-half, w),
+        pt(-half, -w),
+        pt(half * 0.6, -w),
+      ];
+      poly(hull, 0x1d3f6b);
+      poly(
+        hull.map((p) => lift(p, 10)),
+        0x24538a,
+      );
+      const top = [
+        pt(half * 0.4, w * 0.6),
+        pt(-half * 0.7, w * 0.6),
+        pt(-half * 0.7, -w * 0.6),
+        pt(half * 0.4, -w * 0.6),
+      ];
+      poly(
+        top.map((p) => lift(p, 24)),
+        0xf2f2ee,
+      );
+      let label = this.shipLabels.get(s.uid);
+      if (!label) {
+        label = this.add
+          .text(0, 0, s.name, {
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "22px",
+            fontStyle: "bold",
+            color: "#ffffff",
+            stroke: "#0e2f4d",
+            strokeThickness: 5,
+          })
+          .setOrigin(0.5, 1)
+          .setDepth(9);
+        this.shipLabels.set(s.uid, label);
+      }
+      const c = tileToScreen(s.x, s.y);
+      label
+        .setText(s.name)
+        .setPosition(c.sx, c.sy - 34)
+        .setScale(0.6 / this.cameras.main.zoom)
+        .setVisible(true);
+    }
+    for (const [uid, l] of this.shipLabels) if (!seen.has(uid)) l.setVisible(false);
   }
 
   private redraw(force: boolean) {
@@ -277,6 +366,7 @@ export class MapScene extends Phaser.Scene {
     // Wasserstand in 5-cm-Stufen, damit nicht jede Minute neu gezeichnet wird
     const level = Math.round(this.data_.level() / 5) * 5;
     const ruhe = this.data_.tool.active;
+    const harbor = !!this.data_.tool.tool?.startsWith("anleger");
     const version = this.data_.world.version;
     const d = this.drawn;
     const covered =
@@ -287,6 +377,7 @@ export class MapScene extends Phaser.Scene {
       level === d.level &&
       d.zoomIndex === this.zoomIndex &&
       ruhe === d.ruhe &&
+      harbor === d.harbor &&
       version === d.version
     ) {
       return;
@@ -300,15 +391,16 @@ export class MapScene extends Phaser.Scene {
       y0: Math.max(0, need.y0 - my),
       y1: Math.min(map.h - 1, need.y1 + my),
     };
-    this.drawTiles(r, level, ruhe);
+    this.drawTiles(r, level, ruhe, harbor);
     this.drawObjects(r);
-    this.drawn = { ...r, level, zoomIndex: this.zoomIndex, ruhe, version };
+    this.drawn = { ...r, level, zoomIndex: this.zoomIndex, ruhe, harbor, version };
   }
 
   private drawTiles(
     r: { x0: number; x1: number; y0: number; y1: number },
     level: number,
     ruhe: boolean,
+    harbor: boolean,
   ) {
     const { map, world } = this.data_;
     const g = this.gfx;
@@ -335,6 +427,7 @@ export class MapScene extends Phaser.Scene {
         if (ruhe && map.flags[i]! & FLAG_RUHEZONE && height >= level) {
           color = shade(color, 0.85) | 0x200000;
         }
+        if (harbor && map.flags[i]! & FLAG_HAFEN) color = 0x5fc4e8;
         const { sx, sy } = tileToScreen(x, y);
         g.fillStyle(color, 1);
         g.beginPath();
@@ -389,6 +482,33 @@ export class MapScene extends Phaser.Scene {
     const list = [...this.data_.world.houses.values()]
       .filter((h) => h.x >= r.x0 && h.x <= r.x1 && h.y >= r.y0 && h.y <= r.y1)
       .sort((a, b) => a.x + a.y - (b.x + b.y) || a.x - b.x);
+    // Anleger: Holzsteg mit Pfählen
+    for (const p of this.data_.world.piers.values()) {
+      if (p.x < r.x0 || p.x > r.x1 || p.y < r.y0 || p.y > r.y1) continue;
+      const { sx, sy } = tileToScreen(p.x, p.y);
+      const f = p.size === "klein" ? 0.6 : p.size === "mittel" ? 0.8 : 0.98;
+      const w2 = (TILE_W / 2) * f;
+      const h2 = (TILE_H / 2) * f;
+      g.fillStyle(0x5b3b22, 1);
+      for (const [px, py] of [
+        [-w2, 0],
+        [w2, 0],
+        [0, -h2],
+        [0, h2],
+      ] as const) {
+        g.fillRect(sx + px * 0.85 - 3, sy + py * 0.85 - 6, 6, 16);
+      }
+      g.fillStyle(0xa8794a, 1);
+      g.beginPath();
+      g.moveTo(sx, sy - h2 - 8);
+      g.lineTo(sx + w2, sy - 8);
+      g.lineTo(sx, sy + h2 - 8);
+      g.lineTo(sx - w2, sy - 8);
+      g.closePath();
+      g.fillPath();
+      g.lineStyle(2, 0x6e4a2a, 1);
+      g.strokePath();
+    }
     const hw = (TILE_W / 2) * 0.72;
     const hh = (TILE_H / 2) * 0.72;
     for (const h of list) {

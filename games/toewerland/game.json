@@ -10,8 +10,19 @@
   "status": "draft",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "changelog": [
+    {
+      "version": "0.5.0",
+      "date": "2026-12-21",
+      "time": "09:30",
+      "items": [
+        "Der Hafen ist da: Baue Anleger im Hafenbecken",
+        "Die Inselexpress 1 fährt los – du siehst sie auf der Karte",
+        "Fahrplan: Plane die Fahrten in den grünen Tide-Fenstern",
+        "Neue Bauleiste mit Gruppen für Wege, Häuser und Hafen"
+      ]
+    },
     {
       "version": "0.4.0",
       "date": "2026-12-20",

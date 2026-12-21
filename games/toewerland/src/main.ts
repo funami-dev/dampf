@@ -21,6 +21,11 @@ import {
 } from "./logic/save.ts";
 import { START_MINUTE } from "./logic/calendar.ts";
 import { createMenu } from "./ui/menu.ts";
+import { computeChannel } from "./logic/channel.ts";
+import { Fleet } from "./logic/fleet.ts";
+import { START_SHIP } from "./logic/ships.ts";
+import { ShipPlacer } from "./logic/shipview.ts";
+import { createTimetable, shipStatus } from "./ui/timetable.ts";
 import { debugEnabled } from "./debug.ts";
 
 const stage = mountGameShell({
@@ -42,6 +47,9 @@ const levelAt = (offset: number) => waterLevel(model, tideTime(clock.minute + of
 
 const world = new World(map);
 const tool = new BuildTool(world);
+const channel = computeChannel(map);
+const fleet = new Fleet(model, channel.sill, world);
+const placer = new ShipPlacer(world, channel);
 const scene = new MapScene();
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -57,6 +65,7 @@ game.scene.add("map", scene, true, {
   world,
   tool,
   frozen: () => menu.open,
+  ships: () => placer.positions(fleet, clock.minute),
 });
 
 /** laufendes Spiel (null = noch keins gestartet) */
@@ -82,7 +91,11 @@ const hud = createHud({
 /** Speichern in den automatischen Stand und den Platz des Spiels */
 function save(): boolean {
   if (!info) return false;
-  return writeStore(localStorage, snapshot(info, world, clock), { auto: true, slot: info.slot });
+  fleet.prune(clock.minute);
+  return writeStore(localStorage, snapshot(info, world, clock, fleet), {
+    auto: true,
+    slot: info.slot,
+  });
 }
 
 function centerOnTown() {
@@ -97,8 +110,11 @@ const menu = createMenu({
   onNew: (i) => {
     info = i;
     tool.select(null);
+    timetable.close();
+    fleet.clear();
     world.clear();
     buildStartTown(world);
+    fleet.addShip(START_SHIP);
     clock.minute = START_MINUTE;
     clock.speed = 1;
     clock.paused = false;
@@ -108,7 +124,8 @@ const menu = createMenu({
   },
   onLoad: (s) => {
     tool.select(null);
-    info = applyState(s, world, clock);
+    timetable.close();
+    info = applyState(s, world, clock, fleet);
     centerOnTown();
     lastSaveDay = Math.floor(clock.minute / SAVE_EVERY);
   },
@@ -120,7 +137,8 @@ const menu = createMenu({
 const SAVE_EVERY = 2 * 1440;
 let lastSaveDay = 0;
 
-const bar = createBuildBar(hud.layer, tool);
+const timetable = createTimetable({ layer: hud.layer, fleet, model, clock });
+const bar = createBuildBar(hud.layer, tool, () => timetable.toggle());
 tool.onChange = () => {
   bar.update();
   scene.markPreview();
@@ -138,6 +156,7 @@ function loop(now: number) {
     }
   }
   hud.update();
+  timetable.update();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -168,8 +187,15 @@ window.addEventListener("keydown", (e) => {
   } else if (e.key === "1") clock.setSpeed(1);
   else if (e.key === "2") clock.setSpeed(2);
   else if (e.key === "3") clock.setSpeed(4);
-  else if (e.key === "Escape") {
-    if (tool.pending) tool.cancel();
+  else if (e.key === "f" || e.key === "F") {
+    if (info) {
+      tool.select(null);
+      timetable.toggle();
+    }
+    return;
+  } else if (e.key === "Escape") {
+    if (timetable.isOpen) timetable.close();
+    else if (tool.pending) tool.cancel();
     else if (tool.active) tool.select(null);
     else if (info) menu.openMenu();
     return;
@@ -197,6 +223,14 @@ if (debugEnabled) {
         player: info,
         paths: world.countPaths(),
         houses: [...world.houses.values()].map((h) => ({ kind: h.kind, x: h.x, y: h.y })),
+        piers: [...world.piers.values()].map((p) => ({ size: p.size, x: p.x, y: p.y })),
+        ships: fleet.ships.map((s) => ({
+          uid: s.uid,
+          type: s.type,
+          status: shipStatus(fleet, s, clock.minute),
+          trips: s.trips.map((t) => ({ dep: t.dep, from: t.from })),
+        })),
+        visibleShips: placer.positions(fleet, clock.minute).map((p) => p.name),
       };
     },
     freeLand: (w, h) => {
@@ -209,6 +243,7 @@ if (debugEnabled) {
     },
     tileToClient: (x, y) => scene.tileToClient(x, y),
     pathAt: (x, y) => world.pathAt(x, y),
+    enoughWater: (uid, dep) => fleet.enoughWater(fleet.typeOf(uid), dep),
     skip: (minutes) => {
       clock.minute += minutes;
       hud.update();

@@ -6,6 +6,7 @@ import {
   REASON_TEXT,
   TOOL_PATH,
   pathLine,
+  pierSizeOf,
   type HouseKind,
   type Reason,
   type Tile,
@@ -143,15 +144,20 @@ export class BuildTool {
     const w = this.world;
     const tool = this.tool!;
     const c = this.cursor!;
-    let reason: Reason = "ok";
+    let reason: Reason;
     const path = TOOL_PATH[tool];
     if (path !== undefined) {
       const n = w.placePathLine(this.anchor ?? c, c, path);
       this.hint = n > 0 ? "" : this.firstProblem() || REASON_TEXT.gleich;
       return;
     }
+    const pier = pierSizeOf(tool);
     if (tool === "abriss") {
-      if (!w.demolish(c.x, c.y)) reason = "leer";
+      reason = w.canDemolish(c.x, c.y);
+      if (reason === "ok") w.demolish(c.x, c.y);
+    } else if (pier) {
+      reason = w.canPier(c.x, c.y);
+      if (reason === "ok") w.placePier(c.x, c.y, pier);
     } else {
       reason = w.check(tool, c.x, c.y);
       if (reason === "ok") w.placeHouse(c.x, c.y, tool as HouseKind);

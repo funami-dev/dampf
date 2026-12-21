@@ -134,6 +134,7 @@ test("TW-AK-29/30: Weg ziehen, Haus bauen, Hinweis bei Fehler, Abriss (Maus)", a
   const { s, at } = await buildSite(page);
   const base = await state(page);
 
+  await page.getByTestId("gruppe-wege").click();
   await page.getByTestId("bau-sandweg").click();
   await expect(page.getByTestId("bau-sandweg")).toHaveAttribute("aria-pressed", "true");
   const a = await at(0, 0);
@@ -152,6 +153,7 @@ test("TW-AK-29/30: Weg ziehen, Haus bauen, Hinweis bei Fehler, Abriss (Maus)", a
   expect(await pathAt(5, 2)).toBe(1);
   expect(await pathAt(0, 2)).toBe(0);
 
+  await page.getByTestId("gruppe-haeuser").click();
   await page.getByTestId("bau-wohnhaus").click();
   const h = await at(1, 1);
   await page.mouse.click(h.x, h.y);
@@ -181,11 +183,18 @@ test("TW-AK-23/30: Mobil – Bauleiste, Weg antippen + ✓, Haus antippen + ✓"
   test.skip(!isMobile(page), "nur Mobil");
   const errors = trackErrors(page);
   await open(page);
-  for (const id of ["bau-sandweg", "bau-wohnhaus", "bau-abriss"]) {
+  for (const id of [
+    "gruppe-wege",
+    "gruppe-haeuser",
+    "gruppe-hafen",
+    "bau-abriss",
+    "fahrplan-knopf",
+  ]) {
     await expect(page.getByTestId(id)).toBeInViewport();
   }
   const { s, at } = await buildSite(page);
   const base = await state(page);
+  await page.getByTestId("gruppe-wege").tap();
   await page.getByTestId("bau-sandweg").tap();
   const a = await at(1, 0);
   const b = await at(3, 0);
@@ -196,6 +205,7 @@ test("TW-AK-23/30: Mobil – Bauleiste, Weg antippen + ✓, Haus antippen + ✓"
   await page.getByTestId("bau-ok").tap();
   expect((await state(page)).paths).toBe(base.paths + 3);
 
+  await page.getByTestId("gruppe-haeuser").tap();
   await page.getByTestId("bau-wohnhaus").tap();
   const h = await at(2, 1);
   await page.touchscreen.tap(h.x, h.y);
@@ -239,6 +249,7 @@ test("TW-AK-32: Speichern, Neuladen, Weiterspielen und Laden aus einem Platz", a
   await open(page);
   // etwas bauen, Zeit vorspulen, im Menü speichern
   const { at } = await buildSite(page);
+  await page.getByTestId("gruppe-wege").click();
   await page.getByTestId("bau-sandweg").click();
   const a = await at(0, 0);
   const b = await at(3, 0);
@@ -285,5 +296,114 @@ test("TW-AK-32: Beschädigter Spielstand zeigt Hinweis statt Absturz", async ({ 
   await page.getByTestId("start-neu").click();
   await page.getByTestId("neu-los").click();
   expect((await state(page)).houses).toHaveLength(11);
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-33: Startort hat Anleger und Fähre, Anleger nur im Hafenbecken", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await open(page);
+  const s = await state(page);
+  expect(s.piers).toHaveLength(1);
+  expect(s.piers[0]!.size).toBe("klein");
+  expect(s.ships.map((x) => x.type)).toEqual(["inselexpress-1"]);
+  expect(s.ships[0]!.status).toBe("liegt in Juist");
+  expect(s.visibleShips).toEqual(["Inselexpress 1"]);
+
+  // Anleger an Land geht nicht
+  const { at } = await buildSite(page);
+  await page.getByTestId("gruppe-hafen").click();
+  await page.getByTestId("bau-anleger-klein").click();
+  const land = await at(1, 1);
+  await page.mouse.click(land.x, land.y);
+  await expect(page.getByTestId("bau-hinweis")).toHaveText(/nur ins Hafenbecken/);
+  expect((await state(page)).piers).toHaveLength(1);
+
+  // der einzige Anleger lässt sich nicht abreißen, solange das Schiff ihn braucht
+  const p = s.piers[0]!;
+  await page.evaluate(([x, y]) => (window as unknown as Hooks).__dampf.view(x!, y!, 2), [p.x, p.y]);
+  // die Kamera übernimmt die Ansicht erst im nächsten Bild
+  await expect.poll(async () => (await state(page)).center).toEqual({ x: p.x, y: p.y });
+  const pc = await page.evaluate(
+    ([x, y]) => (window as unknown as Hooks).__dampf.tileToClient(x!, y!),
+    [p.x, p.y],
+  );
+  await page.getByTestId("bau-abriss").click();
+  await page.mouse.click(pc.x, pc.y);
+  await expect(page.getByTestId("bau-hinweis")).toHaveText(/zu wenig Liegeplätze/);
+  expect((await state(page)).piers).toHaveLength(1);
+
+  // kein zweites Schiff ohne freien Liegeplatz
+  await page.keyboard.press("Escape");
+  await page.getByTestId("fahrplan-knopf").click();
+  await page.getByTestId("flotte-dazu").click();
+  await expect(page.getByTestId("flotte-inselexpress-2")).toBeDisabled();
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-06/08: Fahrplan mit Vorschlag, Wasser-Hinweis und fahrendem Schiff", async ({
+  page,
+}) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await open(page);
+  await page.keyboard.press("f");
+  await expect(page.getByTestId("fahrplan")).toBeVisible();
+  const uid = (await state(page)).ships[0]!.uid;
+
+  // Fahrt ins Trockene: Hinweis, keine Fahrt
+  const s0 = await state(page);
+  const d0 = Math.floor(s0.minute / 1440) * 1440;
+  const dry = await page.evaluate(
+    ([u, from]) => {
+      const h = (window as unknown as Hooks).__dampf;
+      for (let m = from!; m < from! + 1200; m += 5) if (!h.enoughWater(u!, m)) return m;
+      return -1;
+    },
+    [uid, Math.ceil((s0.minute + 60) / 5) * 5],
+  );
+  expect(dry).toBeGreaterThan(0);
+  const bar = (await page.getByTestId("fahrplan-leiste").boundingBox())!;
+  await page.mouse.click(bar.x + ((dry - d0) / 1440) * bar.width, bar.y + bar.height - 10);
+  await expect(page.getByTestId("fahrplan-hinweis")).toHaveText(/Zu wenig Wasser/);
+  expect((await state(page)).ships[0]!.trips).toHaveLength(0);
+
+  // Vorschlag füllt den Tag mit Fahrten, alle im Tide-Fenster
+  await page.getByTestId("fahrplan-vorschlag").click();
+  await expect(page.getByTestId("fahrt-0")).toBeVisible();
+  const trips = (await state(page)).ships[0]!.trips;
+  expect(trips.length).toBeGreaterThan(0);
+  expect(trips[0]!.from).toBe("juist");
+  for (const t of trips) {
+    expect(
+      await page.evaluate(
+        ([u, m]) => (window as unknown as Hooks).__dampf.enoughWater(u!, m!),
+        [uid, t.dep],
+      ),
+    ).toBe(true);
+  }
+
+  // Zeit bis kurz nach der Abfahrt vorspulen: das Schiff ist unterwegs und auf der Karte
+  const now = (await state(page)).minute;
+  await page.evaluate((m) => (window as unknown as Hooks).__dampf.skip(m), trips[0]!.dep - now + 5);
+  await expect(page.getByTestId(`schiff-status-${uid}`)).toHaveText(/unterwegs nach Norddeich/);
+  expect((await state(page)).visibleShips).toEqual(["Inselexpress 1"]);
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("fahrplan")).toBeHidden();
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-23/33: Mobil – Fahrplan öffnen und Vorschlag antippen", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobil");
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId("fahrplan-knopf").tap();
+  await expect(page.getByTestId("fahrplan")).toBeInViewport();
+  await expect(page.getByTestId("fahrplan-vorschlag")).toBeInViewport();
+  await page.getByTestId("fahrplan-vorschlag").tap();
+  await expect(page.getByTestId("fahrt-0")).toBeVisible();
+  await page.getByTestId("fahrplan-zu").tap();
+  await expect(page.getByTestId("fahrplan")).toBeHidden();
   await expectNoErrors(errors);
 });

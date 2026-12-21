@@ -4,7 +4,7 @@
  * diesem Weg, so nah am Ort wie möglich. Immer gleich (keine Zufallszahlen).
  */
 import { Path, type Tile, type World } from "./build.ts";
-import { idx, inBounds } from "./terrain.ts";
+import { FLAG_HAFEN, idx, inBounds } from "./terrain.ts";
 
 export const START_HOUSES = 10;
 
@@ -27,6 +27,35 @@ function nearestBuildable(world: World, p: Tile): Tile | null {
     if (best) return best;
   }
   return null;
+}
+
+/**
+ * Platz für den ersten Anleger: eine Hafenbecken-Kachel mit Land daneben, möglichst nah am
+ * Hafen-Punkt der Karte. Gibt Anleger-Kachel und Land-Kachel (Wegende) zurück.
+ */
+export function pierSite(world: World, near: Tile): { pier: Tile; land: Tile } | null {
+  const m = world.map;
+  let best: { pier: Tile; land: Tile } | null = null;
+  let bestD = Infinity;
+  for (let y = 0; y < m.h; y++) {
+    for (let x = 0; x < m.w; x++) {
+      if (!(m.flags[idx(m, x, y)]! & FLAG_HAFEN)) continue;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        if (world.canPath(x + dx, y + dy, Path.Sand) !== "ok") continue;
+        const d = (x - near.x) ** 2 + (y - near.y) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = { pier: { x, y }, land: { x: x + dx, y: y + dy } };
+        }
+      }
+    }
+  }
+  return best;
 }
 
 /** Kürzester Weg (4 Richtungen) über Kacheln, auf die ein Sandweg darf */
@@ -71,11 +100,13 @@ export function buildStartTown(world: World): void {
   const meta = world.map.meta;
   const [hx, hy] = meta.pois.hafen;
   const [ox, oy] = meta.pois.ort ?? meta.pois.hafen;
-  const a = nearestBuildable(world, { x: hx, y: hy });
+  const site = pierSite(world, { x: hx, y: hy });
+  const a = site?.land ?? nearestBuildable(world, { x: hx, y: hy });
   const b = nearestBuildable(world, { x: ox, y: oy });
   if (!a || !b) return;
   const route = shortestPath(world, a, b) ?? [b];
   for (const t of route) world.placePath(t.x, t.y, Path.Sand);
+  if (site) world.placePier(site.pier.x, site.pier.y, "klein");
 
   // Bauplätze neben dem Weg, nach Abstand zum Ort sortiert
   const spots: Tile[] = [];

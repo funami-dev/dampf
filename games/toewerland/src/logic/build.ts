@@ -2,13 +2,29 @@
  * Bauen: Wege und Häuser (Spec Töwerland, „Erste Baustufe: Wege und Häuser“).
  * Reine Logik ohne Grafik, damit sie in Unit-Tests prüfbar ist.
  */
-import { FLAG_RUHEZONE, Terrain, idx, inBounds, type IslandMap } from "./terrain.ts";
+import { FLAG_HAFEN, FLAG_RUHEZONE, Terrain, idx, inBounds, type IslandMap } from "./terrain.ts";
 
 export const Path = { None: 0, Sand: 1, Pflaster: 2, Bohlen: 3 } as const;
 export type PathCode = (typeof Path)[keyof typeof Path];
 
 export type HouseKind = "wohnhaus" | "ferienhaus" | "hotel";
-export type Tool = "sandweg" | "pflasterweg" | "bohlenweg" | HouseKind | "abriss";
+export type PierSize = "klein" | "mittel" | "gross";
+export type PierTool = `anleger-${PierSize}`;
+export type Tool = "sandweg" | "pflasterweg" | "bohlenweg" | HouseKind | PierTool | "abriss";
+
+/** Liegeplätze je Anlegergröße (Spec: 1/2/4) */
+export const PIER_BERTHS: Record<PierSize, number> = { klein: 1, mittel: 2, gross: 4 };
+export const PIER_SIZES = Object.keys(PIER_BERTHS) as PierSize[];
+
+export interface Pier {
+  id: number;
+  size: PierSize;
+  x: number;
+  y: number;
+}
+
+export const pierSizeOf = (tool: Tool): PierSize | null =>
+  tool.startsWith("anleger-") ? (tool.slice(8) as PierSize) : null;
 
 export const TOOL_PATH: Partial<Record<Tool, PathCode>> = {
   sandweg: Path.Sand,
@@ -40,7 +56,11 @@ export type Reason =
   | "weg"
   | "kein-weg"
   | "gleich"
-  | "leer";
+  | "leer"
+  | "kein-hafen"
+  | "anleger"
+  | "kein-weg-anleger"
+  | "liegeplaetze";
 
 export const REASON_TEXT: Record<Reason, string> = {
   ok: "",
@@ -53,6 +73,10 @@ export const REASON_TEXT: Record<Reason, string> = {
   "kein-weg": "Kein Weg daneben – Häuser brauchen einen Weg",
   gleich: "Hier liegt schon dieser Weg",
   leer: "Hier gibt es nichts abzureißen",
+  "kein-hafen": "Anleger gehen nur ins Hafenbecken",
+  anleger: "Hier ist schon ein Anleger",
+  "kein-weg-anleger": "Kein Weg daneben – der Anleger braucht einen Weg an Land",
+  liegeplaetze: "Dann gibt es zu wenig Liegeplätze für die Schiffe",
 };
 
 const LAND = new Set<number>([Terrain.Wiese, Terrain.Salzwiese, Terrain.Gebuesch, Terrain.Duene]);
@@ -62,6 +86,10 @@ export class World {
   /** Haus-ID je Kachel (0 = frei) */
   readonly occ: Int32Array;
   readonly houses = new Map<number, House>();
+  /** Anleger nach Kachel-Index */
+  readonly piers = new Map<number, Pier>();
+  /** so viele Liegeplätze brauchen die Schiffe mindestens (setzt die Flotte) */
+  berthsNeeded = 0;
   private nextId = 1;
   /** zählt jede Änderung hoch (zum Neuzeichnen) */
   version = 0;
@@ -120,6 +148,10 @@ export class World {
 
   canDemolish(x: number, y: number): Reason {
     if (!inBounds(this.map, x, y)) return "rand";
+    const pier = this.pierAt(x, y);
+    if (pier) {
+      return this.berths() - PIER_BERTHS[pier.size] < this.berthsNeeded ? "liegeplaetze" : "ok";
+    }
     if (this.houseAt(x, y) || this.pathAt(x, y) !== Path.None) return "ok";
     return "leer";
   }
@@ -156,10 +188,44 @@ export class World {
     return h;
   }
 
-  /** Reißt das Haus ab, sonst den Weg. Was wurde entfernt? */
-  demolish(x: number, y: number): "haus" | "weg" | null {
+  pierAt(x: number, y: number): Pier | undefined {
+    return inBounds(this.map, x, y) ? this.piers.get(idx(this.map, x, y)) : undefined;
+  }
+
+  berths(): number {
+    let n = 0;
+    for (const p of this.piers.values()) n += PIER_BERTHS[p.size];
+    return n;
+  }
+
+  canPier(x: number, y: number): Reason {
+    const m = this.map;
+    if (!inBounds(m, x, y)) return "rand";
+    if (!(m.flags[idx(m, x, y)]! & FLAG_HAFEN)) return "kein-hafen";
+    if (this.pierAt(x, y)) return "anleger";
+    if (!this.hasRoadAccess(x, y)) return "kein-weg-anleger";
+    return "ok";
+  }
+
+  placePier(x: number, y: number, size: PierSize): Pier | null {
+    if (this.canPier(x, y) !== "ok") return null;
+    const p: Pier = { id: this.nextId++, size, x, y };
+    this.piers.set(idx(this.map, x, y), p);
+    this.version++;
+    return p;
+  }
+
+  /** Reißt Anleger, Haus oder Weg ab. Was wurde entfernt? */
+  demolish(x: number, y: number): "anleger" | "haus" | "weg" | null {
     if (!inBounds(this.map, x, y)) return null;
     const i = idx(this.map, x, y);
+    const pier = this.piers.get(i);
+    if (pier) {
+      if (this.berths() - PIER_BERTHS[pier.size] < this.berthsNeeded) return null;
+      this.piers.delete(i);
+      this.version++;
+      return "anleger";
+    }
     const h = this.houseAt(x, y);
     if (h) {
       this.houses.delete(h.id);
@@ -180,6 +246,7 @@ export class World {
     const p = TOOL_PATH[tool];
     if (p !== undefined) return this.canPath(x, y, p);
     if (tool === "abriss") return this.canDemolish(x, y);
+    if (pierSizeOf(tool)) return this.canPier(x, y);
     return this.canHouse(x, y);
   }
 
@@ -188,8 +255,20 @@ export class World {
     this.paths.fill(0);
     this.occ.fill(0);
     this.houses.clear();
+    this.piers.clear();
     this.nextId = 1;
     this.version++;
+  }
+
+  /** Anleger aus einem Spielstand übernehmen (nur im Hafenbecken) */
+  restorePier(size: PierSize, x: number, y: number): boolean {
+    const m = this.map;
+    if (!inBounds(m, x, y) || !(m.flags[idx(m, x, y)]! & FLAG_HAFEN) || this.pierAt(x, y)) {
+      return false;
+    }
+    this.piers.set(idx(m, x, y), { id: this.nextId++, size, x, y });
+    this.version++;
+    return true;
   }
 
   /** Haus aus einem Spielstand übernehmen (ohne Weg-Prüfung, aber nur auf freiem Land) */

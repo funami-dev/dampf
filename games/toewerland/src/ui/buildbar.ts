@@ -1,17 +1,50 @@
 import type { Tool } from "../logic/build.ts";
 import type { BuildTool } from "../logic/tool.ts";
 
-const TOOLS: [Tool, string, string][] = [
-  ["sandweg", "🟫", "Sandweg"],
-  ["pflasterweg", "⬜", "Pflasterweg"],
-  ["bohlenweg", "🪵", "Bohlenweg"],
-  ["wohnhaus", "🏠", "Wohnhaus"],
-  ["ferienhaus", "🏡", "Ferienhaus"],
-  ["abriss", "🚧", "Abriss"],
+interface Group {
+  id: string;
+  icon: string;
+  name: string;
+  tools: [Tool, string, string][];
+}
+
+const GROUPS: Group[] = [
+  {
+    id: "wege",
+    icon: "🟫",
+    name: "Wege",
+    tools: [
+      ["sandweg", "🟫", "Sandweg"],
+      ["pflasterweg", "⬜", "Pflasterweg"],
+      ["bohlenweg", "🪵", "Bohlenweg"],
+    ],
+  },
+  {
+    id: "haeuser",
+    icon: "🏠",
+    name: "Häuser",
+    tools: [
+      ["wohnhaus", "🏠", "Wohnhaus"],
+      ["ferienhaus", "🏡", "Ferienhaus"],
+    ],
+  },
+  {
+    id: "hafen",
+    icon: "⚓",
+    name: "Hafen",
+    tools: [
+      ["anleger-klein", "⚓", "Anleger klein"],
+      ["anleger-mittel", "⚓⚓", "Anleger mittel"],
+      ["anleger-gross", "⚓⚓⚓", "Anleger groß"],
+    ],
+  },
 ];
 
-/** Bauleiste unten (Spec Töwerland, „Erste Baustufe“), dazu „✓“/„✗“ für Touch und ein Hinweis. */
-export function createBuildBar(layer: HTMLElement, tool: BuildTool) {
+/**
+ * Bauleiste unten mit Gruppen (Spec Töwerland, „Dritte Stufe“): Antippen einer Gruppe klappt ihre
+ * Werkzeuge auf. Dazu „✓“/„✗“ für Touch, ein Hinweis und der Knopf „Fahrplan“.
+ */
+export function createBuildBar(layer: HTMLElement, tool: BuildTool, onTimetable: () => void) {
   const wrap = document.createElement("div");
   wrap.className = "tw-build";
 
@@ -27,33 +60,70 @@ export function createBuildBar(layer: HTMLElement, tool: BuildTool) {
   ok.classList.add("tw-ok");
   confirmRow.append(ok, no);
 
-  const bar = document.createElement("div");
-  bar.className = "tw-bar";
-  const buttons = new Map<Tool, HTMLButtonElement>();
-  for (const [id, icon, name] of TOOLS) {
-    const b = button("", name, `bau-${id}`, () => tool.select(id));
-    const i = document.createElement("span");
-    i.className = "tw-icon";
-    i.textContent = icon;
-    const l = document.createElement("span");
-    l.className = "tw-label";
-    l.textContent = name;
-    b.append(i, l);
-    buttons.set(id, b);
-    bar.append(b);
+  let open: string | null = null;
+  const toolRow = document.createElement("div");
+  toolRow.className = "tw-bar tw-tools";
+  const toolButtons = new Map<Tool, HTMLButtonElement>();
+  const groupOf = new Map<Tool, string>();
+  for (const g of GROUPS) {
+    for (const [id, icon, name] of g.tools) {
+      const b = iconButton(icon, name, `bau-${id}`, () => tool.select(id));
+      toolButtons.set(id, b);
+      groupOf.set(id, g.id);
+      toolRow.append(b);
+    }
   }
 
-  wrap.append(hint, confirmRow, bar);
+  const bar = document.createElement("div");
+  bar.className = "tw-bar";
+  const groupButtons = new Map<string, HTMLButtonElement>();
+  for (const g of GROUPS) {
+    const b = iconButton(g.icon, g.name, `gruppe-${g.id}`, () => {
+      open = open === g.id ? null : g.id;
+      if (open !== g.id && tool.tool && groupOf.get(tool.tool) === g.id) tool.select(null);
+      update();
+    });
+    groupButtons.set(g.id, b);
+    bar.append(b);
+  }
+  const abriss = iconButton("🚧", "Abriss", "bau-abriss", () => {
+    open = null;
+    tool.select("abriss");
+  });
+  toolButtons.set("abriss", abriss);
+  const plan = iconButton("🗓️", "Fahrplan", "fahrplan-knopf", () => {
+    tool.select(null);
+    onTimetable();
+  });
+  bar.append(abriss, plan);
+
+  wrap.append(hint, confirmRow, toolRow, bar);
   layer.append(wrap);
 
   function update() {
-    for (const [id, b] of buttons) b.setAttribute("aria-pressed", String(tool.tool === id));
+    for (const [id, b] of toolButtons) {
+      b.setAttribute("aria-pressed", String(tool.tool === id));
+      const g = groupOf.get(id);
+      if (g) b.hidden = g !== open;
+    }
+    for (const [id, b] of groupButtons) {
+      b.setAttribute("aria-expanded", String(open === id));
+      b.setAttribute("aria-pressed", String(!!tool.tool && groupOf.get(tool.tool) === id));
+    }
+    toolRow.hidden = open === null;
     confirmRow.hidden = !tool.pending;
     hint.textContent = tool.hint;
     hint.hidden = !tool.hint;
   }
   update();
-  return { update };
+  return {
+    update,
+    /** Gruppe aufklappen (z. B. wenn ein Werkzeug per Taste gewählt wird) */
+    openGroupOf(t: Tool) {
+      open = groupOf.get(t) ?? null;
+      update();
+    },
+  };
 }
 
 function button(text: string, label: string, testid: string, onClick: () => void) {
@@ -64,5 +134,17 @@ function button(text: string, label: string, testid: string, onClick: () => void
   b.setAttribute("aria-label", label);
   b.dataset.testid = testid;
   b.addEventListener("click", onClick);
+  return b;
+}
+
+function iconButton(icon: string, name: string, testid: string, onClick: () => void) {
+  const b = button("", name, testid, onClick);
+  const i = document.createElement("span");
+  i.className = "tw-icon";
+  i.textContent = icon;
+  const l = document.createElement("span");
+  l.className = "tw-label";
+  l.textContent = name;
+  b.append(i, l);
   return b;
 }

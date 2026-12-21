@@ -2,8 +2,17 @@
  * Spielstände im Browser (Spec Töwerland, „Speicherung“ und „Zweite Stufe“): ein Eintrag
  * `dampf.toewerland.v1` mit dem automatischen Stand und 3 Plätzen. Kaputte Daten → „beschädigt“.
  */
-import { HOUSE_KINDS, HOUSE_ROOMS, type HouseKind, type World } from "./build.ts";
+import {
+  HOUSE_KINDS,
+  HOUSE_ROOMS,
+  PIER_SIZES,
+  type HouseKind,
+  type PierSize,
+  type World,
+} from "./build.ts";
 import type { Clock } from "./clock.ts";
+import type { Fleet, Place } from "./fleet.ts";
+import { SHIP_TYPES } from "./ships.ts";
 
 export const STORAGE_KEY = "dampf.toewerland.v1";
 export const SLOT_COUNT = 3;
@@ -29,6 +38,9 @@ export interface GameState {
   /** Wege als Paare [Kachel-Index, Wegart] hintereinander */
   paths: number[];
   houses: SavedHouse[];
+  /** ab Stufe 0.5 */
+  piers?: { size: PierSize; x: number; y: number }[];
+  ships?: { type: string; start: Place; trips: [number, Place][] }[];
   savedAt: number;
 }
 
@@ -46,7 +58,7 @@ export interface GameInfo {
   slot: SlotNo;
 }
 
-export function snapshot(info: GameInfo, world: World, clock: Clock): GameState {
+export function snapshot(info: GameInfo, world: World, clock: Clock, fleet?: Fleet): GameState {
   const paths: number[] = [];
   world.paths.forEach((k, i) => {
     if (k) paths.push(i, k);
@@ -65,12 +77,19 @@ export function snapshot(info: GameInfo, world: World, clock: Clock): GameState 
       y: h.y,
       rented: h.rented,
     })),
+    piers: [...world.piers.values()].map((p) => ({ size: p.size, x: p.x, y: p.y })),
+    ships: (fleet?.ships ?? []).map((s) => ({
+      type: s.type,
+      start: s.start,
+      trips: s.trips.map((t) => [t.dep, t.from] as [number, Place]),
+    })),
     savedAt: Date.now(),
   };
 }
 
 /** Spielstand in Welt und Uhr übernehmen */
-export function applyState(s: GameState, world: World, clock: Clock): GameInfo {
+export function applyState(s: GameState, world: World, clock: Clock, fleet?: Fleet): GameInfo {
+  fleet?.clear();
   world.clear();
   const n = world.paths.length;
   for (let j = 0; j + 1 < s.paths.length; j += 2) {
@@ -86,6 +105,14 @@ export function applyState(s: GameState, world: World, clock: Clock): GameInfo {
       rooms: HOUSE_ROOMS[h.kind],
       rented: h.rented,
     });
+  }
+  for (const p of s.piers ?? []) world.restorePier(p.size, p.x, p.y);
+  for (const sh of s.ships ?? []) {
+    fleet?.addShip(
+      sh.type,
+      sh.trips.map(([dep, from]) => ({ dep, from })).sort((a, b) => a.dep - b.dep),
+      sh.start,
+    );
   }
   world.version++;
   clock.minute = s.minute;
@@ -113,6 +140,25 @@ export function validate(x: unknown): GameState | null {
     const o = h as Record<string, unknown>;
     if (!HOUSE_KINDS.includes(o.kind as HouseKind)) return null;
     if (!isInt(o.x) || !isInt(o.y) || !isInt(o.rented)) return null;
+  }
+  if (s.piers !== undefined) {
+    if (!Array.isArray(s.piers)) return null;
+    for (const p of s.piers as unknown[]) {
+      const o = (p ?? {}) as Record<string, unknown>;
+      if (!PIER_SIZES.includes(o.size as PierSize) || !isInt(o.x) || !isInt(o.y)) return null;
+    }
+  }
+  if (s.ships !== undefined) {
+    if (!Array.isArray(s.ships)) return null;
+    const place = (v: unknown) => v === "juist" || v === "norddeich";
+    for (const sh of s.ships as unknown[]) {
+      const o = (sh ?? {}) as Record<string, unknown>;
+      if (!SHIP_TYPES.some((t) => t.id === o.type) || !place(o.start)) return null;
+      if (!Array.isArray(o.trips)) return null;
+      for (const t of o.trips as unknown[]) {
+        if (!Array.isArray(t) || t.length !== 2 || !isInt(t[0]) || !place(t[1])) return null;
+      }
+    }
   }
   if (typeof s.savedAt !== "number") return null;
   return s as unknown as GameState;

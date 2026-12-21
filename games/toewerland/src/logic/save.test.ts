@@ -3,8 +3,20 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Path, World } from "./build.ts";
 import { Clock } from "./clock.ts";
-import { STORAGE_KEY, applyState, readStore, snapshot, validate, writeStore } from "./save.ts";
+import {
+  STORAGE_KEY,
+  applyState,
+  readStore,
+  snapshot,
+  validate,
+  writeStore,
+  type GameState,
+} from "./save.ts";
 import { START_HOUSES, buildStartTown } from "./start.ts";
+import { computeChannel } from "./channel.ts";
+import { Fleet } from "./fleet.ts";
+import { START_SHIP } from "./ships.ts";
+import { NORDERNEY_RIFFGAT } from "./tide.ts";
 import { parseIsland, type IslandMeta } from "./terrain.ts";
 
 const dir = join(import.meta.dirname, "../../public/data");
@@ -82,6 +94,35 @@ describe("Töwerland Speichern", () => {
     expect([...w2.houses.values()].map((h) => [h.kind, h.x, h.y])).toEqual(
       [...w.houses.values()].map((h) => [h.kind, h.x, h.y]),
     );
+  });
+
+  it("TW-AK-32/33: Anleger, Flotte und Fahrplan werden mitgespeichert", () => {
+    const sill = computeChannel(map).sill;
+    const w = new World(map);
+    buildStartTown(w);
+    const f = new Fleet(NORDERNEY_RIFFGAT, sill, w);
+    const ship = f.addShip(START_SHIP)!;
+    const clock = new Clock();
+    f.suggest(ship.uid, 0, clock.minute);
+    const store = new MemoryStorage();
+    writeStore(store, snapshot({ name: "A", mode: "kreativ", slot: 1 }, w, clock, f), { slot: 1 });
+    const loaded = readStore(store).slots[0];
+    expect(loaded).not.toBe("kaputt");
+    const w2 = new World(map);
+    const f2 = new Fleet(NORDERNEY_RIFFGAT, sill, w2);
+    applyState(loaded as GameState, w2, new Clock(), f2);
+    expect([...w2.piers.values()].map((p) => [p.size, p.x, p.y])).toEqual(
+      [...w.piers.values()].map((p) => [p.size, p.x, p.y]),
+    );
+    expect(f2.ships.map((s) => [s.type, s.start, s.trips])).toEqual(
+      f.ships.map((s) => [s.type, s.start, s.trips]),
+    );
+    // alter Spielstand ohne Hafen-Daten bleibt gültig
+    const old = { ...(loaded as object) } as Record<string, unknown>;
+    delete old.piers;
+    delete old.ships;
+    expect(validate(old)).not.toBeNull();
+    expect(validate({ ...old, ships: [{ type: "u-boot", start: "juist", trips: [] }] })).toBeNull();
   });
 
   it("TW-AK-32: kaputte oder fremde Daten gelten als beschädigt, ohne Absturz", () => {

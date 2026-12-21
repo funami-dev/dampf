@@ -19,7 +19,13 @@ export interface DebugHooks {
     player: { name: string; mode: string; slot: number } | null;
     paths: number;
     houses: { kind: string; x: number; y: number }[];
+    piers: { size: string; x: number; y: number }[];
+    ships: { uid: number; type: string; status: string; trips: { dep: number; from: string }[] }[];
+    /** Namen der Schiffe, die gerade auf der Karte zu sehen sind */
+    visibleShips: string[];
   };
+  /** Liegt eine Fahrt mit dieser Abfahrt ganz im Tide-Fenster? */
+  enoughWater(uid: number, dep: number): boolean;
   /** freies Wiesen-Rechteck (w × h) nahe dem Ort */
   freeLand(w: number, h: number): { x: number; y: number } | null;
   /** Ansicht auf Kachel setzen (Zoomstufe 0–2) */
