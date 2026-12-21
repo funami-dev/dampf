@@ -292,6 +292,49 @@ Noch ohne Fahrgäste (die kommen mit der Menschen-Stufe), ohne Wartehalle, Bagge
   Augenblick zu sehen). In Norddeich ist es nicht zu sehen.
 - **Gespeichert** werden auch Anleger, Flotte und Fahrplan.
 
+### Vierte Stufe: Gäste (Version 0.6)
+
+Entwurf (Stand 21.12.2026). Noch ohne Geld, Regler, Laune, Strand, Wartehalle und Tagesgäste; die
+Einheimischen werden nur gezählt (sichtbar ab einer späteren Stufe).
+
+- **Zimmer und Betten:** Jedes Zimmer hat 2 Betten. Hotel klein 10 Zimmer (20 Betten),
+  Ferienhaus 3 Zimmer (6 Betten), beide nur für Gäste. Wohnhaus 4 Zimmer: In jedem nicht
+  vermieteten Zimmer wohnt 1 Einheimische oder 1 Einheimischer. Ein neues Wohnhaus vermietet
+  **1 Zimmer** (Startort: 10 Häuser → 30 Einheimische, mit dem Hotel 40 Gästebetten).
+- **Hausfenster:** Ohne Werkzeug zeigt Antippen eines Hauses ein kleines Fenster: Art, Zimmer,
+  Einheimische, Gäste jetzt / Betten. Beim Wohnhaus stellen „−“ und „+“ die vermieteten Zimmer
+  (0–4). Ein Zimmer, in dem gerade Gäste wohnen, lässt sich erst nach deren Abreise zurücknehmen
+  (Hinweis); neu gebuchte Gäste bekommen es dann nicht mehr.
+- **Buchen:** Jeden Tag um 0 Uhr buchen neue Gäste freie Betten in **Paaren** (1 Zimmer = 2
+  Gäste): Anzahl freie Zimmer × Saison (Sommer 100 %, Frühling und Herbst 50 %, Winter 10 %) ×
+  0,4, gerundet. Die Gäste warten dann in Norddeich. Das Zufallsergebnis hängt nur vom Spielstand
+  ab (gleicher Stand → gleiche Gäste).
+- **Anreise:** Jede Fahrt ab Norddeich nimmt wartende Gäste mit, bis die Plätze des Schiffs voll
+  sind (früheste Buchung zuerst). Wer bis Mitternacht keinen Platz bekommen hat, sagt ab; sein
+  Zimmer wird wieder frei. Höchstens 5.000 Menschen auf der Insel: Dann bucht niemand mehr, und
+  oben steht „Insel voll“.
+- **Aufenthalt:** Jeder Gast bleibt **3–7 Nächte** (zufällig). Nach der Ankunft geht er vom
+  Anleger über die Wege zu seiner Unterkunft. Einmal am Tag (zwischen 9 und 17 Uhr) macht er
+  einen Spaziergang zu einer zufälligen Wegkachel und zurück.
+- **Abreise:** Am Abreisetag verlässt der Gast um 8 Uhr die Unterkunft (das Zimmer ist frei),
+  geht zum Anleger und wartet dort auf die nächste Fahrt ab Juist mit freien Plätzen. Fährt
+  keine, wartet er weiter (über Nacht auch).
+- **Gehen:** Nur auf Wegen und dem Anleger, entlang des kürzesten Wegs. Tempo je Spielminute:
+  Sandweg 3 Kacheln, Bohlenweg 4, Pflasterweg 5 (Fahrräder kommen mit dem Fahrradverleih).
+  Ist die Unterkunft nicht über Wege zu erreichen, geht der Gast trotzdem „querfeldein“ in
+  gerader Linie (damit niemand hängen bleibt).
+- **Figuren:** Gäste sind kleine Figuren aus einfachen Formen (Kopf, Körper, bunte Kleidung),
+  gezeichnet nur im Bildausschnitt; im Zimmer und auf der Fähre sind sie nicht zu sehen.
+  Antippen einer Figur (ohne Werkzeug) zeigt ein Fenster: ausgedachter Name, „Gast“, Unterkunft,
+  „Nacht 2 von 5“, was er gerade tut (kommt an, geht zur Unterkunft, im Zimmer, spaziert, geht
+  zum Hafen, wartet am Anleger).
+- **Kopfzeile:** „👥 30 · 🧳 12“ (Einheimische, Gäste auf der Insel) und „🛏 28 frei“. Antippen
+  zeigt dazu: wartend in Norddeich, wartend am Anleger, heute angereist/abgereist.
+- **Fahrplan:** In der Fahrtenliste steht bei vergangenen Fahrten, wie viele Gäste mitgefahren
+  sind; der Schiffs-Status nennt die Gäste an Bord.
+- **Gespeichert** werden auch die Gäste (Name, Unterkunft, Nächte, was sie gerade tun) und die
+  vermieteten Zimmer.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -514,6 +557,13 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
 - **TW-AK-33** (Stufe 0.5) Hafen: Anleger nur im Hafenbecken neben einem Weg; der Startort hat
   einen kleinen Anleger mit dem Inselexpress 1; Schiffe fahren sichtbar mit Namen auf der
   Fahrrinne; mehr Schiffe als Liegeplätze gehen nicht.
+- **TW-AK-34** (Stufe 0.6) Betten: Wohnhaus 4 Zimmer, 1 vermietet beim Bau, einstellbar 0–4;
+  Hotel und Ferienhaus nur Gäste; 2 Betten je Zimmer; Einheimische = nicht vermietete Zimmer.
+- **TW-AK-35** (Stufe 0.6) Gäste: Buchen nur freie Zimmer, abhängig von der Saison; Anreise nur
+  mit einer Fahrt ab Norddeich und höchstens so viele wie Plätze; Aufenthalt 3–7 Nächte; Abreise
+  nur mit einer Fahrt ab Juist, sonst Warten am Anleger; nie mehr als 5.000 Menschen.
+- **TW-AK-36** (Stufe 0.6) Figuren: Gäste laufen sichtbar über die Wege; Antippen zeigt Name,
+  Unterkunft, Nächte und was sie tun; Gäste und vermietete Zimmer werden gespeichert.
 
 ## Offene Punkte
 
