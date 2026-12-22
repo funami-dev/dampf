@@ -460,6 +460,27 @@ später, wenn Einheimische einzeln simuliert werden); die Laune nutzt hier nur, 
 - **Gespeichert** werden die Laune-Gründe der Gäste und der Balkenwert vom Vortag; die Laune der
   Einheimischen wird aus dem Spielstand neu berechnet.
 
+### Achte Stufe: Umwelt (Version 0.10)
+
+Entwurf (Stand 22.12.2026). Charakter, Arbeit, Zuzug und Wegzug kommen später.
+
+- **Balken „Umwelt“** (0–100) neben den anderen Balken. Er beginnt bei 100 und sinkt durch:
+  - **Häuser in der Natur:** jedes Haus auf Düne oder Salzwiese −2.
+  - **Wege durch die Natur** (Düne, Salzwiese, Gebüsch), je Wegkachel: Pflasterweg −0,3,
+    Sandweg −0,1, Bohlenweg −0,05 (Bohlen schonen den Boden). Strandübergänge zählen nicht (sie
+    sind der richtige Weg über die Düne).
+  - **Nähe zu Ruhezonen** (bis 3 Kacheln Abstand): je Haus −3, je Wegkachel −0,5.
+    Gerundet auf ganze Zahlen, nicht unter 0. Der Startort liegt damit bei etwa 94. Antippen zeigt
+    die Gründe mit ihrem Anteil (z. B. „Wege durch Dünen und Salzwiesen −6“).
+- **Hinweis beim Bauen:** Schadet ein Bau der Umwelt, sagt der Hinweis das mit dem Wert
+  (z. B. „Kosten: 250.000 € · Umwelt −2“, im Kreativ-Modus nur „Umwelt −2“).
+- **Wirkung auf Gäste:** Die Buchungen werden mit 0,8 + 0,2 × Umwelt ÷ 100 malgenommen
+  (0,8 bis 1). Jeder Gast bekommt bei der Ankunft den Laune-Grund „Natur“:
+  (Umwelt − 70) ÷ 5, gerundet, höchstens ±10 (Startort: +5).
+- **Wirkung auf Einheimische:** Laune-Grund „Natur leidet“: −5 bei Umwelt unter 70, −10 unter 50.
+- **Gespeichert** wird nur der Balkenwert vom Vortag (für den Pfeil); die Umwelt selbst wird aus
+  den Bauten berechnet.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -710,6 +731,11 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   Ferienhäusern/Hotels in der Nähe, vielen Gästen und hohen Fahrpreisen/Hafengebühren.
 - **TW-AK-45** (Stufe 0.9) Balken Gäste, Einheimische und (nur Wirtschaft) Kasse mit Tendenzpfeil
   und Gründen; der Ruf (Gäste-Balken) wirkt auf die Buchungen; alles wird gespeichert.
+- **TW-AK-46** (Stufe 0.10) Umwelt-Balken: Häuser auf Düne/Salzwiese, Wege durch die Natur (je
+  nach Wegart) und Bauten nahe Ruhezonen senken ihn; Abriss hebt ihn wieder; der Bau-Hinweis
+  nennt den Schaden.
+- **TW-AK-47** (Stufe 0.10) Die Umwelt wirkt auf Buchungen, Gäste-Laune („Natur“) und
+  Einheimischen-Laune („Natur leidet“).
 
 ## Offene Punkte
 
