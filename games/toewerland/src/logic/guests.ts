@@ -15,6 +15,7 @@ import {
   type World,
 } from "./build.ts";
 import { BASKETS, beachFactor } from "./beach.ts";
+import { envFactor, environment, natureNote } from "./env.ts";
 import {
   GUEST_NOTE_KEYS,
   guestAverage,
@@ -655,7 +656,8 @@ export class Guests {
     const factor =
       (this.econ?.priceFactor() ?? 1) *
       beachFactor(this.world) *
-      reputation(guestAverage(this.list));
+      reputation(guestAverage(this.list)) *
+      envFactor(environment(this.world).value);
     let rooms = Math.round(free.length * SEASON_DEMAND[season] * BOOKING_RATE * factor);
     const s = this.stats();
     const room = Math.floor((MAX_PEOPLE - s.locals - s.onIsland - s.norddeich) / BEDS_PER_ROOM);
@@ -749,6 +751,7 @@ export class Guests {
       g.walk = this.walkBetween(start, h, m);
       g.notes.weg = wayValue(g.walk.tiles.length - 1);
       if (this.econ) g.notes.preise = priceValue(this.econ.priceFactor());
+      g.notes.natur = natureNote(environment(this.world).value);
     }
     this.version++;
   }

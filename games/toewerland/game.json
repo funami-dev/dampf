@@ -10,8 +10,19 @@
   "status": "draft",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "changelog": [
+    {
+      "version": "0.10.0",
+      "date": "2026-12-22",
+      "time": "15:00",
+      "items": [
+        "Neuer Balken: Umwelt – Häuser und Wege in Dünen und Salzwiesen schaden der Natur",
+        "Bohlenwege schonen den Boden, Pflaster schadet am meisten",
+        "Beim Bauen siehst du, wie viel Umwelt es kostet",
+        "Schöne Natur freut Gäste und Einheimische und lockt mehr Gäste an"
+      ]
+    },
     {
       "version": "0.9.0",
       "date": "2026-12-22",

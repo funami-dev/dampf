@@ -462,7 +462,7 @@ später, wenn Einheimische einzeln simuliert werden); die Laune nutzt hier nur, 
 
 ### Achte Stufe: Umwelt (Version 0.10)
 
-Entwurf (Stand 22.12.2026). Charakter, Arbeit, Zuzug und Wegzug kommen später.
+Vom Nutzer im Chat abgenommen am 22.12.2026. Charakter, Arbeit, Zuzug und Wegzug kommen später.
 
 - **Balken „Umwelt“** (0–100) neben den anderen Balken. Er beginnt bei 100 und sinkt durch:
   - **Häuser in der Natur:** jedes Haus auf Düne oder Salzwiese −2.

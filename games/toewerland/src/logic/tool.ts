@@ -23,6 +23,7 @@ import {
   type BeachPart,
 } from "./balance.ts";
 import type { Economy } from "./economy.ts";
+import { buildDamage, envText } from "./env.ts";
 
 export const NO_MONEY = "Zu wenig Geld in der Kasse";
 
@@ -83,10 +84,12 @@ export class BuildTool {
 
   /** Kosten-Hinweis, wenn es eine Kasse gibt und die Aktion geht */
   costHint(): string {
-    if (!this.econ?.hasCash || this.hint) return "";
-    const c = this.cost();
-    if (!c) return "";
-    return this.affordable() ? `Kosten: ${euro(c)}` : NO_MONEY;
+    if (this.hint || !this.tool) return "";
+    const dmg = buildDamage(this.world, this.tool, this.tiles());
+    const env = dmg > 0 ? envText(dmg) : "";
+    const c = this.econ?.hasCash ? this.cost() : 0;
+    if (c && !this.affordable()) return NO_MONEY;
+    return [c ? `Kosten: ${euro(c)}` : "", env].filter(Boolean).join(" · ");
   }
 
   get active(): boolean {

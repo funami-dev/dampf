@@ -597,6 +597,9 @@
 .tw-meter-fill.tw-low {
   background: #e8453c;
 }
+.tw-bar-short {
+  display: none;
+}
 .tw-bar-reasons {
   pointer-events: auto;
   font-size: 12px;
@@ -604,16 +607,26 @@
 }
 @media (max-width: 600px) {
   .tw-barbtn {
-    gap: 4px;
-    padding: 2px 5px;
+    gap: 3px;
+    padding: 2px 4px;
     font-size: 11px;
+  }
+  .tw-bar-list {
+    flex-wrap: nowrap;
+    gap: 3px;
   }
   /* eine schmale Reihe: statt des Messbalkens ein farbiger Rand */
   .tw-meter {
     display: none;
   }
+  .tw-bar-name {
+    display: none;
+  }
+  .tw-bar-short {
+    display: inline;
+  }
   .tw-barbtn {
-    border-left: 4px solid #6cc24a;
+    border-left: 3px solid #6cc24a;
   }
   .tw-barbtn.tw-low {
     border-left-color: #e8453c;

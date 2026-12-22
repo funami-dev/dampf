@@ -5,6 +5,7 @@
 import type { House, World } from "./build.ts";
 import type { Economy } from "./economy.ts";
 import type { Guest } from "./guests.ts";
+import { ENV_TEXT, environment, natureLocal, type EnvPart } from "./env.ts";
 
 export const MOOD_START = 60;
 
@@ -22,6 +23,7 @@ export const GUEST_NOTES = {
   voll: "Strand war voll",
   weg: "Weg vom Anleger",
   preise: "Preise",
+  natur: "Natur",
 } as const;
 export type GuestNote = keyof typeof GUEST_NOTES;
 export const GUEST_NOTE_KEYS = Object.keys(GUEST_NOTES) as GuestNote[];
@@ -32,6 +34,7 @@ export const LOCAL_TEXT = {
   gaeste: "viele Gäste auf der Insel",
   fahrpreis: "hoher Fahrpreis",
   hafen: "hohe Hafengebühr",
+  natur: "Natur leidet",
 } as const;
 
 export const WAIT_TEXT = "Warten am Anleger";
@@ -84,6 +87,8 @@ export interface LocalContext {
   locals: number;
   fahrpreis: number;
   hafen: number;
+  /** Umwelt-Balken (0–100) */
+  env: number;
 }
 
 export const NEIGHBOR_RANGE = 3;
@@ -104,13 +109,23 @@ export function localReasons(world: World, h: House, c: LocalContext): Reason[] 
   add("gaeste", ratio > 4 ? -20 : ratio > 2 ? -10 : 0);
   add("fahrpreis", -Math.max(0, Math.floor((c.fahrpreis - 40) / 2)));
   add("hafen", -Math.max(0, Math.round(3 * (c.hafen - 1))));
+  add("natur", natureLocal(c.env));
   return out;
 }
 
-export type BarId = "gaeste" | "einheimische" | "kasse";
+export type BarId = "gaeste" | "einheimische" | "umwelt" | "kasse";
+export const BAR_IDS: BarId[] = ["gaeste", "einheimische", "umwelt", "kasse"];
 export const BAR_NAME: Record<BarId, string> = {
   gaeste: "Gäste",
   einheimische: "Einheimische",
+  umwelt: "Umwelt",
+  kasse: "Kasse",
+};
+/** kurze Namen fürs Handy */
+export const BAR_SHORT: Record<BarId, string> = {
+  gaeste: "Gäste",
+  einheimische: "Einh.",
+  umwelt: "Umw.",
   kasse: "Kasse",
 };
 
@@ -185,6 +200,7 @@ export class Bars {
       locals,
       fahrpreis: this.econ.prices.fahrpreis,
       hafen: this.econ.prices.hafen,
+      env: environment(this.world).value,
     };
   }
 
@@ -233,6 +249,17 @@ export class Bars {
         down: top(l.down),
         up: top(l.up),
       },
+      umwelt: (() => {
+        const env = environment(this.world);
+        const down = (Object.keys(ENV_TEXT) as EnvPart[])
+          .filter((k) => env.parts[k] > 0)
+          .sort((a, b) => env.parts[b] - env.parts[a])
+          .map(
+            (k) =>
+              `${ENV_TEXT[k]} −${String(Math.round(env.parts[k] * 10) / 10).replace(".", ",")}`,
+          );
+        return { id: "umwelt" as const, name: BAR_NAME.umwelt, value: env.value, down, up: [] };
+      })(),
       kasse: {
         id: "kasse",
         name: BAR_NAME.kasse,
@@ -255,6 +282,7 @@ export class Bars {
     this.prev = {
       gaeste: v.gaeste.value,
       einheimische: v.einheimische.value,
+      umwelt: v.umwelt.value,
       kasse: v.kasse.value,
     };
     this.day = day;
@@ -263,7 +291,7 @@ export class Bars {
   bars(): Bar[] {
     const v = this.values();
     const out: Bar[] = [];
-    for (const id of ["gaeste", "einheimische", "kasse"] as BarId[]) {
+    for (const id of BAR_IDS) {
       const b = v[id];
       if (id === "kasse" && b.value === null) continue;
       const p = this.prev[id];
@@ -313,7 +341,7 @@ export function validBars(x: unknown): x is SavedBars {
   if (!s.prev || typeof s.prev !== "object") return false;
   return Object.entries(s.prev as Record<string, unknown>).every(
     ([k, v]) =>
-      (k === "gaeste" || k === "einheimische" || k === "kasse") &&
+      (BAR_IDS as string[]).includes(k) &&
       (v === null || (typeof v === "number" && v >= 0 && v <= 100)),
   );
 }

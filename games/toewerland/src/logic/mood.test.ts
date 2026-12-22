@@ -129,7 +129,7 @@ describe("Töwerland Laune und Balken", () => {
   it("TW-AK-44: Einheimischen-Laune je Wohnhaus", () => {
     const { w, e, bars } = setup();
     const wohn = [...w.houses.values()].filter((h) => h.kind === "wohnhaus");
-    const ctx = { guests: 0, locals: 30, fahrpreis: 40, hafen: 1 };
+    const ctx = { guests: 0, locals: 30, fahrpreis: 40, hafen: 1, env: 100 };
     // Startort: Hotel in der Nähe einiger Häuser
     const quiet = wohn.find((h) => localReasons(w, h, ctx).length === 0)!;
     expect(quiet).toBeDefined();
@@ -172,9 +172,9 @@ describe("Töwerland Laune und Balken", () => {
   it("TW-AK-45: Balken, Tendenz und Gründe", () => {
     const { w, e, g, bars } = setup();
     let v = bars.bars();
-    expect(v.map((b) => b.id)).toEqual(["gaeste", "einheimische", "kasse"]);
+    expect(v.map((b) => b.id)).toEqual(["gaeste", "einheimische", "umwelt", "kasse"]);
     expect(v[0]!.value).toBeNull();
-    expect(v[2]!.value).toBe(50);
+    expect(v[3]!.value).toBe(50);
     bars.tick(SUMMER);
     // mehr vermietete Zimmer → Einheimische sinken
     for (const h of w.houses.values()) if (h.kind === "wohnhaus") h.rented = 3;
@@ -193,10 +193,10 @@ describe("Töwerland Laune und Balken", () => {
     expect(cashBar([-1_000_000, 100_000, -50_000, 0, 50_000])).toBe(60);
     expect(cashBar([-2_000_000])).toBe(0);
     e.midnight(7);
-    expect(bars.bars()[2]!.value).toBe(cashBar([e.reports[0]!.result]));
+    expect(bars.bars()[3]!.value).toBe(cashBar([e.reports[0]!.result]));
     // Kreativ: kein Kasse-Balken
     e.mode = "kreativ";
-    expect(bars.bars().map((b) => b.id)).toEqual(["gaeste", "einheimische"]);
+    expect(bars.bars().map((b) => b.id)).toEqual(["gaeste", "einheimische", "umwelt"]);
   });
 
   it("TW-AK-45: Ruf wirkt auf die Buchungen", () => {

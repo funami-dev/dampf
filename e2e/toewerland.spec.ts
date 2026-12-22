@@ -806,12 +806,12 @@ test("TW-AK-23/45: Mobil – Balken sichtbar und antippbar", async ({ page }) =>
   test.skip(!isMobile(page), "nur Mobil");
   const errors = trackErrors(page);
   await openEconomy(page);
-  for (const id of ["gaeste", "einheimische", "kasse"]) {
+  for (const id of ["gaeste", "einheimische", "umwelt", "kasse"]) {
     await expect(page.getByTestId(`balken-${id}`)).toBeInViewport();
   }
   // alle Balken in einer Reihe
   const ys = await Promise.all(
-    ["gaeste", "einheimische", "kasse"].map(
+    ["gaeste", "einheimische", "umwelt", "kasse"].map(
       async (id) => (await page.getByTestId(`balken-${id}`).boundingBox())!.y,
     ),
   );
@@ -819,5 +819,35 @@ test("TW-AK-23/45: Mobil – Balken sichtbar und antippbar", async ({ page }) =>
   await page.getByTestId("balken-einheimische").tap();
   await expect(page.getByTestId("balken-gruende")).toBeInViewport();
   await expect(page.getByTestId("tempo-0")).toBeInViewport();
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-46/47: Umwelt-Balken, Bau-Hinweis und Abriss", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId("tempo-0").click();
+  await expect(page.getByTestId("balken-wert-umwelt")).toHaveText("94 →");
+  await page.getByTestId("balken-umwelt").click();
+  await expect(page.getByTestId("balken-gruende")).toContainText(
+    "Wege durch Dünen, Salzwiesen und Gebüsch −5,7",
+  );
+  await page.getByTestId("balken-umwelt").click();
+
+  // Haus auf einer Düne: Hinweis nennt den Schaden, der Balken sinkt
+  const site = (await page.evaluate(() => (window as unknown as Hooks).__dampf.duneSite()))!;
+  expect(site).not.toBeNull();
+  await page.getByTestId("gruppe-haeuser").click();
+  await page.getByTestId("bau-wohnhaus").click();
+  await lookAt(page, site.x, site.y);
+  const c = await dampf(page).tile(site.x, site.y);
+  await page.mouse.move(c.x, c.y);
+  await expect(page.getByTestId("bau-hinweis")).toHaveText("Umwelt −2");
+  await page.mouse.click(c.x, c.y);
+  await expect(page.getByTestId("balken-wert-umwelt")).toHaveText("92 ↓");
+  // Abriss hebt die Umwelt wieder
+  await page.getByTestId("bau-abriss").click();
+  await page.mouse.click(c.x, c.y);
+  await expect(page.getByTestId("balken-wert-umwelt")).toHaveText("94 →");
   await expectNoErrors(errors);
 });

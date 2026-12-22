@@ -65,6 +65,8 @@ export interface DebugHooks {
   guestClient(id: number): { x: number; y: number } | null;
   /** Liegt eine Fahrt mit dieser Abfahrt ganz im Tide-Fenster? */
   enoughWater(uid: number, dep: number): boolean;
+  /** freie Dünenkachel am Weg (für ein Haus), möglichst nah am Ort */
+  duneSite(): { x: number; y: number } | null;
   /** freies Wiesen-Rechteck (w × h) nahe dem Ort */
   freeLand(w: number, h: number): { x: number; y: number } | null;
   /** Ansicht auf Kachel setzen (Zoomstufe 0–2) */

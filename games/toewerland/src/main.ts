@@ -383,6 +383,24 @@ if (debugEnabled) {
         },
       };
     },
+    duneSite: () => {
+      const [ox, oy] = meta.pois.ort ?? meta.pois.hafen;
+      let best: { x: number; y: number } | null = null;
+      let bestD = Infinity;
+      for (let y = oy - 60; y <= oy + 60; y++) {
+        for (let x = ox - 60; x <= ox + 60; x++) {
+          if (x < 0 || y < 0 || x >= map.w || y >= map.h) continue;
+          if (map.terrain[y * map.w + x] !== 4) continue; // Düne
+          if (world.canHouse(x, y) !== "ok") continue;
+          const d = (x - ox) ** 2 + (y - oy) ** 2;
+          if (d < bestD) {
+            bestD = d;
+            best = { x, y };
+          }
+        }
+      }
+      return best;
+    },
     freeLand: (w, h) => {
       const [ox, oy] = meta.pois.ort ?? meta.pois.hafen;
       return findFreeLand(world, w, h, { x: ox, y: oy });
