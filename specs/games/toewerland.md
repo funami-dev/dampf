@@ -392,6 +392,43 @@ Baggern.
 - **Kopfzeile:** In Wirtschaft steht die Kasse oben („💰 15,0 Mio. €“, rot im Minus).
 - **Gespeichert** werden Kasse, Regler, die laufenden Zahlen des Monats und die Berichte.
 
+### Sechste Stufe: Strand (Version 0.8)
+
+Entwurf (Stand 22.12.2026). Noch ohne Laune und Balken; die Badeaufsicht wirkt deshalb vorerst
+nur auf die Anreise (Zufriedenheit kommt mit der Laune).
+
+- **Bauleiste:** neue Gruppe **Strand** mit Strandübergang, Strandabschnitt, Strandkorbverleih und
+  Badeaufsicht.
+- **Strandübergang** (1 Kachel): auf Düne, Wiese, Gebüsch oder Salzwiese **direkt neben Strand**
+  und neben einem Weg (nicht in Ruhezonen). Gäste gehen nur über einen Übergang auf den Strand.
+  Gezeichnet als Holzsteg.
+- **Strandabschnitt:** Antippen einer Strandkachel legt einen Abschnitt aus **10 Strandkacheln**
+  an: die angetippte und die 9 nächsten zusammenhängenden Strandkacheln, die noch zu keinem
+  Abschnitt gehören (nicht in Ruhezonen, nicht im Watt). Er braucht einen Strandübergang direkt
+  neben einer seiner Kacheln. Er ist hell umrandet; dort halten sich höchstens **100 Gäste**
+  gleichzeitig auf.
+- **Strandkorbverleih** (einmal je Abschnitt, auf einer seiner Kacheln): stellt von Frühling bis
+  Herbst **50 Strandkörbe** sichtbar auf (5 je Kachel); im Winter sind sie eingelagert (nicht zu
+  sehen, keine Miete). Jedes Gäste-Paar, das an den Strand kommt, mietet einen freien Korb für
+  den Tag und zahlt die **Strandkorbmiete** (neuer Regler 5–20 €, Start 12 €).
+- **Badeaufsicht** (einmal je Abschnitt, auf einer seiner Kacheln): kleiner Turm mit Fahne.
+- **Gäste am Strand:** Von Frühling bis Herbst geht ein Gast statt des Spaziergangs an den Strand
+  (zwischen 10 und 13 Uhr los), wenn es einen erreichbaren Abschnitt mit Platz gibt: über die
+  Wege zum Übergang, dann auf eine Kachel des Abschnitts. Dort bleibt er 2–4 Stunden (sichtbar,
+  im Korb oder auf dem Handtuch) und geht dann zurück. Im Winter und ohne Strand bleibt es beim
+  Spaziergang. Das Infofenster zeigt „ist am Strand“.
+- **Strandangebot und Anreise:** Die Buchungen werden zusätzlich mit dem **Strandfaktor**
+  malgenommen: 0,7 ohne Abschnitt; sonst 0,7 + 0,3 × (Platz an den Stränden ÷ Gästebetten,
+  höchstens 1), dazu + 0,05, wenn jeder Abschnitt einen Strandkorbverleih hat, und + 0,05, wenn
+  jeder eine Badeaufsicht hat (also höchstens 1,1).
+- **Startort:** dazu ein Sandweg vom Ort zum Strand (kürzester erlaubter Weg), ein
+  Strandübergang an seinem Ende und ein Strandabschnitt davor (ohne Körbe und Aufsicht).
+  Ältere Spielstände behalten ihren Ort ohne Strand.
+- **Preise** (Wertetabelle): Strandübergang 20.000 € (Unterhalt 200 €), Strandabschnitt 50.000 €
+  (1.000 €), Strandkorbverleih 80.000 € (1.500 €), Badeaufsicht 60.000 € (4.000 €). Abriss wie
+  bisher 10 %; ein Abschnitt lässt sich nur ohne Verleih und Aufsicht abreißen.
+- **Gespeichert** werden Übergänge, Abschnitte (mit ihren Kacheln), Verleihe und Aufsichten.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -628,6 +665,13 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   Hafengebühr je Fahrt; höhere Preise senken die Buchungen (Preisfaktor), niedrigere erhöhen sie.
 - **TW-AK-39** (Stufe 0.7) Monatsbericht: Nach jeder Spielwoche wird der Unterhalt abgebucht und
   ein Bericht mit Einnahmen, Ausgaben und Verlauf gezeigt; Kasse und Regler werden gespeichert.
+- **TW-AK-40** (Stufe 0.8) Strand bauen: Übergang nur neben Strand und Weg; ein Abschnitt hat
+  10 zusammenhängende Strandkacheln neben einem Übergang; Verleih und Aufsicht je einmal je
+  Abschnitt; der Startort hat Weg, Übergang und Abschnitt am Strand.
+- **TW-AK-41** (Stufe 0.8) Strandkörbe: 50 sichtbare Körbe von Frühling bis Herbst, im Winter
+  keine; Gäste-Paare mieten einen Korb und zahlen die Strandkorbmiete (Regler).
+- **TW-AK-42** (Stufe 0.8) Gäste gehen außer im Winter an den Strand (höchstens 100 je Abschnitt)
+  und kommen zurück; mehr Strand erhöht die Buchungen (Strandfaktor); alles wird gespeichert.
 
 ## Offene Punkte
 
