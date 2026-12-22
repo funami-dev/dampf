@@ -38,6 +38,17 @@ const GROUPS: Group[] = [
       ["anleger-gross", "⚓⚓⚓", "Anleger groß"],
     ],
   },
+  {
+    id: "strand",
+    icon: "🏖️",
+    name: "Strand",
+    tools: [
+      ["uebergang", "🪜", "Strandübergang"],
+      ["strandabschnitt", "🏖️", "Strandabschnitt"],
+      ["korbverleih", "🧺", "Strandkorbverleih"],
+      ["badeaufsicht", "🛟", "Badeaufsicht"],
+    ],
+  },
 ];
 
 /**

@@ -41,6 +41,21 @@ export const PIER_PRICE: Record<PierSize, number> = {
 };
 export const PIER_UPKEEP: Record<PierSize, number> = { klein: 2000, mittel: 5000, gross: 10_000 };
 
+/** Strand (Stufe 0.8): Baupreis und Unterhalt je Monat */
+export type BeachPart = "uebergang" | "strandabschnitt" | "korbverleih" | "badeaufsicht";
+export const BEACH_PRICE: Record<BeachPart, number> = {
+  uebergang: 20_000,
+  strandabschnitt: 50_000,
+  korbverleih: 80_000,
+  badeaufsicht: 60_000,
+};
+export const BEACH_UPKEEP: Record<BeachPart, number> = {
+  uebergang: 200,
+  strandabschnitt: 1000,
+  korbverleih: 1500,
+  badeaufsicht: 4000,
+};
+
 export interface ShipEcon {
   price: number;
   upkeep: number;
@@ -69,12 +84,21 @@ export const SLIDERS = {
   kurtaxe: { name: "Kurtaxe", unit: "€ je Gast und Nacht", min: 0, max: 6, step: 0.1, start: 4.8 },
   fahrpreis: { name: "Fahrpreis", unit: "€ hin und zurück", min: 10, max: 60, step: 1, start: 40 },
   hafen: { name: "Hafengebühr", unit: "€ je Fahrgast", min: 0, max: 5, step: 0.1, start: 1 },
+  strandkorb: {
+    name: "Strandkorbmiete",
+    unit: "€ je Korb und Tag",
+    min: 5,
+    max: 20,
+    step: 1,
+    start: 12,
+  },
 } as const;
 export type SliderId = keyof typeof SLIDERS;
 export const SLIDER_IDS = Object.keys(SLIDERS) as SliderId[];
 
 /** Preis eines Aufenthalts für den Preisfaktor */
-export const stayPrice = (p: Record<SliderId, number>) => p.fahrpreis + 5 * p.kurtaxe + 2 * p.hafen;
+export const stayPrice = (p: Record<"kurtaxe" | "fahrpreis" | "hafen", number>) =>
+  p.fahrpreis + 5 * p.kurtaxe + 2 * p.hafen;
 export const BASE_STAY = stayPrice({ kurtaxe: 4.8, fahrpreis: 40, hafen: 1 });
 export const FACTOR_MIN = 0.25;
 export const FACTOR_MAX = 1.5;

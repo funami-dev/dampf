@@ -92,6 +92,8 @@ export function createMoney(o: { layer: HTMLElement; economy: Economy }) {
   }
   const factor = el("p", "tw-plan-small");
   factor.dataset.testid = "preisfaktor";
+  const beach = el("p", "tw-plan-small");
+  beach.dataset.testid = "strandfaktor";
 
   const monthBox = el("div", "");
   const upkeep = el("p", "tw-plan-small");
@@ -110,6 +112,7 @@ export function createMoney(o: { layer: HTMLElement; economy: Economy }) {
     cash,
     sliders,
     factor,
+    beach,
     el("strong", "", "Dieser Monat bisher"),
     monthBox,
     upkeep,
@@ -125,7 +128,7 @@ export function createMoney(o: { layer: HTMLElement; economy: Economy }) {
   let key = "";
   function update(force = false) {
     if (panel.hidden) return;
-    const k = `${e.version}|${e.mode}`;
+    const k = `${e.shown}|${e.mode}`;
     if (!force && k === key) return;
     key = k;
     cash.hidden = !e.hasCash;
@@ -137,6 +140,7 @@ export function createMoney(o: { layer: HTMLElement; economy: Economy }) {
       if (document.activeElement !== input) input.value = String(e.prices[id]);
     }
     factor.textContent = `Gäste-Andrang durch die Preise: ${Math.round(e.priceFactor() * 100)} %`;
+    beach.textContent = `Gäste-Andrang durch den Strand: ${Math.round(e.beachFactor() * 100)} %`;
     monthBox.replaceChildren(ledgerRows(e.month, "monat"));
     upkeep.textContent = `Unterhalt am Monatsende: ${euro(e.upkeep())}`;
     showReport.disabled = e.reports.length === 0;

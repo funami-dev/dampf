@@ -147,7 +147,8 @@
     bottom: 36px;
   }
   .tw-bar {
-    flex-wrap: nowrap;
+    /* seit der Strand-Gruppe passen nicht mehr alle Knöpfe in eine Reihe neben den Zoom */
+    flex-wrap: wrap;
     gap: 3px;
   }
   .tw-bar .tw-btn {

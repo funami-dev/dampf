@@ -47,6 +47,13 @@ export interface GameState {
   guests?: SavedGuests;
   /** ab Stufe 0.7 */
   economy?: SavedEconomy;
+  /** ab Stufe 0.8: Strandübergänge [x, y] und Abschnitte */
+  crossings?: [number, number][];
+  sections?: {
+    tiles: [number, number][];
+    rental: [number, number] | null;
+    guard: [number, number] | null;
+  }[];
   savedAt: number;
 }
 
@@ -91,6 +98,12 @@ export function snapshot(
       rented: h.rented,
     })),
     piers: [...world.piers.values()].map((p) => ({ size: p.size, x: p.x, y: p.y })),
+    crossings: [...world.crossings.values()].map((c) => [c.x, c.y]),
+    sections: [...world.sections.values()].map((sec) => ({
+      tiles: sec.tiles.map((t) => [t.x, t.y]),
+      rental: sec.rental ? [sec.rental.x, sec.rental.y] : null,
+      guard: sec.guard ? [sec.guard.x, sec.guard.y] : null,
+    })),
     ships: (fleet?.ships ?? []).map((s) => ({
       type: s.type,
       start: s.start,
@@ -129,6 +142,15 @@ export function applyState(
     });
   }
   for (const p of s.piers ?? []) world.restorePier(p.size, p.x, p.y);
+  for (const [x, y] of s.crossings ?? []) world.restoreCrossing(x, y);
+  const tile = (p: [number, number] | null) => (p ? { x: p[0], y: p[1] } : null);
+  for (const sec of s.sections ?? []) {
+    world.restoreSection(
+      sec.tiles.map(([x, y]) => ({ x, y })),
+      tile(sec.rental),
+      tile(sec.guard),
+    );
+  }
   for (const sh of s.ships ?? []) {
     fleet?.addShip(
       sh.type,
@@ -173,6 +195,20 @@ export function validate(x: unknown): GameState | null {
     for (const p of s.piers as unknown[]) {
       const o = (p ?? {}) as Record<string, unknown>;
       if (!PIER_SIZES.includes(o.size as PierSize) || !isInt(o.x) || !isInt(o.y)) return null;
+    }
+  }
+  const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && isInt(v[0]) && isInt(v[1]);
+  if (s.crossings !== undefined) {
+    if (!Array.isArray(s.crossings) || !s.crossings.every(pair)) return null;
+  }
+  if (s.sections !== undefined) {
+    if (!Array.isArray(s.sections) || s.sections.length > 10_000) return null;
+    for (const sec of s.sections as unknown[]) {
+      const o = (sec ?? {}) as Record<string, unknown>;
+      if (!Array.isArray(o.tiles) || o.tiles.length > 100 || !o.tiles.every(pair)) return null;
+      if (!(o.rental === null || pair(o.rental)) || !(o.guard === null || pair(o.guard))) {
+        return null;
+      }
     }
   }
   if (s.ships !== undefined) {

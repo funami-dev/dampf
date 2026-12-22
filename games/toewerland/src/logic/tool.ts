@@ -13,7 +13,15 @@ import {
   type Tool,
   type World,
 } from "./build.ts";
-import { DEMOLISH_SHARE, HOUSE_PRICE, PIER_PRICE, euro, pathPrice } from "./balance.ts";
+import {
+  BEACH_PRICE,
+  DEMOLISH_SHARE,
+  HOUSE_PRICE,
+  PIER_PRICE,
+  euro,
+  pathPrice,
+  type BeachPart,
+} from "./balance.ts";
 import type { Economy } from "./economy.ts";
 
 export const NO_MONEY = "Zu wenig Geld in der Kasse";
@@ -58,6 +66,7 @@ export class BuildTool {
       if (path !== undefined) n += pathPrice(path);
       else if (pier) n += PIER_PRICE[pier];
       else if (tool === "abriss") n += demolishCost(w, t);
+      else if (tool in BEACH_PRICE) n += BEACH_PRICE[tool as BeachPart];
       else n += HOUSE_PRICE[tool as HouseKind];
     }
     return n;
@@ -108,6 +117,13 @@ export class BuildTool {
     const tiles =
       this.isPathTool() && this.anchor ? pathLine(this.anchor, this.cursor) : [this.cursor];
     const money = this.affordable();
+    if (this.tool === "strandabschnitt") {
+      // ganzer Abschnitt (10 Kacheln), wenn er dort Platz hat
+      const c = this.cursor;
+      const ok = money && this.world.canSection(c.x, c.y) === "ok";
+      const all = this.world.sectionTiles(c.x, c.y) ?? [c];
+      return all.map((t) => ({ ...t, ok }));
+    }
     return tiles.map((t) => ({
       ...t,
       ok: money && this.world.check(this.tool!, t.x, t.y) === "ok",
@@ -215,6 +231,9 @@ export class BuildTool {
     } else if (pier) {
       reason = w.canPier(c.x, c.y);
       if (reason === "ok" && w.placePier(c.x, c.y, pier)) this.econ?.spend("bau", cost);
+    } else if (tool in BEACH_PRICE) {
+      reason = w.check(tool, c.x, c.y);
+      if (reason === "ok" && placeBeach(w, tool as BeachPart, c)) this.econ?.spend("bau", cost);
     } else {
       reason = w.check(tool, c.x, c.y);
       if (reason === "ok" && w.placeHouse(c.x, c.y, tool as HouseKind)) {
@@ -231,5 +250,22 @@ export function demolishCost(w: World, t: Tile): number {
   if (pier) return PIER_PRICE[pier.size] * DEMOLISH_SHARE;
   const h = w.houseAt(t.x, t.y);
   if (h) return HOUSE_PRICE[h.kind] * DEMOLISH_SHARE;
+  const sec = w.sectionAt(t.x, t.y);
+  if (sec) {
+    const at = (p: Tile | null) => !!p && p.x === t.x && p.y === t.y;
+    const part: BeachPart = at(sec.rental)
+      ? "korbverleih"
+      : at(sec.guard)
+        ? "badeaufsicht"
+        : "strandabschnitt";
+    return BEACH_PRICE[part] * DEMOLISH_SHARE;
+  }
+  if (w.crossingAt(t.x, t.y)) return BEACH_PRICE.uebergang * DEMOLISH_SHARE;
   return pathPrice(w.pathAt(t.x, t.y)) * DEMOLISH_SHARE;
+}
+
+function placeBeach(w: World, part: BeachPart, t: Tile): boolean {
+  if (part === "uebergang") return !!w.placeCrossing(t.x, t.y);
+  if (part === "strandabschnitt") return !!w.placeSection(t.x, t.y);
+  return w.equip(t.x, t.y, part === "korbverleih" ? "rental" : "guard");
 }

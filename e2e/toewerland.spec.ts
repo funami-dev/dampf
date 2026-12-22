@@ -496,10 +496,12 @@ test("TW-AK-35/36: Gäste kommen mit der Fähre, laufen sichtbar, Antippen zeigt
   await expect(page.getByTestId("info-naechte")).toHaveText(/^Nacht 1 von [3-7]$/);
   await expect(page.getByTestId("info-tut")).toHaveText("geht zur Unterkunft");
 
-  // später sind alle im Zimmer und nicht mehr zu sehen
+  // später ist niemand mehr auf dem Weg zur Unterkunft (im Zimmer oder schon am Strand)
   await dampf(page).skip(90);
-  await expect.poll(async () => (await state(page)).visibleGuests.length).toBe(0);
-  await expect(page.getByTestId("info-tut")).toHaveText("ist im Zimmer");
+  await expect
+    .poll(async () => (await state(page)).guests.filter((x) => x.state === "kommt").length)
+    .toBe(0);
+  await expect(page.getByTestId("info-tut")).toHaveText(/ist im Zimmer|Strand/);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("info")).toBeHidden();
 
@@ -574,7 +576,10 @@ test("TW-AK-38/39: Regler, Monatsbericht und Speichern", async ({ page }) => {
   await page.getByTestId("regler-fahrpreis").fill("60");
   await expect(page.getByTestId("wert-fahrpreis")).toHaveText("60 €");
   const m = (await state(page)).money;
-  expect(m.prices).toEqual({ kurtaxe: 6, fahrpreis: 60, hafen: 1 });
+  expect(m.prices).toEqual({ kurtaxe: 6, fahrpreis: 60, hafen: 1, strandkorb: 12 });
+  await expect(page.getByTestId("strandfaktor")).toHaveText(/Strand: 100 %/);
+  await page.getByTestId("regler-strandkorb").fill("15");
+  await expect(page.getByTestId("wert-strandkorb")).toHaveText("15 €");
   expect(m.factor).toBeLessThan(1);
   await expect(page.getByTestId("preisfaktor")).not.toHaveText(/100 %/);
   await expect(page.getByTestId("bericht-zeigen")).toBeDisabled();
@@ -606,7 +611,7 @@ test("TW-AK-38/39: Regler, Monatsbericht und Speichern", async ({ page }) => {
   await load(page);
   await page.getByTestId("start-weiterspielen").click();
   const loaded = (await state(page)).money;
-  expect(loaded.prices).toEqual({ kurtaxe: 6, fahrpreis: 60, hafen: 1 });
+  expect(loaded.prices).toEqual({ kurtaxe: 6, fahrpreis: 60, hafen: 1, strandkorb: 15 });
   expect(loaded.reports).toEqual([1]);
   expect(Math.abs(loaded.cash - after.cash)).toBeLessThan(1000);
   await expectNoErrors(errors);
@@ -624,5 +629,103 @@ test("TW-AK-23/38: Mobil – Geld-Fenster mit Reglern", async ({ page }) => {
   await expect(page.getByTestId("wert-hafen")).toHaveText("2,00 €");
   await page.getByTestId("geld-zu").tap();
   await expect(page.getByTestId("geld")).toBeHidden();
+  await expectNoErrors(errors);
+});
+
+/** Kachel anklicken, nachdem die Kamera dort ist */
+async function clickTile(page: Page, x: number, y: number) {
+  await lookAt(page, x, y);
+  const c = await dampf(page).tile(x, y);
+  await page.mouse.click(c.x, c.y);
+}
+
+test("TW-AK-40/41/42: Strand im Startort, Verleih und Aufsicht bauen, Gäste am Strand", async ({
+  page,
+}) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId("tempo-0").click();
+  const s = await state(page);
+  expect(s.beach.crossings).toHaveLength(1);
+  expect(s.beach.sections).toHaveLength(1);
+  const sec = s.beach.sections[0]!;
+  expect(sec.tiles).toHaveLength(10);
+  expect(sec.rental).toBeNull();
+  expect(s.beach.factor).toBe(1);
+
+  // Strandkorbverleih und Badeaufsicht bauen
+  await page.getByTestId("gruppe-strand").click();
+  await page.getByTestId("bau-korbverleih").click();
+  const [a, b] = [sec.tiles[0]!, sec.tiles[5]!];
+  await clickTile(page, a.x, a.y);
+  await expect.poll(async () => (await state(page)).beach.sections[0]!.rental).toEqual(a);
+  expect((await state(page)).beach.sections[0]!.baskets).toBe(50);
+  await page.getByTestId("bau-badeaufsicht").click();
+  await clickTile(page, a.x, a.y);
+  await expect(page.getByTestId("bau-hinweis")).toHaveText(
+    "Den gibt es auf diesem Abschnitt schon",
+  );
+  await clickTile(page, b.x, b.y);
+  await expect.poll(async () => (await state(page)).beach.sections[0]!.guard).toEqual(b);
+  expect((await state(page)).beach.factor).toBe(1.1);
+  // Strandübergang gehört nicht auf den Strand
+  await page.getByTestId("bau-uebergang").click();
+  await clickTile(page, sec.tiles[2]!.x, sec.tiles[2]!.y);
+  await expect(page.getByTestId("bau-hinweis")).toHaveText(
+    "Auf den Strand kommen nur Strandbauten",
+  );
+  await page.keyboard.press("Escape");
+
+  // Gäste kommen mit der Fähre und gehen am nächsten Tag an den Strand
+  await page.getByTestId("fahrplan-knopf").click();
+  await page.getByTestId("fahrplan-vorschlag").click();
+  await page.getByTestId("fahrplan-zu").click();
+  const now = (await state(page)).minute;
+  await dampf(page).skip(1440 + 12 * 60 + 30 - now);
+  await expect.poll(async () => (await state(page)).beach.sections[0]!.guests).toBeGreaterThan(0);
+  const s2 = await state(page);
+  expect(s2.beach.sections[0]!.rented).toBeGreaterThan(0);
+  // je Korb und Tag 12 € (auch Paare, die schon wieder gegangen sind, haben gezahlt)
+  const rent = s2.money.month.in.strandkorb;
+  expect(rent % 12).toBe(0);
+  expect(rent).toBeGreaterThanOrEqual(s2.beach.sections[0]!.rented * 12);
+  const g = s2.guests.find((x) => x.state === "strand")!;
+  expect(s2.visibleGuests).toContain(g.id);
+  const t = s2.beach.sections[0]!.tiles[0]!;
+  await lookAt(page, t.x, t.y);
+  const c = (await dampf(page).guest(g.id))!;
+  await page.mouse.click(c.x, c.y);
+  await expect(page.getByTestId("info-tut")).toHaveText("ist am Strand");
+  await page.keyboard.press("Escape");
+
+  // gespeichert und wieder geladen
+  await page.getByTestId("menu-knopf").click();
+  await page.getByTestId("menu-speichern").click();
+  await load(page);
+  await page.getByTestId("start-weiterspielen").click();
+  const s3 = await state(page);
+  expect(s3.beach.sections[0]!.rental).toEqual(a);
+  expect(s3.beach.sections[0]!.guard).toEqual(b);
+  expect(s3.beach.crossings).toEqual(s.beach.crossings);
+
+  // im Winter sind die Körbe eingelagert
+  await page.getByTestId("tempo-0").click();
+  await dampf(page).skip(84 * 1440);
+  await expect.poll(async () => (await state(page)).season).toBe("Winter");
+  expect((await state(page)).beach.sections[0]!.baskets).toBe(0);
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-23/40: Mobil – Strand-Gruppe in der Bauleiste", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobil");
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId("gruppe-strand").tap();
+  for (const id of ["uebergang", "strandabschnitt", "korbverleih", "badeaufsicht"]) {
+    await expect(page.getByTestId(`bau-${id}`)).toBeInViewport();
+  }
+  await page.getByTestId("bau-korbverleih").tap();
+  expect((await state(page)).tool).toBe("korbverleih");
   await expectNoErrors(errors);
 });

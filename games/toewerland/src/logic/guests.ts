@@ -5,7 +5,16 @@
  * Minuten berechnet. Reine Logik ohne Grafik.
  */
 import { MINUTES_PER_DAY, calendar, type Season } from "./calendar.ts";
-import { Path, type House, type Pier, type World } from "./build.ts";
+import {
+  BEDS_PER_ROOM,
+  Path,
+  SECTION_CAPACITY,
+  type House,
+  type Pier,
+  type Section,
+  type World,
+} from "./build.ts";
+import { BASKETS, beachFactor } from "./beach.ts";
 import { idx, inBounds } from "./terrain.ts";
 import type { Fleet } from "./fleet.ts";
 import { shipType, tripMinutes } from "./ships.ts";
@@ -18,8 +27,7 @@ export interface Tile {
   y: number;
 }
 
-/** Betten je Zimmer */
-export const BEDS_PER_ROOM = 2;
+export { BEDS_PER_ROOM };
 /** höchstens so viele Menschen gleichzeitig auf der Insel */
 export const MAX_PEOPLE = 5000;
 /** Anteil der freien Zimmer, die an einem Tag gebucht werden (bei 100 % Saison) */
@@ -37,6 +45,11 @@ export const LEAVE_MINUTE = 8 * 60;
 /** Spaziergang zwischen 9 und 17 Uhr */
 const WALK_FROM = 9 * 60;
 const WALK_SPAN = 8 * 60;
+/** an den Strand zwischen 10 und 13 Uhr, dort 2–4 Stunden */
+const BEACH_FROM = 10 * 60;
+const BEACH_SPAN = 3 * 60;
+const BEACH_STAY_MIN = 2 * 60;
+const BEACH_STAY_SPAN = 2 * 60;
 /** so weit (Kacheln über Wege) geht ein Spaziergang höchstens */
 const STROLL_RANGE = 30;
 
@@ -54,6 +67,9 @@ export type GuestState =
   | "kommt" // geht vom Anleger zur Unterkunft
   | "zimmer"
   | "spaziert"
+  | "zumstrand" // geht an den Strand
+  | "strand" // ist am Strand
+  | "vomstrand" // geht vom Strand zurück
   | "geht" // geht zum Hafen (Abreise)
   | "wartet"; // wartet am Anleger
 
@@ -63,6 +79,9 @@ export const STATE_TEXT: Record<GuestState, string> = {
   kommt: "geht zur Unterkunft",
   zimmer: "ist im Zimmer",
   spaziert: "macht einen Spaziergang",
+  zumstrand: "geht an den Strand",
+  strand: "ist am Strand",
+  vomstrand: "kommt vom Strand zurück",
   geht: "geht zum Hafen",
   wartet: "wartet am Anleger",
 };
@@ -90,8 +109,14 @@ export interface Guest {
   walk: Walk | null;
   /** Tag des letzten Spaziergangs */
   walked: number;
-  /** wo er wartet (Anleger) */
+  /** wo er wartet (Anleger) oder am Strand liegt */
   at: Tile | null;
+  /** Strandabschnitt (ID) beim Strandbesuch, sonst 0 */
+  beach: number;
+  /** bis zu dieser Minute bleibt er am Strand */
+  until: number;
+  /** gemieteter Strandkorb (1–50) oder 0 */
+  basket: number;
 }
 
 export interface GuestStats {
@@ -211,14 +236,29 @@ function nextRandom(state: { seed: number }): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-/** Minute des Spaziergangs eines Gasts an einem Tag (fest, ohne Zufallszustand) */
-function strollMinute(id: number, day: number): number {
+function dayHash(id: number, day: number): number {
   let h = Math.imul(id ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(day + 1, 0xc2b2ae35);
   h ^= h >>> 13;
   h = Math.imul(h, 0x27d4eb2f);
   h ^= h >>> 16;
-  return WALK_FROM + ((h >>> 0) % WALK_SPAN);
+  return h >>> 0;
 }
+
+/** Minute des Spaziergangs eines Gasts an einem Tag (fest, ohne Zufallszustand) */
+const strollMinute = (id: number, day: number) => WALK_FROM + (dayHash(id, day) % WALK_SPAN);
+/** Minute des Strandbesuchs; Paare (gleiches Zimmer) gehen zusammen */
+const beachMinute = (pair: number, day: number) =>
+  BEACH_FROM + (dayHash(pair, day + 7919) % BEACH_SPAN);
+
+/** Gäste, die gerade „unterwegs auf der Insel“ zu ihrer Unterkunft gehören */
+const AT_HOME: ReadonlySet<GuestState> = new Set([
+  "zimmer",
+  "spaziert",
+  "kommt",
+  "zumstrand",
+  "strand",
+  "vomstrand",
+]);
 
 const isWohn = (h: House) => h.kind === "wohnhaus";
 
@@ -252,7 +292,7 @@ export function findRoute(world: World, from: Tile, to: Tile): Tile[] | null {
       if (!inBounds(m, nx, ny)) continue;
       const j = idx(m, nx, ny);
       if (prev.has(j)) continue;
-      if (j !== goal && !world.paths[j]) continue;
+      if (j !== goal && !world.walkable(j)) continue;
       prev.set(j, i);
       if (j === goal) return unwind(prev, goal, m.w);
       queue.push(j);
@@ -293,6 +333,8 @@ export class Guests {
   /** Gäste je Fahrt („uid:Abfahrt“) */
   readonly loads = new Map<string, number>();
   private today = { arrived: 0, left: 0, cancelled: 0 };
+  /** heute vermietete Strandkörbe */
+  basketsRented = 0;
   private routes = new Map<string, Tile[]>();
   private routesVersion = -1;
   /** zählt jede Änderung hoch (für die Anzeige) */
@@ -330,11 +372,7 @@ export class Guests {
   guestsIn(h: House): number {
     let n = 0;
     for (const g of this.list) {
-      if (
-        g.house === h.id &&
-        (g.state === "zimmer" || g.state === "spaziert" || g.state === "kommt")
-      )
-        n++;
+      if (g.house === h.id && AT_HOME.has(g.state)) n++;
     }
     return n;
   }
@@ -393,6 +431,7 @@ export class Guests {
       this.routes.clear();
       this.routesVersion = this.world.version;
       this.dropMissingHouses();
+      this.dropMissingSections();
     }
     for (let m = this.last + 1; m <= end; m++) this.step(m);
     this.last = end;
@@ -405,6 +444,7 @@ export class Guests {
       this.econ?.midnight(day);
       this.chargeNight();
       this.today = { arrived: 0, left: 0, cancelled: 0 };
+      this.basketsRented = 0;
       this.cancelWaiting();
       this.book(m);
     }
@@ -414,19 +454,149 @@ export class Guests {
       if (!g.walk) continue;
       const w = g.walk;
       if (m < w.t0 + w.times[w.times.length - 1]!) continue;
+      const end = w.tiles[w.tiles.length - 1]!;
       g.walk = null;
       if (g.state === "geht") {
         g.state = "wartet";
         g.at = this.harbor();
-      } else if (g.state === "kommt" || g.state === "spaziert") g.state = "zimmer";
+      } else if (g.state === "zumstrand") this.arriveBeach(g, end, m);
+      else if (g.state === "kommt" || g.state === "spaziert" || g.state === "vomstrand") {
+        g.state = "zimmer";
+        g.beach = 0;
+        g.basket = 0;
+      }
       this.version++;
     }
+    for (const g of this.list) if (g.state === "strand" && m >= g.until) this.leaveBeach(g, m);
     if (tod === LEAVE_MINUTE) this.departures(day, m);
+    const beachDay = this.world.sections.size > 0 && calendar(m).season !== "Winter";
     for (const g of this.list) {
       if (g.state !== "zimmer" || g.walked === day || g.leaveDay === day) continue;
+      if (beachDay) {
+        if (tod !== beachMinute(this.pairOf(g), day)) continue;
+        g.walked = day;
+        if (!this.goToBeach(g, m)) this.stroll(g, m);
+        continue;
+      }
       if (tod !== strollMinute(g.id, day)) continue;
       g.walked = day;
       this.stroll(g, m);
+    }
+  }
+
+  /** Paar-Nummer: das ältere Mitglied eines Zimmers (gleiche Unterkunft und Nachname) */
+  private pairOf(g: Guest): number {
+    return g.id - ((g.id - 1) % BEDS_PER_ROOM);
+  }
+
+  /** Gäste auf (oder auf dem Weg zu) einem Abschnitt */
+  beachGuests(sec: Section): number {
+    let n = 0;
+    for (const g of this.list) {
+      if (g.beach === sec.id && (g.state === "zumstrand" || g.state === "strand")) n++;
+    }
+    return n;
+  }
+
+  /** Strandkörbe eines Abschnitts, die gerade vermietet sind */
+  basketsUsed(sec: Section): number {
+    const used = new Set<number>();
+    for (const g of this.list) if (g.beach === sec.id && g.basket) used.add(g.basket);
+    return used.size;
+  }
+
+  /** Zum nächsten erreichbaren Abschnitt mit Platz gehen; false, wenn es keinen gibt */
+  private goToBeach(g: Guest, m: number): boolean {
+    const home = this.houseTile(g);
+    if (!home) return false;
+    const partner = this.list.find(
+      (o) => o !== g && this.pairOf(o) === this.pairOf(g) && o.beach && o.state === "zumstrand",
+    );
+    const options = [...this.world.sections.values()]
+      .filter((s) => this.beachGuests(s) < SECTION_CAPACITY)
+      .map((s) => ({ s, d: Math.hypot(s.tiles[0]!.x - home.x, s.tiles[0]!.y - home.y) }))
+      .sort((a, b) => a.d - b.d || a.s.id - b.s.id);
+    if (partner) options.sort((a, b) => +(b.s.id === partner.beach) - +(a.s.id === partner.beach));
+    for (const { s } of options) {
+      const spot = s.tiles[this.pairOf(g) % s.tiles.length]!;
+      const tiles = findRoute(this.world, home, spot);
+      if (!tiles) continue;
+      g.state = "zumstrand";
+      g.beach = s.id;
+      g.basket = 0;
+      g.walk = this.timed(tiles, m);
+      this.version++;
+      return true;
+    }
+    return false;
+  }
+
+  /** Am Strand angekommen: Platz suchen, Korb mieten, Zeit bis zur Rückkehr */
+  private arriveBeach(g: Guest, end: Tile, m: number) {
+    const sec = this.world.sections.get(g.beach);
+    if (!sec) {
+      this.goHome(g, end, m);
+      return;
+    }
+    g.state = "strand";
+    const k = (this.pairOf(g) * 7 + (g.id % BEDS_PER_ROOM) * 3) % 9;
+    g.at = { x: end.x - 0.3 + (k % 3) * 0.3, y: end.y - 0.3 + Math.floor(k / 3) * 0.3 };
+    g.until = this.pairUntil(g, m);
+    g.basket = 0;
+    if (sec.rental && calendar(m).season !== "Winter") {
+      const partner = this.list.find(
+        (o) => o !== g && this.pairOf(o) === this.pairOf(g) && o.beach === sec.id && o.basket,
+      );
+      if (partner) g.basket = partner.basket;
+      else if (this.basketsUsed(sec) < BASKETS) {
+        const used = new Set(this.list.filter((o) => o.beach === sec.id).map((o) => o.basket));
+        let b = 1;
+        while (used.has(b)) b++;
+        g.basket = b;
+        this.econ?.earn("strandkorb", this.econ.prices.strandkorb);
+        this.basketsRented++;
+      }
+    }
+  }
+
+  /** Paare bleiben gleich lange (fest aus Paar und Tag) */
+  private pairUntil(g: Guest, m: number): number {
+    const day = Math.floor(m / MINUTES_PER_DAY);
+    const start = day * MINUTES_PER_DAY + beachMinute(this.pairOf(g), day);
+    const stay = BEACH_STAY_MIN + (dayHash(this.pairOf(g), day + 104729) % (BEACH_STAY_SPAN + 1));
+    return Math.max(m + 1, start + stay);
+  }
+
+  private leaveBeach(g: Guest, m: number) {
+    const from = g.at ? roundTile(g.at) : null;
+    this.goHome(g, from, m);
+  }
+
+  private goHome(g: Guest, from: Tile | null, m: number) {
+    const home = this.houseTile(g);
+    g.at = null;
+    g.beach = 0;
+    g.basket = 0;
+    if (!home || !from) {
+      g.walk = null;
+      g.state = "zimmer";
+    } else {
+      g.state = "vomstrand";
+      g.walk = this.timed(findRoute(this.world, roundTile(from), home) ?? straight(from, home), m);
+    }
+    this.version++;
+  }
+
+  /** Abgerissener Abschnitt: wer dort ist, geht nach Hause */
+  private dropMissingSections() {
+    for (const g of this.list) {
+      if (!g.beach || this.world.sections.has(g.beach)) continue;
+      if (g.state === "strand") this.leaveBeach(g, this.last);
+      else if (g.state === "zumstrand") {
+        const p = this.posAt(g, this.last);
+        g.walk = null;
+        this.goHome(g, p ? roundTile(p) : null, this.last);
+      } else g.beach = 0;
     }
   }
 
@@ -459,7 +629,7 @@ export class Guests {
       const n = h.rented - this.usedRooms(h);
       for (let k = 0; k < n; k++) free.push(h);
     }
-    const factor = this.econ?.priceFactor() ?? 1;
+    const factor = (this.econ?.priceFactor() ?? 1) * beachFactor(this.world);
     let rooms = Math.round(free.length * SEASON_DEMAND[season] * BOOKING_RATE * factor);
     const s = this.stats();
     const room = Math.floor((MAX_PEOPLE - s.locals - s.onIsland - s.norddeich) / BEDS_PER_ROOM);
@@ -483,6 +653,9 @@ export class Guests {
           walk: null,
           walked: -1,
           at: null,
+          beach: 0,
+          until: 0,
+          basket: 0,
         });
       }
     }
@@ -554,14 +727,16 @@ export class Guests {
   private departures(day: number, m: number) {
     for (const g of this.list) {
       if (g.leaveDay !== day || g.house === null) continue;
-      if (g.state !== "zimmer" && g.state !== "spaziert" && g.state !== "kommt") continue;
+      if (!AT_HOME.has(g.state)) continue;
       this.leaveHouse(g, m);
     }
   }
 
   private leaveHouse(g: Guest, m: number) {
-    const from = g.walk ? this.posAt(g, m) : this.houseTile(g);
+    const from = this.posAt(g, m) ?? this.houseTile(g);
     g.house = null;
+    g.beach = 0;
+    g.basket = 0;
     const target = this.harbor();
     if (!target || !from) {
       g.walk = null;
@@ -589,9 +764,11 @@ export class Guests {
         this.today.cancelled++;
       } else if (g.state === "faehre") g.house = null;
       else {
-        const p = g.walk ? this.posAt(g, this.last) : null;
+        const p = this.posAt(g, this.last);
         const at = p ? roundTile(p) : null;
         g.house = null;
+        g.beach = 0;
+        g.basket = 0;
         g.walk = null;
         const target = this.harbor();
         if (target && at) {
@@ -683,6 +860,7 @@ export class Guests {
       const f = (t - ts[k - 1]!) / (ts[k]! - ts[k - 1]! || 1);
       return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
     }
+    if (g.state === "strand" && g.at) return { ...g.at };
     if (g.state === "wartet" && g.at) {
       // nebeneinander auf dem Anleger stehen
       const k = g.id % 7;
@@ -762,7 +940,7 @@ export class Guests {
 
   /**
    * Gespeicherte Gäste übernehmen. Wer gerade ging, ist danach am Ziel (Wege werden nicht
-   * gespeichert): kommt/spaziert → im Zimmer, geht → wartet am Anleger.
+   * gespeichert): kommt/spaziert/Strand → im Zimmer, geht → wartet am Anleger.
    */
   load(s: SavedGuests) {
     this.reset(s.last, s.seed);
@@ -771,7 +949,9 @@ export class Guests {
     for (const o of s.list) {
       const h = o.house ? this.world.houseAt(o.house[0], o.house[1]) : undefined;
       let state = o.state;
-      if (state === "kommt" || state === "spaziert") state = "zimmer";
+      if (["kommt", "spaziert", "zumstrand", "strand", "vomstrand"].includes(state)) {
+        state = "zimmer";
+      }
       if (state === "geht") state = "wartet";
       if (!h && state !== "wartet" && state !== "faehre") continue;
       this.list.push({
@@ -786,6 +966,9 @@ export class Guests {
         walk: null,
         walked: o.walked,
         at: state === "wartet" ? this.harbor() : null,
+        beach: 0,
+        until: 0,
+        basket: 0,
       });
     }
   }

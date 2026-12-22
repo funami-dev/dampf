@@ -39,6 +39,18 @@ export interface DebugHooks {
       month: Ledger;
       reports: number[];
     };
+    beach: {
+      crossings: { x: number; y: number }[];
+      sections: {
+        tiles: { x: number; y: number }[];
+        rental: { x: number; y: number } | null;
+        guard: { x: number; y: number } | null;
+        guests: number;
+        baskets: number;
+        rented: number;
+      }[];
+      factor: number;
+    };
   };
   /** Bildschirm-Position (Körpermitte) einer sichtbaren Gast-Figur */
   guestClient(id: number): { x: number; y: number } | null;

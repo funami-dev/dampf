@@ -394,7 +394,7 @@ Baggern.
 
 ### Sechste Stufe: Strand (Version 0.8)
 
-Entwurf (Stand 22.12.2026). Noch ohne Laune und Balken; die Badeaufsicht wirkt deshalb vorerst
+Vom Nutzer im Chat abgenommen am 22.12.2026. Noch ohne Laune und Balken; die Badeaufsicht wirkt deshalb vorerst
 nur auf die Anreise (Zufriedenheit kommt mit der Laune).
 
 - **Bauleiste:** neue Gruppe **Strand** mit Strandübergang, Strandabschnitt, Strandkorbverleih und

@@ -10,8 +10,19 @@
   "status": "draft",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "changelog": [
+    {
+      "version": "0.8.0",
+      "date": "2026-12-22",
+      "time": "10:30",
+      "items": [
+        "Neu: der Strand! Baue Strandübergänge und Strandabschnitte",
+        "Strandkörbe zum Mieten und eine Badeaufsicht mit Fahne",
+        "Gäste gehen von Frühling bis Herbst an den Strand",
+        "Mehr Strand lockt mehr Gäste auf die Insel"
+      ]
+    },
     {
       "version": "0.7.0",
       "date": "2026-12-21",

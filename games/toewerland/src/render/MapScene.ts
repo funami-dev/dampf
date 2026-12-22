@@ -3,6 +3,7 @@ import { TILE_H, TILE_W, tileToScreen, screenToTile, visibleRange } from "../log
 import { FLAG_HAFEN, FLAG_RUHEZONE, Terrain, idx, type IslandMap } from "../logic/terrain.ts";
 import { Path, type House, type World } from "../logic/build.ts";
 import type { BuildTool } from "../logic/tool.ts";
+import { basketSpots } from "../logic/beach.ts";
 
 /** Zoomstufen (Spec: 25 %, 50 %, 100 %) */
 export const ZOOMS = [0.25, 0.5, 1] as const;
@@ -52,6 +53,8 @@ export interface MapSceneData {
   people: () => PersonView[];
   /** Tippen/Klicken ohne Werkzeug: Welt-Pixel und Kachel */
   pick: (wx: number, wy: number, tile: { x: number; y: number }) => void;
+  /** Strandkörbe stehen draußen (Frühling bis Herbst) */
+  baskets: () => boolean;
 }
 
 export interface PersonView {
@@ -122,6 +125,7 @@ export class MapScene extends Phaser.Scene {
     ruhe: false,
     harbor: false,
     version: -1,
+    baskets: false,
   };
   zoomIndex = 0;
   private labels: Phaser.GameObjects.Text[] = [];
@@ -421,6 +425,7 @@ export class MapScene extends Phaser.Scene {
     const ruhe = this.data_.tool.active;
     const harbor = !!this.data_.tool.tool?.startsWith("anleger");
     const version = this.data_.world.version;
+    const baskets = this.data_.baskets();
     const d = this.drawn;
     const covered =
       need.x0 >= d.x0 && need.x1 <= d.x1 && need.y0 >= d.y0 && need.y1 <= d.y1 && d.x1 >= d.x0;
@@ -431,7 +436,8 @@ export class MapScene extends Phaser.Scene {
       d.zoomIndex === this.zoomIndex &&
       ruhe === d.ruhe &&
       harbor === d.harbor &&
-      version === d.version
+      version === d.version &&
+      baskets === d.baskets
     ) {
       return;
     }
@@ -445,8 +451,8 @@ export class MapScene extends Phaser.Scene {
       y1: Math.min(map.h - 1, need.y1 + my),
     };
     this.drawTiles(r, level, ruhe, harbor);
-    this.drawObjects(r);
-    this.drawn = { ...r, level, zoomIndex: this.zoomIndex, ruhe, harbor, version };
+    this.drawObjects(r, baskets);
+    this.drawn = { ...r, level, zoomIndex: this.zoomIndex, ruhe, harbor, version, baskets };
   }
 
   private drawTiles(
@@ -529,9 +535,10 @@ export class MapScene extends Phaser.Scene {
   }
 
   /** Häuser im Ausschnitt, von hinten nach vorn */
-  private drawObjects(r: { x0: number; x1: number; y0: number; y1: number }) {
+  private drawObjects(r: { x0: number; x1: number; y0: number; y1: number }, baskets: boolean) {
     const g = this.objects;
     g.clear();
+    this.drawBeach(g, r, baskets);
     const list = [...this.data_.world.houses.values()]
       .filter((h) => h.x >= r.x0 && h.x <= r.x1 && h.y >= r.y0 && h.y <= r.y1)
       .sort((a, b) => a.x + a.y - (b.x + b.y) || a.x - b.x);
@@ -611,6 +618,126 @@ export class MapScene extends Phaser.Scene {
       quad([sx - hw * 1.08, top, sx, top + hh * 1.08, sx, top - R], rl);
       quad([sx, top + hh * 1.08, sx + hw * 1.08, top, sx, top - R], rr);
     }
+  }
+
+  /** Strand: Übergänge, Abschnitt-Ränder, Strandkörbe, Verleih und Aufsicht */
+  private drawBeach(
+    g: Phaser.GameObjects.Graphics,
+    r: { x0: number; x1: number; y0: number; y1: number },
+    baskets: boolean,
+  ) {
+    const w = this.data_.world;
+    const inR = (x: number, y: number) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+    const hw = TILE_W / 2;
+    const hh = TILE_H / 2;
+    // Übergang: Holzsteg aus Bohlen
+    for (const c of w.crossings.values()) {
+      if (!inR(c.x, c.y)) continue;
+      const { sx, sy } = tileToScreen(c.x, c.y);
+      g.fillStyle(0xb98a55, 1);
+      g.beginPath();
+      g.moveTo(sx, sy - hh * 0.8);
+      g.lineTo(sx + hw * 0.8, sy);
+      g.lineTo(sx, sy + hh * 0.8);
+      g.lineTo(sx - hw * 0.8, sy);
+      g.closePath();
+      g.fillPath();
+      g.lineStyle(2, 0x7a5532, 1);
+      for (let k = -2; k <= 2; k++) {
+        const f = k * 0.16;
+        g.lineBetween(
+          sx - hw * 0.4 + f * hw,
+          sy - hh * 0.4 - f * hh,
+          sx + hw * 0.4 + f * hw,
+          sy + hh * 0.4 - f * hh,
+        );
+      }
+    }
+    for (const sec of w.sections.values()) {
+      if (!sec.tiles.some((t) => inR(t.x, t.y))) continue;
+      const own = new Set(sec.tiles.map((t) => `${t.x},${t.y}`));
+      const has = (x: number, y: number) => own.has(`${x},${y}`);
+      // heller Rand nur außen
+      g.lineStyle(3, 0xffffff, 0.75);
+      for (const t of sec.tiles) {
+        const { sx, sy } = tileToScreen(t.x, t.y);
+        const top = [sx, sy - hh] as const;
+        const right = [sx + hw, sy] as const;
+        const bottom = [sx, sy + hh] as const;
+        const left = [sx - hw, sy] as const;
+        if (!has(t.x - 1, t.y)) g.lineBetween(...left, ...top);
+        if (!has(t.x, t.y - 1)) g.lineBetween(...top, ...right);
+        if (!has(t.x + 1, t.y)) g.lineBetween(...right, ...bottom);
+        if (!has(t.x, t.y + 1)) g.lineBetween(...bottom, ...left);
+      }
+      const items: { x: number; y: number; draw: () => void }[] = [];
+      if (sec.rental && baskets) {
+        for (const b of basketSpots(sec)) {
+          if (sec.rental && Math.hypot(b.x - sec.rental.x, b.y - sec.rental.y) < 0.35) continue;
+          if (sec.guard && Math.hypot(b.x - sec.guard.x, b.y - sec.guard.y) < 0.35) continue;
+          items.push({ x: b.x, y: b.y, draw: () => this.basket(g, b.x, b.y) });
+        }
+      }
+      if (sec.rental) {
+        const t = sec.rental;
+        items.push({ x: t.x, y: t.y, draw: () => this.kiosk(g, t.x, t.y) });
+      }
+      if (sec.guard) {
+        const t = sec.guard;
+        items.push({ x: t.x, y: t.y, draw: () => this.tower(g, t.x, t.y) });
+      }
+      items.sort((a, b) => a.x + a.y - (b.x + b.y));
+      for (const it of items) it.draw();
+    }
+  }
+
+  /** Strandkorb: Kasten mit gestreiftem Dach */
+  private basket(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+    const { sx, sy } = tileToScreen(x, y);
+    g.fillStyle(0x000000, 0.18);
+    g.fillEllipse(sx + 3, sy + 2, 18, 7);
+    g.fillStyle(0xe9dcc0, 1);
+    g.fillRect(sx - 7, sy - 14, 14, 14);
+    g.fillStyle(0x2e6fb5, 1);
+    g.fillRect(sx - 8, sy - 22, 16, 9);
+    g.fillStyle(0xffffff, 1);
+    g.fillRect(sx - 3, sy - 22, 3, 9);
+    g.fillRect(sx + 3, sy - 22, 3, 9);
+  }
+
+  /** Strandkorbverleih: kleine Bude mit Markise */
+  private kiosk(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+    const { sx, sy } = tileToScreen(x, y);
+    g.fillStyle(0x000000, 0.2);
+    g.fillEllipse(sx + 4, sy + 4, 46, 16);
+    g.fillStyle(0xf4f1e6, 1);
+    g.fillRect(sx - 18, sy - 30, 36, 30);
+    g.fillStyle(0x3b2a1e, 1);
+    g.fillRect(sx - 6, sy - 18, 12, 18);
+    for (let k = 0; k < 6; k++) {
+      g.fillStyle(k % 2 ? 0xffffff : 0x2e6fb5, 1);
+      g.fillRect(sx - 22 + k * 7.4, sy - 40, 7.4, 11);
+    }
+  }
+
+  /** Badeaufsicht: Turm auf Stelzen mit Fahne */
+  private tower(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+    const { sx, sy } = tileToScreen(x, y);
+    g.fillStyle(0x000000, 0.2);
+    g.fillEllipse(sx + 4, sy + 3, 36, 12);
+    g.lineStyle(4, 0x7a5532, 1);
+    g.lineBetween(sx - 12, sy, sx - 9, sy - 34);
+    g.lineBetween(sx + 12, sy, sx + 9, sy - 34);
+    g.fillStyle(0xd8342c, 1);
+    g.fillRect(sx - 15, sy - 54, 30, 22);
+    g.fillStyle(0xffffff, 1);
+    g.fillRect(sx - 15, sy - 46, 30, 5);
+    g.lineStyle(2, 0x333333, 1);
+    g.lineBetween(sx + 12, sy - 54, sx + 12, sy - 82);
+    g.fillStyle(0xf4c542, 1);
+    g.fillRect(sx + 12, sy - 82, 16, 7);
+    g.fillStyle(0xd8342c, 1);
+    g.fillRect(sx + 12, sy - 75, 16, 6);
   }
 
   private drawPreview() {

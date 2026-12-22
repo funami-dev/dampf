@@ -1,7 +1,8 @@
 /**
  * Startort eines neuen Spiels (Spec Töwerland, „Zweite Stufe: Spielstart und Speichern“):
  * Sandweg vom Hafen zum Ort auf dem kürzesten erlaubten Weg, dazu ein Hotel und 10 Wohnhäuser an
- * diesem Weg, so nah am Ort wie möglich. Immer gleich (keine Zufallszahlen).
+ * diesem Weg, so nah am Ort wie möglich; ab Stufe 0.8 dazu ein Sandweg vom Ort zum Strand mit
+ * Strandübergang und Strandabschnitt. Immer gleich (keine Zufallszahlen).
  */
 import { Path, type Tile, type World } from "./build.ts";
 import { FLAG_HAFEN, idx, inBounds } from "./terrain.ts";
@@ -135,4 +136,56 @@ export function buildStartTown(world: World): void {
     if (world.placeHouse(s.x, s.y, kind)) placed++;
     if (placed > START_HOUSES) break;
   }
+  buildBeachAccess(world, b);
+}
+
+/**
+ * Kürzester Sandweg vom Ort zu einem Platz für einen Strandübergang, vor dem ein Strandabschnitt
+ * Platz hat; legt Weg, Übergang und Abschnitt an.
+ */
+export function buildBeachAccess(world: World, from: Tile): boolean {
+  const m = world.map;
+  const N = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const;
+  const prev = new Int32Array(m.w * m.h).fill(-1);
+  const start = idx(m, from.x, from.y);
+  prev[start] = start;
+  const queue = [start];
+  const free = (x: number, y: number) =>
+    world.canPath(x, y, Path.Sand) === "ok" || world.pathAt(x, y) !== Path.None;
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q]!;
+    const x = i % m.w;
+    const y = (i - x) / m.w;
+    for (const [dx, dy] of N) {
+      const cx = x + dx;
+      const cy = y + dy;
+      if (!inBounds(m, cx, cy)) continue;
+      // Übergang-Platz: freies Land ohne Weg, direkt am Strand mit Platz für einen Abschnitt
+      if (world.canPath(cx, cy, Path.Sand) === "ok" && world.pathAt(cx, cy) === Path.None) {
+        for (const [bx, by] of N) {
+          if (!world.sectionTiles(cx + bx, cy + by)) continue;
+          const route: Tile[] = [];
+          for (let k = i; ; k = prev[k]!) {
+            route.push({ x: k % m.w, y: Math.floor(k / m.w) });
+            if (k === start) break;
+          }
+          for (const t of route) {
+            if (world.pathAt(t.x, t.y) === Path.None) world.placePath(t.x, t.y, Path.Sand);
+          }
+          if (!world.placeCrossing(cx, cy)) return false;
+          return !!world.placeSection(cx + bx, cy + by);
+        }
+      }
+      const n = idx(m, cx, cy);
+      if (prev[n] !== -1 || !free(cx, cy)) continue;
+      prev[n] = i;
+      queue.push(n);
+    }
+  }
+  return false;
 }

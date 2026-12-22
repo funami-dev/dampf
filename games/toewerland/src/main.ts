@@ -5,6 +5,7 @@ import { parseIsland, type IslandMeta } from "./logic/terrain.ts";
 import { NORDERNEY_RIFFGAT, waterLevel } from "./logic/tide.ts";
 import { Clock } from "./logic/clock.ts";
 import { calendar, formatClock, tideTime } from "./logic/calendar.ts";
+import { BASKETS } from "./logic/beach.ts";
 import { FIGURE, MapScene, figureScale } from "./render/MapScene.ts";
 import { Guests } from "./logic/guests.ts";
 import { createInfo } from "./ui/info.ts";
@@ -87,6 +88,7 @@ game.scene.add("map", scene, true, {
         }))
       : [],
   pick: (wx: number, wy: number, tile: { x: number; y: number }) => pick(wx, wy, tile),
+  baskets: () => calendar(clock.minute).season !== "Winter",
 });
 
 /** Antippen ohne Werkzeug: Gast (Figur) vor Haus, sonst Fenster zu */
@@ -341,6 +343,18 @@ if (debugEnabled) {
           factor: economy.priceFactor(),
           month: economy.month,
           reports: economy.reports.map((r) => r.month),
+        },
+        beach: {
+          crossings: [...world.crossings.values()].map((x) => ({ x: x.x, y: x.y })),
+          sections: [...world.sections.values()].map((sec) => ({
+            tiles: sec.tiles.map((t) => ({ ...t })),
+            rental: sec.rental ? { ...sec.rental } : null,
+            guard: sec.guard ? { ...sec.guard } : null,
+            guests: guests.beachGuests(sec),
+            baskets: sec.rental && c.season !== "Winter" ? BASKETS : 0,
+            rented: guests.basketsUsed(sec),
+          })),
+          factor: economy.beachFactor(),
         },
       };
     },
