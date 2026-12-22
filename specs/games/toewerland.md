@@ -429,6 +429,37 @@ nur auf die Anreise (Zufriedenheit kommt mit der Laune).
   bisher 10 %; ein Abschnitt lässt sich nur ohne Verleih und Aufsicht abreißen.
 - **Gespeichert** werden Übergänge, Abschnitte (mit ihren Kacheln), Verleihe und Aufsichten.
 
+### Siebte Stufe: Laune und Balken (Version 0.9)
+
+Entwurf (Stand 22.12.2026). Noch ohne Umwelt, Charakter, Arbeit, Zuzug und Wegzug (die kommen
+später, wenn Einheimische einzeln simuliert werden); die Laune nutzt hier nur, was es schon gibt.
+
+- **Laune** ist eine Zahl von 0 bis 100 (Start 60) und wird aus Gründen berechnet; jeder Grund
+  hat einen kurzen Text und einen Wert (z. B. „Strandkorb gemietet +5“). Gezeigt wird sie als Zahl
+  mit Gesicht (😊 ab 65, 😐 ab 40, ☹️ darunter) und den Gründen.
+- **Laune der Gäste** (je Gast, gilt für den ganzen Aufenthalt, Gründe sammeln sich an):
+  - Strandbesuch +10, dabei Strandkorb gemietet +5, Badeaufsicht am Abschnitt +5;
+    Strand voll (kein Platz mehr) −10; im Winter zählt der Strand nicht.
+  - Weg vom Anleger zur Unterkunft: bis 20 Kacheln +5, über 40 Kacheln −5, über 60 −10.
+  - Warten am Anleger: −5 je angefangene Stunde, höchstens −30 („Wartehalle“ kommt später).
+  - Preise: (Preisfaktor − 1) × 40, also teurer = schlechter, billiger = besser (höchstens ±20).
+- **Laune der Einheimischen** (je Wohnhaus, alle Bewohner gleich):
+  - vermietete Zimmer im eigenen Haus: −10 je Zimmer über 1.
+  - Ferienhäuser und Hotels in der Nähe (bis 3 Kacheln): je −5, höchstens −20.
+  - viele Gäste: mehr als 2 Gäste je Einheimischem auf der Insel −10, mehr als 4 −20.
+  - Preise für Einheimische: Fahrpreis über 40 € −1 je 2 €, Hafengebühr über 1 € −3 je €.
+- **Infofenster:** Gast und Wohnhaus zeigen „Laune“ mit Gesicht, Zahl und den Gründen.
+- **Balken** oben im Bild: **Gäste** (Durchschnitt der Laune aller Gäste auf der Insel),
+  **Einheimische** (Durchschnitt aller Einheimischen) und im Modus Wirtschaft **Kasse**
+  (50 + Ergebnis der letzten 4 Monatsberichte ÷ 10.000 €, auf 0–100 begrenzt). Jeder Balken hat
+  einen Pfeil für die Tendenz (Vergleich mit dem Wert vor einem Spieltag: ↑, ↓ oder →). Antippen
+  zeigt die drei häufigsten Gründe nach unten und nach oben. Ohne Gäste steht der Gäste-Balken auf
+  „–“. Auf dem Handy passen die Balken in eine schmale Reihe.
+- **Wirkung:** Die Gäste-Laune wirkt als **Ruf** auf die Buchungen: × (0,8 + 0,4 × Gäste-Balken
+  ÷ 100), also 0,8 bis 1,2 (ohne Gäste 1). Einheimische ziehen in dieser Stufe noch nicht weg.
+- **Gespeichert** werden die Laune-Gründe der Gäste und der Balkenwert vom Vortag; die Laune der
+  Einheimischen wird aus dem Spielstand neu berechnet.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -672,6 +703,13 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   keine; Gäste-Paare mieten einen Korb und zahlen die Strandkorbmiete (Regler).
 - **TW-AK-42** (Stufe 0.8) Gäste gehen außer im Winter an den Strand (höchstens 100 je Abschnitt)
   und kommen zurück; mehr Strand erhöht die Buchungen (Strandfaktor); alles wird gespeichert.
+- **TW-AK-43** (Stufe 0.9) Gäste-Laune: Strand, Korb und Aufsicht heben sie, langer Weg,
+  Warten am Anleger, voller Strand und hohe Preise senken sie; das Infofenster zeigt Zahl, Gesicht
+  und Gründe.
+- **TW-AK-44** (Stufe 0.9) Einheimischen-Laune je Wohnhaus: sinkt mit vermieteten Zimmern,
+  Ferienhäusern/Hotels in der Nähe, vielen Gästen und hohen Fahrpreisen/Hafengebühren.
+- **TW-AK-45** (Stufe 0.9) Balken Gäste, Einheimische und (nur Wirtschaft) Kasse mit Tendenzpfeil
+  und Gründen; der Ruf (Gäste-Balken) wirkt auf die Buchungen; alles wird gespeichert.
 
 ## Offene Punkte
 
