@@ -10,8 +10,19 @@
   "status": "draft",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "changelog": [
+    {
+      "version": "0.9.0",
+      "date": "2026-12-22",
+      "time": "13:00",
+      "items": [
+        "Gäste und Einheimische haben jetzt Laune – mit Gesicht und Gründen",
+        "Oben zeigen Balken, wie zufrieden Gäste und Einheimische sind (im Modus Wirtschaft auch die Kasse)",
+        "Tippe auf einen Balken, um zu sehen, was hilft und was stört",
+        "Zufriedene Gäste erzählen es weiter: dann buchen mehr"
+      ]
+    },
     {
       "version": "0.8.0",
       "date": "2026-12-22",

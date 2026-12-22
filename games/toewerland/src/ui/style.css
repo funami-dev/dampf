@@ -544,3 +544,78 @@
   font-size: 13px;
   font-weight: 700;
 }
+
+/* Balken (Stufe 0.9) */
+.tw-bars {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+}
+.tw-bars[hidden],
+.tw-bar-reasons[hidden] {
+  display: none;
+}
+.tw-bar-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tw-barbtn {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(20, 32, 48, 0.82);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tw-barbtn[aria-pressed="true"] {
+  outline: 2px solid #f4c542;
+}
+.tw-meter {
+  width: 56px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+.tw-meter-fill {
+  display: block;
+  height: 100%;
+  background: #6cc24a;
+}
+.tw-meter-fill.tw-low {
+  background: #e8453c;
+}
+.tw-bar-reasons {
+  pointer-events: auto;
+  font-size: 12px;
+  max-width: 320px;
+}
+@media (max-width: 600px) {
+  .tw-barbtn {
+    gap: 4px;
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+  /* eine schmale Reihe: statt des Messbalkens ein farbiger Rand */
+  .tw-meter {
+    display: none;
+  }
+  .tw-barbtn {
+    border-left: 4px solid #6cc24a;
+  }
+  .tw-barbtn.tw-low {
+    border-left-color: #e8453c;
+  }
+}

@@ -2,6 +2,7 @@ import "./style.css";
 import { calendar, formatClock, tideTime, type Speed } from "../logic/calendar.ts";
 import { extrema, type TideModel } from "../logic/tide.ts";
 import type { Clock } from "../logic/clock.ts";
+import type { Bar } from "../logic/mood.ts";
 
 export interface HudOptions {
   stage: HTMLElement;
@@ -19,6 +20,8 @@ export interface HudOptions {
   people: () => { line: string; details: string[] };
   /** Kasse (nur Wirtschaft), sonst null */
   cash: () => { text: string; minus: boolean } | null;
+  /** Balken (leer = ausblenden) */
+  bars: () => Bar[];
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = "") => {
@@ -85,7 +88,16 @@ export function createHud(o: HudOptions) {
   menuBtn.dataset.testid = "menu-knopf";
   menuBtn.addEventListener("click", () => o.onMenu());
   speeds.append(menuBtn);
-  top.append(info, tide, speeds);
+  // Balken: Antippen zeigt die wichtigsten Gründe
+  const barRow = el("div", "tw-bars");
+  barRow.dataset.testid = "balken";
+  const barList = el("div", "tw-bar-list");
+  const reasons = el("div", "tw-panel tw-bar-reasons");
+  reasons.dataset.testid = "balken-gruende";
+  reasons.hidden = true;
+  let openBar: string | null = null;
+  barRow.append(barList, reasons);
+  top.append(info, tide, speeds, barRow);
 
   const zoom = el("div", "tw-zoom");
   for (const [label, step, name] of [
@@ -152,9 +164,60 @@ export function createHud(o: HudOptions) {
           .map((e) => `${e.kind === "hoch" ? "Hochwasser" : "Niedrigwasser"} ${fmt(e.ms)}`)
           .join(" · ")
       : "–";
+    renderBars();
     for (const [s, b] of buttons) {
       const on = s === 0 ? o.clock.paused : !o.clock.paused && o.clock.speed === s;
       b.setAttribute("aria-pressed", String(on));
+    }
+  }
+
+  let barKey = "";
+  function renderBars() {
+    const bars = o.bars();
+    barRow.hidden = bars.length === 0;
+    const key = JSON.stringify(bars) + openBar;
+    if (key === barKey) return;
+    barKey = key;
+    barList.replaceChildren(
+      ...bars.map((b) => {
+        const btn = el("button", "tw-barbtn");
+        btn.type = "button";
+        btn.dataset.testid = `balken-${b.id}`;
+        btn.setAttribute("aria-pressed", String(openBar === b.id));
+        const v = b.value === null ? "–" : String(b.value);
+        btn.setAttribute("aria-label", `${b.name}: ${v}, Tendenz ${b.trend}`);
+        const meter = el("span", "tw-meter");
+        const fill = el("span", "tw-meter-fill");
+        fill.style.width = `${b.value ?? 0}%`;
+        fill.classList.toggle("tw-low", (b.value ?? 100) < 40);
+        btn.classList.toggle("tw-low", (b.value ?? 100) < 40);
+        meter.append(fill);
+        const val = el("span", "tw-bar-val", `${v} ${b.trend}`);
+        val.dataset.testid = `balken-wert-${b.id}`;
+        btn.append(el("span", "tw-bar-name", b.name), meter, val);
+        btn.addEventListener("click", () => {
+          openBar = openBar === b.id ? null : b.id;
+          renderBars();
+        });
+        return btn;
+      }),
+    );
+    const sel = bars.find((b) => b.id === openBar);
+    reasons.hidden = !sel;
+    if (sel) {
+      const list = (title: string, items: string[]) => {
+        const box = el("div", "");
+        box.append(el("strong", "", title));
+        const ul = el("ul", "tw-people-details");
+        ul.append(...(items.length ? items : ["–"]).map((t) => el("li", "", t)));
+        box.append(ul);
+        return box;
+      };
+      reasons.replaceChildren(
+        el("strong", "", `${sel.name}: ${sel.value ?? "–"}`),
+        list("Nach unten", sel.down),
+        list("Nach oben", sel.up),
+      );
     }
   }
 

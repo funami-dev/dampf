@@ -431,7 +431,7 @@ nur auf die Anreise (Zufriedenheit kommt mit der Laune).
 
 ### Siebte Stufe: Laune und Balken (Version 0.9)
 
-Entwurf (Stand 22.12.2026). Noch ohne Umwelt, Charakter, Arbeit, Zuzug und Wegzug (die kommen
+Vom Nutzer im Chat abgenommen am 22.12.2026. Noch ohne Umwelt, Charakter, Arbeit, Zuzug und Wegzug (die kommen
 später, wenn Einheimische einzeln simuliert werden); die Laune nutzt hier nur, was es schon gibt.
 
 - **Laune** ist eine Zahl von 0 bis 100 (Start 60) und wird aus Gründen berechnet; jeder Grund

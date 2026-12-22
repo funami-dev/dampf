@@ -15,6 +15,7 @@ import type { Fleet, Place } from "./fleet.ts";
 import { SHIP_TYPES } from "./ships.ts";
 import { validGuests, type Guests, type SavedGuests } from "./guests.ts";
 import { validEconomy, type Economy, type SavedEconomy } from "./economy.ts";
+import { validBars, type Bars, type SavedBars } from "./mood.ts";
 
 export const STORAGE_KEY = "dampf.toewerland.v1";
 export const SLOT_COUNT = 3;
@@ -49,6 +50,8 @@ export interface GameState {
   economy?: SavedEconomy;
   /** ab Stufe 0.8: Strandübergänge [x, y] und Abschnitte */
   crossings?: [number, number][];
+  /** ab Stufe 0.9: Balkenwerte für die Tendenz */
+  bars?: SavedBars;
   sections?: {
     tiles: [number, number][];
     rental: [number, number] | null;
@@ -78,6 +81,7 @@ export function snapshot(
   fleet?: Fleet,
   guests?: Guests,
   economy?: Economy,
+  bars?: Bars,
 ): GameState {
   const paths: number[] = [];
   world.paths.forEach((k, i) => {
@@ -111,6 +115,7 @@ export function snapshot(
     })),
     ...(guests ? { guests: guests.save() } : {}),
     ...(economy ? { economy: economy.save() } : {}),
+    ...(bars ? { bars: bars.save() } : {}),
     savedAt: Date.now(),
   };
 }
@@ -123,6 +128,7 @@ export function applyState(
   fleet?: Fleet,
   guests?: Guests,
   economy?: Economy,
+  bars?: Bars,
 ): GameInfo {
   fleet?.clear();
   world.clear();
@@ -160,6 +166,7 @@ export function applyState(
   }
   world.version++;
   economy?.load(s.mode, s.economy);
+  bars?.load(s.bars);
   if (guests) {
     if (s.guests) guests.load(s.guests);
     else guests.reset(s.minute);
@@ -225,6 +232,7 @@ export function validate(x: unknown): GameState | null {
   }
   if (s.guests !== undefined && !validGuests(s.guests)) return null;
   if (s.economy !== undefined && !validEconomy(s.economy)) return null;
+  if (s.bars !== undefined && !validBars(s.bars)) return null;
   if (typeof s.savedAt !== "number") return null;
   return s as unknown as GameState;
 }

@@ -729,3 +729,95 @@ test("TW-AK-23/40: Mobil – Strand-Gruppe in der Bauleiste", async ({ page }) =
   expect((await state(page)).tool).toBe("korbverleih");
   await expectNoErrors(errors);
 });
+
+test("TW-AK-43/44/45: Laune im Infofenster, Balken mit Gründen", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId("tempo-0").click();
+  // Kreativ: Gäste und Einheimische, keine Kasse
+  await expect(page.getByTestId("balken")).toBeVisible();
+  await expect(page.getByTestId("balken-wert-gaeste")).toHaveText("– →");
+  await expect(page.getByTestId("balken-kasse")).toHaveCount(0);
+  const s = await state(page);
+  const local = s.bars.find((b) => b.id === "einheimische")!;
+  expect(local.value).toBeGreaterThan(0);
+  await expect(page.getByTestId("balken-wert-einheimische")).toHaveText(`${local.value} →`);
+
+  // Wohnhaus ohne besondere Gründe: Laune 60; mehr vermieten senkt sie
+  const quiet = s.houseMoods.find((m) => m.mood === 60)!;
+  await clickTile(page, quiet.x, quiet.y);
+  await expect(page.getByTestId("info-laune")).toHaveText("😐 60");
+  await expect(page.getByTestId("info-gruende")).toHaveText("keine besonderen Gründe");
+  await page.getByTestId("info-plus").click();
+  await expect(page.getByTestId("info-laune")).toHaveText("😐 50");
+  await expect(page.getByTestId("info-gruende")).toHaveText("Zimmer im eigenen Haus vermietet −10");
+  await page.getByTestId("info-zu").click();
+  await expect(page.getByTestId("balken-wert-einheimische")).toHaveText(/↓$/);
+  await page.getByTestId("balken-einheimische").click();
+  await expect(page.getByTestId("balken-gruende")).toContainText(
+    /Zimmer im eigenen Haus vermietet \(\d+\)/,
+  );
+  await page.getByTestId("balken-einheimische").click();
+  await expect(page.getByTestId("balken-gruende")).toBeHidden();
+
+  // Gäste kommen an: Laune mit Weg und Preisen
+  await page.getByTestId("fahrplan-knopf").click();
+  await page.getByTestId("fahrplan-vorschlag").click();
+  await page.getByTestId("fahrplan-zu").click();
+  const s1 = await state(page);
+  const arrive = s1.ships[0]!.trips.find((t) => t.from === "norddeich")!;
+  await dampf(page).skip(arrive.dep + 45 - s1.minute + 2);
+  await expect.poll(async () => (await state(page)).people.onIsland).toBe(8);
+  const s2 = await state(page);
+  const g = s2.guests.find((x) => x.state === "kommt")!;
+  expect(g.notes.weg).toBeDefined();
+  await expect(page.getByTestId("balken-wert-gaeste")).toHaveText(/^\d+ →$/);
+  await lookAt(page, s2.piers[0]!.x, s2.piers[0]!.y);
+  const c = (await dampf(page).guest(g.id))!;
+  await page.mouse.click(c.x, c.y);
+  await expect(page.getByTestId("info-laune")).toHaveText(new RegExp(`^\\S+ ${g.mood}$`));
+  await expect(page.getByTestId("info-gruende")).toContainText("Weg vom Anleger");
+  await page.keyboard.press("Escape");
+
+  // gespeichert und wieder geladen
+  await page.getByTestId("menu-knopf").click();
+  await page.getByTestId("menu-speichern").click();
+  await load(page);
+  await page.getByTestId("start-weiterspielen").click();
+  const s3 = await state(page);
+  const g3 = s3.guests.find((x) => x.name === g.name)!;
+  expect(g3.notes).toEqual(g.notes);
+  expect(s3.bars.find((b) => b.id === "einheimische")!.trend).toBe("↓");
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-45: Kasse-Balken nur in Wirtschaft", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await openEconomy(page);
+  await expect(page.getByTestId("balken-wert-kasse")).toHaveText("50 →");
+  await page.getByTestId("balken-kasse").click();
+  await expect(page.getByTestId("balken-gruende")).toContainText("Kasse: 50");
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-23/45: Mobil – Balken sichtbar und antippbar", async ({ page }) => {
+  test.skip(!isMobile(page), "nur Mobil");
+  const errors = trackErrors(page);
+  await openEconomy(page);
+  for (const id of ["gaeste", "einheimische", "kasse"]) {
+    await expect(page.getByTestId(`balken-${id}`)).toBeInViewport();
+  }
+  // alle Balken in einer Reihe
+  const ys = await Promise.all(
+    ["gaeste", "einheimische", "kasse"].map(
+      async (id) => (await page.getByTestId(`balken-${id}`).boundingBox())!.y,
+    ),
+  );
+  expect(new Set(ys).size).toBe(1);
+  await page.getByTestId("balken-einheimische").tap();
+  await expect(page.getByTestId("balken-gruende")).toBeInViewport();
+  await expect(page.getByTestId("tempo-0")).toBeInViewport();
+  await expectNoErrors(errors);
+});

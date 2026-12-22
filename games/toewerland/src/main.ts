@@ -1,3 +1,4 @@
+import { Bars, guestMood, type Bar } from "./logic/mood.ts";
 import Phaser from "phaser";
 import { mountGameShell } from "@dampf/game-kit/shell";
 import manifest from "../game.json";
@@ -59,6 +60,15 @@ const economy = new Economy(world, fleet);
 const tool = new BuildTool(world, economy);
 const placer = new ShipPlacer(world, channel);
 const guests = new Guests(world, fleet, economy);
+const bars = new Bars(world, guests, economy);
+/** Balken nur neu rechnen, wenn sich etwas geändert hat (höchstens einmal je Spielminute) */
+let barCache: { key: string; value: Bar[] } = { key: "", value: [] };
+function currentBars(): Bar[] {
+  if (!info) return [];
+  const key = `${Math.floor(clock.minute)}|${guests.version}|${world.version}|${economy.version}`;
+  if (key !== barCache.key) barCache = { key, value: bars.bars() };
+  return barCache.value;
+}
 /** Kleidungsfarben der Gäste */
 const COLORS = [0xe4572e, 0x2e86ab, 0xf4c542, 0x76b041, 0xa23b72, 0xff8c42, 0x17bebb, 0xffffff];
 const scene = new MapScene();
@@ -131,6 +141,7 @@ const hud = createHud({
     info
       ? `${info.name || DEFAULT_NAME} · ${info.mode === "kreativ" ? "Kreativ" : "Wirtschaft"}`
       : "",
+  bars: currentBars,
   cash: () =>
     info && economy.hasCash ? { text: `💰 ${euro(economy.cash)}`, minus: economy.cash < 0 } : null,
   people: () => {
@@ -155,7 +166,7 @@ function save(): boolean {
   if (!info) return false;
   fleet.prune(clock.minute);
   guests.prune(clock.minute);
-  return writeStore(localStorage, snapshot(info, world, clock, fleet, guests, economy), {
+  return writeStore(localStorage, snapshot(info, world, clock, fleet, guests, economy, bars), {
     auto: true,
     slot: info.slot,
   });
@@ -178,6 +189,7 @@ const menu = createMenu({
     money.close();
     money.closeReport();
     economy.reset(i.mode);
+    bars.reset();
     fleet.clear();
     world.clear();
     buildStartTown(world);
@@ -198,7 +210,7 @@ const menu = createMenu({
     infoBox.close();
     money.close();
     money.closeReport();
-    info = applyState(s, world, clock, fleet, guests, economy);
+    info = applyState(s, world, clock, fleet, guests, economy, bars);
     centerOnTown();
     lastSaveDay = Math.floor(clock.minute / SAVE_EVERY);
   },
@@ -216,7 +228,7 @@ const money = createMoney({ layer: hud.layer, economy });
 economy.onReport = (r) => {
   if (economy.hasCash) money.openReport(r);
 };
-const infoBox = createInfo({ layer: hud.layer, world, guests, clock });
+const infoBox = createInfo({ layer: hud.layer, world, guests, clock, bars });
 const bar = createBuildBar(
   hud.layer,
   tool,
@@ -241,6 +253,7 @@ function loop(now: number) {
   last = now;
   if (info && !menu.open) {
     guests.advance(clock.minute);
+    bars.tick(clock.minute);
     const k = Math.floor(clock.minute / SAVE_EVERY);
     if (k !== lastSaveDay) {
       lastSaveDay = k;
@@ -332,7 +345,19 @@ if (debugEnabled) {
         people: guests.stats(),
         guests: guests.list.map((g) => {
           const h = g.house !== null ? world.houses.get(g.house) : undefined;
-          return { id: g.id, name: g.name, state: g.state, house: h ? [h.x, h.y] : null };
+          return {
+            id: g.id,
+            name: g.name,
+            state: g.state,
+            house: h ? [h.x, h.y] : null,
+            mood: guestMood(g),
+            notes: { ...g.notes },
+          };
+        }),
+        bars: bars.bars().map((b) => ({ id: b.id, value: b.value, trend: b.trend })),
+        houseMoods: [...world.houses.values()].flatMap((h) => {
+          const m = bars.houseMood(h);
+          return m ? [{ x: h.x, y: h.y, mood: m.mood }] : [];
         }),
         visibleGuests: guests.visible(clock.minute).map((v) => v.g.id),
         houseRooms: [...world.houses.values()].map((h) => ({ x: h.x, y: h.y, rented: h.rented })),

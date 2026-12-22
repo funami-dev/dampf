@@ -27,7 +27,16 @@ export interface DebugHooks {
     /** Namen der Schiffe, die gerade auf der Karte zu sehen sind */
     visibleShips: string[];
     people: GuestStats;
-    guests: { id: number; name: string; state: GuestState; house: number[] | null }[];
+    guests: {
+      id: number;
+      name: string;
+      state: GuestState;
+      house: number[] | null;
+      mood: number;
+      notes: Record<string, number>;
+    }[];
+    bars: { id: string; value: number | null; trend: string }[];
+    houseMoods: { x: number; y: number; mood: number }[];
     /** IDs der Gäste, die gerade auf der Karte zu sehen sind */
     visibleGuests: number[];
     houseRooms: { x: number; y: number; rented: number }[];

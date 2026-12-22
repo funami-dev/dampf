@@ -15,6 +15,14 @@ import {
   type World,
 } from "./build.ts";
 import { BASKETS, beachFactor } from "./beach.ts";
+import {
+  GUEST_NOTE_KEYS,
+  guestAverage,
+  priceValue,
+  reputation,
+  wayValue,
+  type GuestNote,
+} from "./mood.ts";
 import { idx, inBounds } from "./terrain.ts";
 import type { Fleet } from "./fleet.ts";
 import { shipType, tripMinutes } from "./ships.ts";
@@ -117,6 +125,10 @@ export interface Guest {
   until: number;
   /** gemieteter Strandkorb (1–50) oder 0 */
   basket: number;
+  /** Laune-Gründe des Aufenthalts (Stufe 0.9) */
+  notes: Partial<Record<GuestNote, number>>;
+  /** Minuten Warten am Anleger */
+  waited: number;
 }
 
 export interface GuestStats {
@@ -142,6 +154,9 @@ export interface SavedGuest {
   ship: number;
   leaving: boolean;
   walked: number;
+  /** ab Stufe 0.9 */
+  notes?: Partial<Record<GuestNote, number>>;
+  waited?: number;
 }
 
 export interface SavedGuests {
@@ -449,6 +464,7 @@ export class Guests {
       this.book(m);
     }
     this.ships(m);
+    for (const g of this.list) if (g.state === "wartet") g.waited++;
     // Gehwege zu Ende?
     for (const g of this.list) {
       if (!g.walk) continue;
@@ -512,11 +528,13 @@ export class Guests {
     const partner = this.list.find(
       (o) => o !== g && this.pairOf(o) === this.pairOf(g) && o.beach && o.state === "zumstrand",
     );
-    const options = [...this.world.sections.values()]
+    const all = [...this.world.sections.values()];
+    const options = all
       .filter((s) => this.beachGuests(s) < SECTION_CAPACITY)
       .map((s) => ({ s, d: Math.hypot(s.tiles[0]!.x - home.x, s.tiles[0]!.y - home.y) }))
       .sort((a, b) => a.d - b.d || a.s.id - b.s.id);
     if (partner) options.sort((a, b) => +(b.s.id === partner.beach) - +(a.s.id === partner.beach));
+    if (all.length && !options.length) g.notes.voll = -10;
     for (const { s } of options) {
       const spot = s.tiles[this.pairOf(g) % s.tiles.length]!;
       const tiles = findRoute(this.world, home, spot);
@@ -543,16 +561,21 @@ export class Guests {
     g.at = { x: end.x - 0.3 + (k % 3) * 0.3, y: end.y - 0.3 + Math.floor(k / 3) * 0.3 };
     g.until = this.pairUntil(g, m);
     g.basket = 0;
+    g.notes.strand = 10;
+    if (sec.guard) g.notes.aufsicht = 5;
     if (sec.rental && calendar(m).season !== "Winter") {
       const partner = this.list.find(
         (o) => o !== g && this.pairOf(o) === this.pairOf(g) && o.beach === sec.id && o.basket,
       );
-      if (partner) g.basket = partner.basket;
-      else if (this.basketsUsed(sec) < BASKETS) {
+      if (partner) {
+        g.basket = partner.basket;
+        g.notes.korb = 5;
+      } else if (this.basketsUsed(sec) < BASKETS) {
         const used = new Set(this.list.filter((o) => o.beach === sec.id).map((o) => o.basket));
         let b = 1;
         while (used.has(b)) b++;
         g.basket = b;
+        g.notes.korb = 5;
         this.econ?.earn("strandkorb", this.econ.prices.strandkorb);
         this.basketsRented++;
       }
@@ -629,7 +652,10 @@ export class Guests {
       const n = h.rented - this.usedRooms(h);
       for (let k = 0; k < n; k++) free.push(h);
     }
-    const factor = (this.econ?.priceFactor() ?? 1) * beachFactor(this.world);
+    const factor =
+      (this.econ?.priceFactor() ?? 1) *
+      beachFactor(this.world) *
+      reputation(guestAverage(this.list));
     let rooms = Math.round(free.length * SEASON_DEMAND[season] * BOOKING_RATE * factor);
     const s = this.stats();
     const room = Math.floor((MAX_PEOPLE - s.locals - s.onIsland - s.norddeich) / BEDS_PER_ROOM);
@@ -656,6 +682,8 @@ export class Guests {
           beach: 0,
           until: 0,
           basket: 0,
+          notes: {},
+          waited: 0,
         });
       }
     }
@@ -719,6 +747,8 @@ export class Guests {
       const start = berth ? { x: berth.pier.x, y: berth.pier.y } : { x: h.x, y: h.y };
       g.state = "kommt";
       g.walk = this.walkBetween(start, h, m);
+      g.notes.weg = wayValue(g.walk.tiles.length - 1);
+      if (this.econ) g.notes.preise = priceValue(this.econ.priceFactor());
     }
     this.version++;
   }
@@ -931,6 +961,8 @@ export class Guests {
           ship: g.ship,
           leaving: g.leaving,
           walked: g.walked,
+          notes: { ...g.notes },
+          waited: g.waited,
         };
       }),
       loads: [...this.loads],
@@ -969,6 +1001,8 @@ export class Guests {
         beach: 0,
         until: 0,
         basket: 0,
+        notes: { ...(o.notes ?? {}) },
+        waited: o.waited ?? 0,
       });
     }
   }
@@ -1005,6 +1039,14 @@ export function validGuests(x: unknown): x is SavedGuests {
       return false;
     if (o.house !== null && !(Array.isArray(o.house) && o.house.length === 2 && o.house.every(int)))
       return false;
+    if (o.waited !== undefined && (!int(o.waited) || o.waited < 0)) return false;
+    if (o.notes !== undefined) {
+      if (!o.notes || typeof o.notes !== "object" || Array.isArray(o.notes)) return false;
+      for (const [k, v] of Object.entries(o.notes as Record<string, unknown>)) {
+        if (!GUEST_NOTE_KEYS.includes(k as GuestNote)) return false;
+        if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > 100) return false;
+      }
+    }
   }
   return true;
 }

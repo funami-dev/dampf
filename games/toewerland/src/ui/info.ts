@@ -1,12 +1,14 @@
 import type { House, World } from "../logic/build.ts";
 import type { Clock } from "../logic/clock.ts";
 import { BEDS_PER_ROOM, HOUSE_NAME, RENT_TEXT, localsIn, type Guests } from "../logic/guests.ts";
+import { face, guestReasons, moodOf, reasonText, type Bars, type Reason } from "../logic/mood.ts";
 
 export interface InfoOptions {
   layer: HTMLElement;
   world: World;
   guests: Guests;
   clock: Clock;
+  bars: Bars;
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = "") => {
@@ -49,6 +51,19 @@ export function createInfo(o: InfoOptions) {
     return b;
   };
 
+  /** Laune mit Gesicht und Gründen */
+  const moodRows = (mood: number, reasons: Reason[]) => {
+    const r = row("Laune", `${face(mood)} ${mood}`, "info-laune");
+    const ul = el("ul", "tw-people-details");
+    ul.dataset.testid = "info-gruende";
+    ul.append(
+      ...(reasons.length ? reasons.map(reasonText) : ["keine besonderen Gründe"]).map((t) =>
+        el("li", "", t),
+      ),
+    );
+    return [r, ul];
+  };
+
   function houseView(h: House): HTMLElement[] {
     const g = o.guests;
     const title = el("strong", "tw-info-title", HOUSE_NAME[h.kind]);
@@ -72,6 +87,8 @@ export function createInfo(o: InfoOptions) {
       );
       parts.push(rent);
       parts.push(row("Einheimische", String(localsIn(h)), "info-einheimische"));
+      const m = o.bars.houseMood(h);
+      if (m) parts.push(...moodRows(m.mood, m.reasons));
     }
     parts.push(
       row("Gäste jetzt / Betten", `${g.guestsIn(h)} / ${h.rented * BEDS_PER_ROOM}`, "info-gaeste"),
@@ -91,6 +108,7 @@ export function createInfo(o: InfoOptions) {
       row("Unterkunft", d.lodging, "info-unterkunft"),
       row("Aufenthalt", d.nights, "info-naechte"),
       row("Gerade", d.doing, "info-tut"),
+      ...moodRows(moodOf(guestReasons(g)), guestReasons(g)),
     ];
   }
 
@@ -105,7 +123,7 @@ export function createInfo(o: InfoOptions) {
     const k = h
       ? `h${h.id}:${h.rented}:${o.guests.version}:${hint}`
       : g
-        ? `g${g.id}:${g.state}:${g.house}:${Math.floor(o.clock.minute / 60)}`
+        ? `g${g.id}:${g.state}:${g.house}:${Math.floor(o.clock.minute / 60)}:${JSON.stringify(g.notes)}`
         : `x${guest}`;
     if (!force && k === key) return;
     key = k;
