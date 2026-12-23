@@ -481,6 +481,47 @@ Vom Nutzer im Chat abgenommen am 22.12.2026. Charakter, Arbeit, Zuzug und Wegzug
 - **Gespeichert** wird nur der Balkenwert vom Vortag (für den Pfeil); die Umwelt selbst wird aus
   den Bauten berechnet.
 
+### Neunte Stufe: Einheimische (Version 0.11)
+
+Entwurf (Stand 23.12.2026). Charakter und Fahrradverleih kommen später.
+
+- **Jeder Einheimische ist ein eigener Mensch** mit Name (ausgedacht), Wohnung (Wohnhaus) und
+  Arbeitsplatz (oder ohne Arbeit). In jedem nicht vermieteten Zimmer eines Wohnhauses wohnt
+  höchstens eine Person; der Startort hat wie bisher 30 Einheimische. Die Kopfzeile zählt die
+  Menschen („👥“), nicht mehr die Zimmer.
+- **Arbeitsplätze** (Wertetabelle im Code):
+
+  | Arbeitsplatz                                 | Stellen                        |
+  | -------------------------------------------- | ------------------------------ |
+  | Anleger klein / mittel / groß                | 3 / 6 / 10                     |
+  | Schiff Töwi / Inselexpress / Frisia          | 2 / 3 / 6                      |
+  | Hotel                                        | 8                              |
+  | Ferienhaus                                   | 1                              |
+  | Wohnhaus mit vermieteten Zimmern (Vermieten) | 1, nur für Bewohner des Hauses |
+  | Strandkorbverleih / Badeaufsicht             | 3 / 2                          |
+
+  Der Startort hat damit 24 Stellen für 30 Einheimische. Wer keine Arbeit hat, bekommt jeden Morgen
+  die nächstgelegene freie Stelle (Vermieten nur im eigenen Haus). Fällt eine Stelle weg (Abriss,
+  Schiff abgegeben), ist die Person wieder ohne Arbeit.
+
+- **Tagesablauf:** Zwischen 7:30 und 8:30 gehen Berufstätige sichtbar über die Wege zur Arbeit
+  (Schiffsleute zum Anleger), zwischen 16:30 und 17:30 zurück nach Hause; dazwischen sind sie bei
+  der Arbeit (nicht zu sehen). Vermieter arbeiten zu Hause. Wer keine Arbeit hat, macht nachmittags
+  einen Spaziergang wie die Gäste.
+- **Laune** jetzt je Person: die Gründe ihres Hauses wie bisher, dazu **Arbeit +5** oder **keine
+  Arbeit −10**. Der Balken „Einheimische“ ist der Durchschnitt aller Personen.
+- **Zuzug:** Um 0 Uhr ziehen so viele neue Einheimische zu, wie es zugleich freie Stellen und
+  freie Zimmer gibt (höchstens 5 am Tag, nur bis zur Obergrenze von 5.000 Menschen). Sie kommen mit
+  der nächsten Fähre aus Norddeich (ohne Fährplätze zu belegen) und gehen zu ihrem Haus.
+- **Wegzug:** Wer an 7 Tagen hintereinander um 0 Uhr eine Laune unter 30 hat, zieht weg: geht zum
+  Anleger und fährt mit der nächsten Fähre. Wird in einem Haus ein Zimmer mehr vermietet, als
+  Zimmer frei sind, zieht die zuletzt eingezogene Person in ein anderes Wohnhaus mit freiem
+  Zimmer, sonst weg. Abriss eines Wohnhauses: die Bewohner ziehen um oder weg.
+- **Infofenster:** Antippen einer Person zeigt Name, „Einheimisch“, Wohnung, Arbeit, was sie gerade
+  tut und die Laune mit Gründen. Das Wohnhaus nennt die Namen seiner Bewohner.
+- **Gespeichert** werden alle Einheimischen (Name, Wohnung, Arbeit, Tage mit schlechter Laune);
+  ältere Spielstände bekommen Bewohner nach den freien Zimmern.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -736,6 +777,12 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   nennt den Schaden.
 - **TW-AK-47** (Stufe 0.10) Die Umwelt wirkt auf Buchungen, Gäste-Laune („Natur“) und
   Einheimischen-Laune („Natur leidet“).
+- **TW-AK-48** (Stufe 0.11) Einheimische als Personen mit Name, Wohnung und Arbeit; Stellen nach
+  der Tabelle, Startort 30 Einheimische und 24 Stellen; Infofenster für Personen.
+- **TW-AK-49** (Stufe 0.11) Tagesablauf: morgens sichtbar zur Arbeit, nachmittags zurück; ohne
+  Arbeit Spaziergang; Laune mit „Arbeit“ bzw. „keine Arbeit“.
+- **TW-AK-50** (Stufe 0.11) Zuzug bei freien Stellen und Zimmern per Fähre; Wegzug nach 7 Tagen
+  schlechter Laune; Umzug bei zu vielen vermieteten Zimmern; alles wird gespeichert.
 
 ## Offene Punkte
 
