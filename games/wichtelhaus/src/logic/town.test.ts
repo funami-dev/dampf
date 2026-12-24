@@ -55,7 +55,9 @@ describe("WH-AK-40: Stadtbummel", () => {
     w.activity = townWalk(w, () => 0.1);
     expect(w.activity.shop).toBe("baeckerei");
     let said: string | null = null;
-    for (let i = 0; i < 1000 && w.activity.kind === "stadt"; i++) said = step(w, 0.05) ?? said;
+    // fester Zufall: danach nicht gleich wieder in die Stadt
+    for (let i = 0; i < 1000 && w.activity.kind === "stadt"; i++)
+      said = step(w, 0.05, () => 0.5) ?? said;
     expect(said).toMatch(/Brot mitgebracht/);
     expect(w.food.brot).toBe(1);
     expect(w.needs.fun).toBeGreaterThan(50); // 40 s Abnahme (≈ −10) plus 15
@@ -69,7 +71,9 @@ describe("WH-AK-40: Stadtbummel", () => {
     w.activity = townWalk(w, () => 0.1);
     expect(w.activity.shop).toBe("spielzeug");
     let said: string | null = null;
-    for (let i = 0; i < 1000 && w.activity.kind === "stadt"; i++) said = step(w, 0.05) ?? said;
+    // fester Zufall: danach nicht gleich wieder in die Stadt
+    for (let i = 0; i < 1000 && w.activity.kind === "stadt"; i++)
+      said = step(w, 0.05, () => 0.5) ?? said;
     expect(said).toMatch(/schöner Bummel/);
     expect(w.food.brot ?? 0).toBe(0);
     expect(SHOP_LINES.spielzeug).toContain("Kreisel");
