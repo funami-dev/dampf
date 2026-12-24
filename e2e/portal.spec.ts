@@ -44,6 +44,13 @@ test.describe("Startseite", () => {
     await expectNoErrors(errors);
   });
 
+  test("PORTAL-AK-14: normaler Build ohne Test-Spiele", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("games")).toBeVisible();
+    await expect(page.getByTestId("drafts")).toHaveCount(0);
+    await expect(page.getByText("🧪 Test-Spiele")).toHaveCount(0);
+  });
+
   test("PORTAL-AK-12: Hero-Banner über den Spielkarten", async ({ page }) => {
     const errors = trackErrors(page);
     const hero = heroGame(games);

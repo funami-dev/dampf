@@ -1,0 +1,536 @@
+/* Dampf-Magazin (Spec 005): A4-Seiten zum Drucken */
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("../../node_modules/@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2");
+}
+@font-face {
+  font-family: Fredoka;
+  font-weight: 400;
+  src: url("../../node_modules/@fontsource/fredoka/files/fredoka-latin-400-normal.woff2");
+}
+@font-face {
+  font-family: Fredoka;
+  font-weight: 600;
+  src: url("../../node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff2");
+}
+@font-face {
+  font-family: Fredoka;
+  font-weight: 700;
+  src: url("../../node_modules/@fontsource/fredoka/files/fredoka-latin-700-normal.woff2");
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+:root {
+  --navy: #121a26;
+  --blue: #2f7fc8;
+  --sky: #66c0f4;
+  --warm: #f4b266;
+  --yellow: #ffd23f;
+  --green: #2f8a4a;
+  --red: #e04b4b;
+  --paper: #fffdf7;
+  --ink: #1d2733;
+  --muted: #5d6b78;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #ccc;
+}
+body {
+  font-family: Inter, "Liberation Sans", sans-serif;
+  color: var(--ink);
+  font-size: 10.5pt;
+  line-height: 1.42;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: var(--paper);
+  padding: 14mm 14mm 16mm;
+  page-break-after: always;
+  break-after: page;
+}
+.page:last-child {
+  page-break-after: auto;
+}
+h1,
+h2,
+h3,
+.fred {
+  font-family: Fredoka, sans-serif;
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 0;
+}
+h2 {
+  font-size: 26pt;
+  color: var(--navy);
+}
+h3 {
+  font-size: 13pt;
+  color: var(--navy);
+  margin: 0 0 1.5mm;
+}
+p {
+  margin: 0 0 2.4mm;
+}
+.kicker {
+  display: inline-block;
+  font-family: "Press Start 2P", monospace;
+  font-size: 7pt;
+  color: #fff;
+  background: var(--navy);
+  padding: 1.6mm 2.4mm;
+  margin-bottom: 3mm;
+}
+.lead {
+  font-size: 12pt;
+  line-height: 1.4;
+  color: var(--muted);
+  margin: 2mm 0 5mm;
+}
+.foot {
+  position: absolute;
+  bottom: 7mm;
+  left: 14mm;
+  right: 14mm;
+  display: flex;
+  justify-content: space-between;
+  font-size: 7.5pt;
+  color: var(--muted);
+  border-top: 0.4mm solid #e1dccd;
+  padding-top: 1.6mm;
+}
+.foot b {
+  font-family: "Press Start 2P", monospace;
+  font-size: 6pt;
+  color: var(--navy);
+}
+img.shot {
+  width: 100%;
+  display: block;
+  border: 0.8mm solid var(--navy);
+  border-radius: 3mm;
+}
+.cap {
+  font-size: 8pt;
+  color: var(--muted);
+  margin: 1mm 0 3mm;
+}
+.box {
+  border: 0.7mm solid var(--navy);
+  border-radius: 4mm;
+  padding: 3.5mm 4mm;
+  background: #fff;
+  box-shadow: 1.4mm 1.4mm 0 var(--navy);
+}
+.box.tip {
+  background: #fff4c9;
+}
+.box.wissen {
+  background: #e3f3ff;
+}
+.box.gross {
+  background: #eef0f4;
+}
+.box h3 {
+  font-size: 12pt;
+}
+.cols2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6mm;
+}
+.cols3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4mm;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.qr svg {
+  width: 100%;
+}
+.tag {
+  display: inline-block;
+  font-size: 7pt;
+  font-weight: 700;
+  padding: 0.4mm 1.8mm;
+  border-radius: 2mm;
+  background: var(--yellow);
+  color: var(--navy);
+}
+
+/* Titelseite */
+.cover {
+  padding: 0;
+  background: var(--navy);
+  color: #fff;
+}
+.cover .mast {
+  padding: 12mm 14mm 4mm;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.cover .logo {
+  font-family: "Press Start 2P", monospace;
+  font-size: 46pt;
+  color: var(--sky);
+  text-shadow: 1.6mm 1.6mm 0 #000;
+  line-height: 1;
+}
+.cover .sub {
+  font-family: Fredoka, sans-serif;
+  font-size: 15pt;
+  font-weight: 600;
+  text-align: right;
+  line-height: 1.25;
+}
+.cover .sub b {
+  color: var(--yellow);
+}
+.cover .art {
+  border-top: 1.2mm solid #000;
+  border-bottom: 1.2mm solid #000;
+}
+.cover .teaser {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4mm;
+  padding: 6mm 14mm;
+}
+.cover .teaser div {
+  background: #213246;
+  border: 0.6mm solid var(--sky);
+  border-radius: 3mm;
+  padding: 3mm;
+  font-size: 9.5pt;
+}
+.cover .teaser b {
+  display: block;
+  font-family: Fredoka, sans-serif;
+  font-size: 13pt;
+  color: var(--yellow);
+  margin-bottom: 1mm;
+}
+
+/* Inhalt */
+.toc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.toc li {
+  display: flex;
+  gap: 3mm;
+  align-items: baseline;
+  border-bottom: 0.3mm dotted #c9c2b0;
+  padding: 1.8mm 0;
+  font-size: 11pt;
+}
+.toc .nr {
+  font-family: "Press Start 2P", monospace;
+  font-size: 8pt;
+  color: var(--blue);
+  min-width: 11mm;
+}
+.zahlen {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3mm;
+  margin: 5mm 0;
+}
+.zahlen div {
+  background: var(--navy);
+  color: #fff;
+  border-radius: 3mm;
+  padding: 3mm;
+  text-align: center;
+  font-size: 8.5pt;
+}
+.zahlen b {
+  display: block;
+  font-family: Fredoka, sans-serif;
+  font-size: 20pt;
+  color: var(--yellow);
+}
+
+/* Spiele-Karten */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.6mm;
+}
+.card {
+  border: 0.6mm solid var(--navy);
+  border-radius: 3mm;
+  background: #fff;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.card img {
+  width: 100%;
+  aspect-ratio: 2/1;
+  object-fit: cover;
+  display: block;
+  border-bottom: 0.6mm solid var(--navy);
+}
+.card .in {
+  display: grid;
+  grid-template-columns: 1fr 15mm;
+  gap: 2mm;
+  padding: 1.6mm 2.2mm;
+  font-size: 7.6pt;
+  line-height: 1.3;
+}
+.card h3 {
+  font-size: 10.5pt;
+  margin: 0.6mm 0 0.6mm;
+}
+.card a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Tagebuch */
+.diary {
+  background: #fdf3dc;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 6.6mm,
+    #e9dcbd 6.6mm,
+    #e9dcbd 6.9mm
+  );
+}
+.entry {
+  margin-bottom: 3.4mm;
+}
+.entry .day {
+  font-family: Fredoka, sans-serif;
+  font-weight: 700;
+  color: var(--red);
+  font-size: 12.5pt;
+}
+.hand {
+  font-family: Fredoka, sans-serif;
+  font-size: 11pt;
+  line-height: 1.5;
+}
+
+/* Rallye */
+.quiz {
+  display: grid;
+  grid-template-columns: 52mm 1fr;
+  gap: 4mm;
+  align-items: center;
+  margin-bottom: 3.2mm;
+}
+.quiz img {
+  width: 100%;
+  border: 0.6mm solid var(--navy);
+  border-radius: 2.4mm;
+  display: block;
+}
+.quiz ul {
+  list-style: none;
+  padding: 0;
+  margin: 1mm 0 0;
+}
+.quiz li::before {
+  content: "☐ ";
+  font-size: 12pt;
+}
+
+/* Tabelle */
+table.planet {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11pt;
+}
+table.planet th,
+table.planet td {
+  border: 0.4mm solid var(--navy);
+  padding: 1.8mm 2.4mm;
+  text-align: left;
+}
+table.planet th {
+  background: var(--navy);
+  color: #fff;
+  font-family: Fredoka, sans-serif;
+}
+table.planet td.leer {
+  width: 30mm;
+  background: #fff;
+}
+
+/* Poster */
+.poster {
+  padding: 0;
+}
+.poster svg {
+  width: 210mm;
+  height: 297mm;
+}
+
+/* Steckbriefe */
+.steck {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3mm;
+}
+.steck > div {
+  border: 0.6mm solid var(--navy);
+  border-radius: 3mm;
+  background: #fff;
+  padding: 2mm 2.6mm 2.4mm;
+  font-size: 8pt;
+  line-height: 1.32;
+}
+.steck svg {
+  width: 24mm;
+  margin: 0 auto 1mm;
+}
+.steck h3 {
+  font-size: 12pt;
+  text-align: center;
+  margin: 0;
+}
+.steck .spiel {
+  text-align: center;
+  color: var(--muted);
+  font-size: 7.5pt;
+  margin-bottom: 1.4mm;
+}
+.steck dl {
+  margin: 0;
+}
+.steck dt {
+  font-weight: 700;
+  color: var(--blue);
+  float: left;
+  margin-right: 1mm;
+}
+.steck dd {
+  margin: 0 0 0.6mm;
+}
+
+/* Mehr Spiele */
+.mini {
+  display: grid;
+  grid-template-columns: 50mm 1fr;
+  gap: 4mm;
+  margin-bottom: 2.4mm;
+  align-items: start;
+}
+.mini img {
+  width: 100%;
+  border: 0.6mm solid var(--navy);
+  border-radius: 2.4mm;
+  display: block;
+}
+.mini h3 {
+  margin-bottom: 0.6mm;
+}
+.mini .t {
+  font-size: 9pt;
+  margin-top: 1mm;
+  background: #fff4c9;
+  border-radius: 2mm;
+  padding: 1.2mm 2mm;
+}
+
+/* Comic-Strecke */
+.comic {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4mm;
+}
+.panel {
+  border: 0.8mm solid var(--navy);
+  border-radius: 2mm;
+  overflow: hidden;
+  background: #fff;
+}
+.panel .txt {
+  padding: 1.6mm 2.4mm 2mm;
+  font-size: 8.6pt;
+  line-height: 1.32;
+  border-top: 0.6mm solid var(--navy);
+}
+.panel .txt b {
+  font-family: Fredoka, sans-serif;
+  font-size: 10.5pt;
+  color: var(--blue);
+}
+
+/* Leserbriefe */
+.brief {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3mm;
+  margin-bottom: 2.6mm;
+}
+.brief .w {
+  background: #fff;
+  border: 0.6mm solid var(--navy);
+  border-radius: 4mm 4mm 4mm 0;
+  padding: 2.4mm 3mm;
+  font-size: 9pt;
+}
+.brief .a {
+  background: #e3f6e6;
+  border: 0.6mm solid var(--green);
+  border-radius: 4mm 4mm 0 4mm;
+  padding: 2.4mm 3mm;
+  font-size: 9pt;
+}
+.brief b {
+  font-family: Fredoka, sans-serif;
+}
+
+/* Eigenes Spiel */
+.karte {
+  border: 1mm dashed var(--navy);
+  border-radius: 4mm;
+  padding: 4mm;
+  background: #fff;
+}
+.karte .feld {
+  border: 0.5mm solid #b9b2a2;
+  border-radius: 2mm;
+  margin-top: 1mm;
+  margin-bottom: 2.6mm;
+}
+.karte label {
+  font-family: Fredoka, sans-serif;
+  font-weight: 600;
+  font-size: 10pt;
+}
+.upside {
+  transform: rotate(180deg);
+  font-size: 8pt;
+  color: var(--muted);
+}
+.impressum {
+  font-size: 7.5pt;
+  color: var(--muted);
+  line-height: 1.35;
+}

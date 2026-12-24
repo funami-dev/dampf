@@ -83,7 +83,8 @@ z. B. noch auf iPad Air 2, iPad mini 4 und iPad 5. Generation.
 - **BUILD-AK-15** `npm run test:e2e:changed` wählt die E2E-Tests nach den Änderungen gegenüber
   `origin/master` (inkl. nicht committeter Dateien): nur Doku/Specs → keine E2E-Tests; nur Spiele →
   nur deren E2E-Dateien (bei `game.json` zusätzlich die Startseite), keine Tests anderer Spiele;
-  gemeinsamer Code
+  nur eine Magazin-Ausgabe (`magazin/`, `apps/portal/public/magazin/`) → nur `e2e/magazin.spec.ts`
+  (Spec 005); gemeinsamer Code
   (`packages/`, `apps/`, `services/`, `scripts/`, Konfiguration, gemeinsame E2E-Dateien) oder
   Unbekanntes → alles. `npm run test:prod:changed` wählt genauso nach dem letzten Merge und testet
   gegen Production.

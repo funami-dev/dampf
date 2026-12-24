@@ -23,6 +23,22 @@ describe("BUILD-AK-15: Auswahl der E2E-Tests", () => {
     });
     expect(selectE2E([], slugs)).toMatchObject({ full: false, specs: [] });
   });
+  it("nur eine Magazin-Ausgabe → nur die Magazin-Tests (Spec 005)", () => {
+    expect(
+      selectE2E(
+        [
+          "magazin/ausgaben.json",
+          "magazin/02/heft.ts",
+          "apps/portal/public/magazin/dampf-02.pdf",
+          "specs/005-magazin.md",
+        ],
+        slugs,
+      ),
+    ).toMatchObject({ full: false, specs: ["e2e/magazin.spec.ts"] });
+    expect(
+      selectE2E(["magazin/kit/magazin.css", "apps/portal/src/lib/magazin.ts"], slugs).full,
+    ).toBe(true);
+  });
   it("gemeinsamer Code oder Unbekanntes → alles", () => {
     for (const f of [
       "packages/game-kit/src/shell.ts",
