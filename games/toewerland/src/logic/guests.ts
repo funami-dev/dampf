@@ -16,6 +16,7 @@ import {
 } from "./build.ts";
 import { BASKETS, beachFactor } from "./beach.ts";
 import { envFactor, environment, natureNote } from "./env.ts";
+import { charFactor, charNote, character } from "./character.ts";
 import {
   GUEST_NOTE_KEYS,
   guestAverage,
@@ -39,6 +40,11 @@ export interface Tile {
 export { BEDS_PER_ROOM };
 /** höchstens so viele Menschen gleichzeitig auf der Insel */
 export const MAX_PEOPLE = 5000;
+/** Fahrradverleih: Räder je Verleih, Reichweite (Kacheln), Tempo auf Wegen, Laune */
+export const BIKES = 30;
+export const BIKE_RANGE = 20;
+export const BIKE_SPEED = 3;
+export const BIKE_MOOD = 3;
 /** Anteil der freien Zimmer, die an einem Tag gebucht werden (bei 100 % Saison) */
 export const BOOKING_RATE = 0.4;
 export const SEASON_DEMAND: Record<Season, number> = {
@@ -130,6 +136,9 @@ export interface Guest {
   notes: Partial<Record<GuestNote, number>>;
   /** Minuten Warten am Anleger */
   waited: number;
+  /** Tag, an dem er ein Rad geliehen hat (sonst −1), und der Verleih (Haus-ID) */
+  bike: number;
+  bikeAt: number;
 }
 
 export interface GuestStats {
@@ -158,6 +167,8 @@ export interface SavedGuest {
   /** ab Stufe 0.9 */
   notes?: Partial<Record<GuestNote, number>>;
   waited?: number;
+  /** ab Stufe 0.13: Tag und Verleih (Kachel) des geliehenen Rads */
+  bike?: [number, number, number] | null;
 }
 
 export interface SavedGuests {
@@ -331,12 +342,13 @@ function unwind(prev: Map<number, number>, end: number, w: number): Tile[] {
 }
 
 /** Gehzeiten an jeder Kachel (nach Wegart) */
-export function timeWalk(world: World, tiles: Tile[], m: number): Walk {
+export function timeWalk(world: World, tiles: Tile[], m: number, speed = 1): Walk {
   const times = [0];
   for (let k = 1; k < tiles.length; k++) {
     const t = tiles[k]!;
     const kind = Number.isInteger(t.x) ? world.pathAt(t.x, t.y) : Path.None;
-    times.push(times[k - 1]! + 1 / WALK_SPEED[kind]!);
+    const f = kind === Path.None ? 1 : speed;
+    times.push(times[k - 1]! + 1 / (WALK_SPEED[kind]! * f));
   }
   return { tiles, times, t0: m };
 }
@@ -590,7 +602,8 @@ export class Guests {
       g.state = "zumstrand";
       g.beach = s.id;
       g.basket = 0;
-      g.walk = this.timed(tiles, m);
+      this.rentBike(g, m);
+      g.walk = this.timed(tiles, m, this.bikeSpeed(g, m));
       this.version++;
       return true;
     }
@@ -653,7 +666,11 @@ export class Guests {
       g.state = "zimmer";
     } else {
       g.state = "vomstrand";
-      g.walk = this.timed(findRoute(this.world, roundTile(from), home) ?? straight(from, home), m);
+      g.walk = this.timed(
+        findRoute(this.world, roundTile(from), home) ?? straight(from, home),
+        m,
+        this.bikeSpeed(g, m),
+      );
     }
     this.version++;
   }
@@ -704,7 +721,8 @@ export class Guests {
       (this.econ?.priceFactor() ?? 1) *
       beachFactor(this.world) *
       reputation(guestAverage(this.list)) *
-      envFactor(environment(this.world).value);
+      envFactor(environment(this.world).value) *
+      charFactor(character(this.world).value);
     let rooms = Math.round(free.length * SEASON_DEMAND[season] * BOOKING_RATE * factor);
     const s = this.stats();
     const room = Math.floor((MAX_PEOPLE - s.locals - s.onIsland - s.norddeich) / BEDS_PER_ROOM);
@@ -733,6 +751,8 @@ export class Guests {
           basket: 0,
           notes: {},
           waited: 0,
+          bike: -1,
+          bikeAt: 0,
         });
       }
     }
@@ -799,6 +819,7 @@ export class Guests {
       g.notes.weg = wayValue(g.walk.tiles.length - 1);
       if (this.econ) g.notes.preise = priceValue(this.econ.priceFactor());
       g.notes.natur = natureNote(environment(this.world).value);
+      g.notes.charakter = charNote(character(this.world).value);
     }
     this.version++;
   }
@@ -876,7 +897,8 @@ export class Guests {
     const tiles = strollTiles(this.world, h, () => this.random());
     if (!tiles) return;
     g.state = "spaziert";
-    g.walk = this.timed(tiles, m);
+    this.rentBike(g, m);
+    g.walk = this.timed(tiles, m, this.bikeSpeed(g, m));
     this.version++;
   }
 
@@ -890,8 +912,53 @@ export class Guests {
     return this.timed(tiles, m);
   }
 
-  private timed(tiles: Tile[], m: number): Walk {
-    return timeWalk(this.world, tiles, m);
+  private timed(tiles: Tile[], m: number, speed = 1): Walk {
+    return timeWalk(this.world, tiles, m, speed);
+  }
+
+  /** Fahrradverleih in Reichweite mit freien Rädern (nächster zuerst) */
+  private rentalFor(g: Guest, day: number): House | null {
+    const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
+    if (!h) return null;
+    let best: House | null = null;
+    let bestD = Infinity;
+    for (const r of this.world.houses.values()) {
+      if (r.kind !== "fahrradverleih") continue;
+      const d = Math.max(Math.abs(r.x - h.x), Math.abs(r.y - h.y));
+      if (d > BIKE_RANGE || d >= bestD) continue;
+      if (this.bikesUsed(r, day) >= BIKES) continue;
+      best = r;
+      bestD = d;
+    }
+    return best;
+  }
+
+  /** Räder eines Verleihs, die an diesem Tag verliehen sind */
+  bikesUsed(r: House, day: number): number {
+    let n = 0;
+    for (const g of this.list) if (g.bikeAt === r.id && g.bike === day) n++;
+    return n;
+  }
+
+  /** hat der Gast heute ein Rad (und gibt es den Verleih noch)? */
+  hasBike(g: Guest, m: number): boolean {
+    return g.bike === Math.floor(m / MINUTES_PER_DAY) && this.world.houses.has(g.bikeAt);
+  }
+
+  /** morgens beim ersten Losgehen ein Rad leihen (wenn eins frei ist) */
+  private rentBike(g: Guest, m: number) {
+    const day = Math.floor(m / MINUTES_PER_DAY);
+    if (g.bike === day) return;
+    const r = this.rentalFor(g, day);
+    if (!r) return;
+    g.bike = day;
+    g.bikeAt = r.id;
+    g.notes.rad = BIKE_MOOD;
+    this.econ?.earn("radmiete", this.econ.prices.radmiete);
+  }
+
+  private bikeSpeed(g: Guest, m: number) {
+    return this.hasBike(g, m) ? BIKE_SPEED : 1;
   }
 
   /** Lage eines Gasts (Kachel, Kommazahlen) oder null, wenn er nicht zu sehen ist */
@@ -982,6 +1049,10 @@ export class Guests {
           walked: g.walked,
           notes: { ...g.notes },
           waited: g.waited,
+          bike: (() => {
+            const r = this.world.houses.get(g.bikeAt);
+            return g.bike >= 0 && r ? ([g.bike, r.x, r.y] as [number, number, number]) : null;
+          })(),
         };
       }),
       loads: [...this.loads],
@@ -1022,6 +1093,8 @@ export class Guests {
         basket: 0,
         notes: { ...(o.notes ?? {}) },
         waited: o.waited ?? 0,
+        bike: o.bike ? o.bike[0] : -1,
+        bikeAt: o.bike ? (this.world.houseAt(o.bike[1], o.bike[2])?.id ?? 0) : 0,
       });
     }
   }
@@ -1030,6 +1103,7 @@ export class Guests {
 export const HOUSE_NAME: Record<House["kind"], string> = {
   wohnhaus: "Wohnhaus",
   ferienhaus: "Ferienhaus",
+  fahrradverleih: "Fahrradverleih",
   hotel: "Hotel",
 };
 
@@ -1059,6 +1133,13 @@ export function validGuests(x: unknown): x is SavedGuests {
     if (o.house !== null && !(Array.isArray(o.house) && o.house.length === 2 && o.house.every(int)))
       return false;
     if (o.waited !== undefined && (!int(o.waited) || o.waited < 0)) return false;
+    if (
+      o.bike !== undefined &&
+      o.bike !== null &&
+      !(Array.isArray(o.bike) && o.bike.length === 3 && o.bike.every(int))
+    ) {
+      return false;
+    }
     if (o.notes !== undefined) {
       if (!o.notes || typeof o.notes !== "object" || Array.isArray(o.notes)) return false;
       for (const [k, v] of Object.entries(o.notes as Record<string, unknown>)) {

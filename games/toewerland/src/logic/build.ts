@@ -7,7 +7,7 @@ import { FLAG_HAFEN, FLAG_RUHEZONE, Terrain, idx, inBounds, type IslandMap } fro
 export const Path = { None: 0, Sand: 1, Pflaster: 2, Bohlen: 3 } as const;
 export type PathCode = (typeof Path)[keyof typeof Path];
 
-export type HouseKind = "wohnhaus" | "ferienhaus" | "hotel";
+export type HouseKind = "wohnhaus" | "ferienhaus" | "hotel" | "fahrradverleih";
 export type PierSize = "klein" | "mittel" | "gross";
 export type PierTool = `anleger-${PierSize}`;
 export type BeachTool = "uebergang" | "strandabschnitt" | "korbverleih" | "badeaufsicht";
@@ -54,7 +54,12 @@ export const TOOL_PATH: Partial<Record<Tool, PathCode>> = {
   bohlenweg: Path.Bohlen,
 };
 
-export const HOUSE_ROOMS: Record<HouseKind, number> = { wohnhaus: 4, ferienhaus: 3, hotel: 10 };
+export const HOUSE_ROOMS: Record<HouseKind, number> = {
+  wohnhaus: 4,
+  ferienhaus: 3,
+  hotel: 10,
+  fahrradverleih: 0,
+};
 /** vermietete Zimmer eines neuen Wohnhauses */
 export const WOHNHAUS_RENTED = 1;
 export const HOUSE_KINDS = Object.keys(HOUSE_ROOMS) as HouseKind[];

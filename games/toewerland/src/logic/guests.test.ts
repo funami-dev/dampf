@@ -94,8 +94,8 @@ describe("Töwerland Gäste", () => {
     for (const h of w.houses.values()) if (h.kind === "wohnhaus") g.setRented(h, 4);
     g.book(SUMMER);
     const booked = g.list.length;
-    // 10 Hotelzimmer + 40 Wohnhaus-Zimmer = 50 × 100 % × 0,4 = 20 Zimmer
-    expect(booked).toBe(40);
+    // 50 Zimmer × 100 % × 0,4 = 20; ohne Einheimische Charakter 70 → × 0,94 = 19 Zimmer
+    expect(booked).toBe(38);
     // ohne Fahrt kommt niemand
     g.advance(SUMMER + 120);
     expect(g.stats().onIsland).toBe(0);

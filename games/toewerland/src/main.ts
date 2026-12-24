@@ -11,6 +11,7 @@ import { FIGURE, MapScene, figureScale } from "./render/MapScene.ts";
 import { Guests } from "./logic/guests.ts";
 import { Locals } from "./logic/locals.ts";
 import { environment } from "./logic/env.ts";
+import { character } from "./logic/character.ts";
 import { createInfo } from "./ui/info.ts";
 import { Economy } from "./logic/economy.ts";
 import { createMoney } from "./ui/money.ts";
@@ -69,6 +70,7 @@ locals.context = () => ({
   fahrpreis: economy.prices.fahrpreis,
   hafen: economy.prices.hafen,
   env: environment(world).value,
+  char: character(world).value,
 });
 locals.guestsOnIsland = () => bars.localContext().guests;
 const bars = new Bars(world, guests, economy, locals);
@@ -111,6 +113,7 @@ game.scene.add("map", scene, true, {
             y: v.y,
             color: COLORS[v.g.id % COLORS.length]!,
             selected: infoBox.guest === v.g.id,
+            bike: guests.hasBike(v.g, clock.minute) && v.g.walk !== null,
           }))
           .concat(
             locals.visible(clock.minute).map((v) => ({
@@ -119,6 +122,7 @@ game.scene.add("map", scene, true, {
               y: v.y,
               color: LOCAL_COLOR,
               selected: infoBox.local === v.l.id,
+              bike: false,
             })),
           )
       : [],
@@ -351,6 +355,26 @@ window.addEventListener("keydown", (e) => {
   hud.update();
 });
 
+/** freier Bauplatz am Weg, möglichst nah am Ort (auf Wunsch nur auf einer Düne) */
+function site(dune: boolean): { x: number; y: number } | null {
+  const [ox, oy] = meta.pois.ort ?? meta.pois.hafen;
+  let best: { x: number; y: number } | null = null;
+  let bestD = Infinity;
+  for (let y = oy - 60; y <= oy + 60; y++) {
+    for (let x = ox - 60; x <= ox + 60; x++) {
+      if (x < 0 || y < 0 || x >= map.w || y >= map.h) continue;
+      if (dune && map.terrain[y * map.w + x] !== 4) continue; // Düne
+      if (world.canHouse(x, y) !== "ok") continue;
+      const d = (x - ox) ** 2 + (y - oy) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = { x, y };
+      }
+    }
+  }
+  return best;
+}
+
 if (debugEnabled) {
   window.__dampf = {
     ready: () => game.scene.isActive("map"),
@@ -389,6 +413,7 @@ if (debugEnabled) {
             house: h ? [h.x, h.y] : null,
             mood: guestMood(g),
             notes: { ...g.notes },
+            bike: guests.hasBike(g, clock.minute),
           };
         }),
         bars: bars.bars().map((b) => ({ id: b.id, value: b.value, trend: b.trend })),
@@ -437,24 +462,8 @@ if (debugEnabled) {
         },
       };
     },
-    duneSite: () => {
-      const [ox, oy] = meta.pois.ort ?? meta.pois.hafen;
-      let best: { x: number; y: number } | null = null;
-      let bestD = Infinity;
-      for (let y = oy - 60; y <= oy + 60; y++) {
-        for (let x = ox - 60; x <= ox + 60; x++) {
-          if (x < 0 || y < 0 || x >= map.w || y >= map.h) continue;
-          if (map.terrain[y * map.w + x] !== 4) continue; // Düne
-          if (world.canHouse(x, y) !== "ok") continue;
-          const d = (x - ox) ** 2 + (y - oy) ** 2;
-          if (d < bestD) {
-            bestD = d;
-            best = { x, y };
-          }
-        }
-      }
-      return best;
-    },
+    duneSite: () => site(true),
+    houseSite: () => site(false),
     freeLand: (w, h) => {
       const [ox, oy] = meta.pois.ort ?? meta.pois.hafen;
       return findFreeLand(world, w, h, { x: ox, y: oy });

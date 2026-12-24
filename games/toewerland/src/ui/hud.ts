@@ -2,7 +2,7 @@ import "./style.css";
 import { calendar, formatClock, tideTime, type Speed } from "../logic/calendar.ts";
 import { extrema, type TideModel } from "../logic/tide.ts";
 import type { Clock } from "../logic/clock.ts";
-import { BAR_SHORT, type Bar } from "../logic/mood.ts";
+import { BAR_ICON, type Bar } from "../logic/mood.ts";
 
 export interface HudOptions {
   stage: HTMLElement;
@@ -196,7 +196,7 @@ export function createHud(o: HudOptions) {
         val.dataset.testid = `balken-wert-${b.id}`;
         btn.append(
           el("span", "tw-bar-name", b.name),
-          el("span", "tw-bar-short", BAR_SHORT[b.id]),
+          el("span", "tw-bar-short", BAR_ICON[b.id]),
           meter,
           val,
         );

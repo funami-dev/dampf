@@ -17,6 +17,7 @@ const GROUPS: Group[] = [
       ["sandweg", "🟫", "Sandweg"],
       ["pflasterweg", "⬜", "Pflasterweg"],
       ["bohlenweg", "🪵", "Bohlenweg"],
+      ["fahrradverleih", "🚲", "Fahrradverleih"],
     ],
   },
   {

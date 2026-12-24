@@ -6,6 +6,7 @@ import type { House, World } from "./build.ts";
 import type { Economy } from "./economy.ts";
 import type { Guest } from "./guests.ts";
 import { ENV_TEXT, environment, natureLocal, type EnvPart } from "./env.ts";
+import { CHAR_TEXT, character, charLocal, partText, type CharPart } from "./character.ts";
 
 export const MOOD_START = 60;
 
@@ -24,6 +25,8 @@ export const GUEST_NOTES = {
   weg: "Weg vom Anleger",
   preise: "Preise",
   natur: "Natur",
+  charakter: "Inselcharakter",
+  rad: "Fahrrad",
 } as const;
 export type GuestNote = keyof typeof GUEST_NOTES;
 export const GUEST_NOTE_KEYS = Object.keys(GUEST_NOTES) as GuestNote[];
@@ -35,6 +38,7 @@ export const LOCAL_TEXT = {
   fahrpreis: "hoher Fahrpreis",
   hafen: "hohe Hafengebühr",
   natur: "Natur leidet",
+  charakter: "Insel verliert ihren Charakter",
 } as const;
 
 export const WAIT_TEXT = "Warten am Anleger";
@@ -89,6 +93,8 @@ export interface LocalContext {
   hafen: number;
   /** Umwelt-Balken (0–100) */
   env: number;
+  /** Charakter-Balken (0–100); fehlt = 100 */
+  char?: number;
 }
 
 export const NEIGHBOR_RANGE = 3;
@@ -101,7 +107,7 @@ export function localReasons(world: World, h: House, c: LocalContext): Reason[] 
   add("vermietet", -10 * Math.max(0, h.rented - 1));
   let near = 0;
   for (const o of world.houses.values()) {
-    if (o === h || o.kind === "wohnhaus") continue;
+    if (o === h || o.kind === "wohnhaus" || o.kind === "fahrradverleih") continue;
     if (Math.max(Math.abs(o.x - h.x), Math.abs(o.y - h.y)) <= NEIGHBOR_RANGE) near++;
   }
   add("nachbarn", -Math.min(20, 5 * near));
@@ -110,15 +116,17 @@ export function localReasons(world: World, h: House, c: LocalContext): Reason[] 
   add("fahrpreis", -Math.max(0, Math.floor((c.fahrpreis - 40) / 2)));
   add("hafen", -Math.max(0, Math.round(3 * (c.hafen - 1))));
   add("natur", natureLocal(c.env));
+  add("charakter", charLocal(c.char ?? 100));
   return out;
 }
 
-export type BarId = "gaeste" | "einheimische" | "umwelt" | "kasse";
-export const BAR_IDS: BarId[] = ["gaeste", "einheimische", "umwelt", "kasse"];
+export type BarId = "gaeste" | "einheimische" | "umwelt" | "charakter" | "kasse";
+export const BAR_IDS: BarId[] = ["gaeste", "einheimische", "umwelt", "charakter", "kasse"];
 export const BAR_NAME: Record<BarId, string> = {
   gaeste: "Gäste",
   einheimische: "Einheimische",
   umwelt: "Umwelt",
+  charakter: "Charakter",
   kasse: "Kasse",
 };
 /** kurze Namen fürs Handy */
@@ -126,7 +134,16 @@ export const BAR_SHORT: Record<BarId, string> = {
   gaeste: "Gäste",
   einheimische: "Einh.",
   umwelt: "Umw.",
+  charakter: "Char.",
   kasse: "Kasse",
+};
+/** Zeichen fürs Handy */
+export const BAR_ICON: Record<BarId, string> = {
+  gaeste: "🧳",
+  einheimische: "👥",
+  umwelt: "🌿",
+  charakter: "🏘",
+  kasse: "💰",
 };
 
 export interface Bar {
@@ -208,6 +225,7 @@ export class Bars {
       fahrpreis: this.econ.prices.fahrpreis,
       hafen: this.econ.prices.hafen,
       env: environment(this.world).value,
+      char: character(this.world).value,
     };
   }
 
@@ -274,6 +292,14 @@ export class Bars {
           );
         return { id: "umwelt" as const, name: BAR_NAME.umwelt, value: env.value, down, up: [] };
       })(),
+      charakter: (() => {
+        const c = character(this.world);
+        const down = (Object.keys(CHAR_TEXT) as CharPart[])
+          .filter((k) => c.parts[k] > 0)
+          .sort((a, b) => c.parts[b] - c.parts[a])
+          .map((k) => partText(k, c.parts[k]));
+        return { id: "charakter" as const, name: BAR_NAME.charakter, value: c.value, down, up: [] };
+      })(),
       kasse: {
         id: "kasse",
         name: BAR_NAME.kasse,
@@ -297,6 +323,7 @@ export class Bars {
       gaeste: v.gaeste.value,
       einheimische: v.einheimische.value,
       umwelt: v.umwelt.value,
+      charakter: v.charakter.value,
       kasse: v.kasse.value,
     };
     this.day = day;

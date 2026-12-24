@@ -2,7 +2,14 @@
  * Umwelt (Spec Töwerland, „Achte Stufe: Umwelt“): Balken 0–100 aus Häusern in der Natur, Wegen
  * durch die Natur und Bauten nahe Ruhezonen. Reine Logik ohne Grafik.
  */
-import { Path, type PathCode, type Tool, type World } from "./build.ts";
+import {
+  HOUSE_KINDS,
+  Path,
+  type HouseKind,
+  type PathCode,
+  type Tool,
+  type World,
+} from "./build.ts";
 import { FLAG_RUHEZONE, Terrain, idx, inBounds, type IslandMap } from "./terrain.ts";
 
 export const HOUSE_IN_NATURE = 2;
@@ -115,7 +122,7 @@ export function buildDamage(w: World, tool: Tool, tiles: { x: number; y: number 
       if (w.pathAt(t.x, t.y) !== Path.None) continue;
       const d = pathDamage(w.map, t.x, t.y, kind);
       n += d.nature + d.ruhe;
-    } else if (tool === "wohnhaus" || tool === "ferienhaus" || tool === "hotel") {
+    } else if (HOUSE_KINDS.includes(tool as HouseKind)) {
       const d = houseDamage(w.map, t.x, t.y);
       n += d.nature + d.ruhe;
     }

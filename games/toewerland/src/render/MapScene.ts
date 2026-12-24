@@ -64,6 +64,8 @@ export interface PersonView {
   /** Kleidungsfarbe */
   color: number;
   selected: boolean;
+  /** fährt Rad */
+  bike?: boolean;
 }
 
 /** Figur: Füße auf der Kachel-Position, Körper darüber (Welt-Pixel bei Zoom 1) */
@@ -96,6 +98,7 @@ const HOUSE_LOOK: Record<House["kind"], [number, number, number, number, number]
   wohnhaus: [0xa8503c, 0x8a3e2e, 0x5e4a36, 0x4a3a2a, 40],
   ferienhaus: [0xeeeae0, 0xcfc9bb, 0xc0503e, 0x9c3e30, 34],
   hotel: [0xf4f2ea, 0xd6d1c4, 0x3f5f7a, 0x324c62, 90],
+  fahrradverleih: [0x4f8f4a, 0x3e7339, 0xe8c547, 0xc9a633, 26],
 };
 
 /** Tippen statt Verschieben, wenn sich der Finger weniger bewegt hat (Pixel) */
@@ -336,6 +339,13 @@ export class MapScene extends Phaser.Scene {
       // Schatten, Beine, Körper, Kopf
       g.fillStyle(0x000000, 0.25);
       g.fillEllipse(sx, sy, w * 1.4, w * 0.6);
+      if (p.bike) {
+        // kleines Rad unter der Figur
+        g.lineStyle(1.5 * k, 0x222222, 1);
+        g.strokeCircle(sx - w * 0.8, sy - w * 0.2, w * 0.45);
+        g.strokeCircle(sx + w * 0.8, sy - w * 0.2, w * 0.45);
+        g.lineBetween(sx - w * 0.8, sy - w * 0.2, sx + w * 0.8, sy - w * 0.2);
+      }
       g.fillStyle(0x2d3a4a, 1);
       g.fillRect(sx - w * 0.4, sy - h * 0.3, w * 0.8, h * 0.3);
       g.fillStyle(p.color, 1);
@@ -617,6 +627,17 @@ export class MapScene extends Phaser.Scene {
       const top = sy - H;
       quad([sx - hw * 1.08, top, sx, top + hh * 1.08, sx, top - R], rl);
       quad([sx, top + hh * 1.08, sx + hw * 1.08, top, sx, top - R], rr);
+      // Fahrradverleih: Räder vor dem Haus
+      if (h.kind === "fahrradverleih") {
+        g.lineStyle(2, 0x222222, 1);
+        for (let k = 0; k < 3; k++) {
+          const bx = sx + hw * 0.55 + k * 9;
+          const by = sy + hh * 0.75 - k * 4;
+          g.strokeCircle(bx - 5, by, 4);
+          g.strokeCircle(bx + 5, by, 4);
+          g.lineBetween(bx - 5, by, bx + 5, by - 4);
+        }
+      }
     }
   }
 

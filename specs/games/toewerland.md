@@ -533,10 +533,10 @@ Wahrzeichen (Seezeichen, Kurhaus, Wasserturm) und Hotelgrößen kommen später.
   - **Hotels:** ab dem 3. Hotel −5 je Hotel.
   - **Mehr Gäste als Einheimische:** Gästebetten je Einheimischem (Zimmer der Wohnhäuser, die
     nicht vermietet sind) über 2: −10 je 1 darüber, höchstens −30.
-  - **Zu wenig Grün:** Ein Haus mit 4 oder mehr anderen Häusern im Umkreis von 2 Kacheln steht
-    „eng“: −1 je engem Haus, höchstens −20.
+  - **Zu wenig Grün:** Ein Haus, bei dem 5 oder mehr der 8 Nachbarkacheln mit Häusern
+    bebaut sind, steht „eng“: −1 je engem Haus, höchstens −20.
   - Der Startort hat Charakter 100.
-- **Balken „Charakter“** (Kurzname auf dem Handy „Char.“) zwischen Umwelt und Kasse; Antippen zeigt
+- **Balken „Charakter“** (auf dem Handy 🏘) zwischen Umwelt und Kasse; Antippen zeigt
   die Abzüge mit ihrem Wert (z. B. „Zu viele Ferienhäuser −12“), nach oben nichts.
 - **Wirkung auf Gäste:** Beim Ankommen Laune-Grund „Inselcharakter“: (Charakter − 70) ÷ 5,
   gerundet, zwischen −10 und +6. **Buchungen** mal (0,8 + 0,2 × Charakter ÷ 100).

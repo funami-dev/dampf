@@ -1,3 +1,4 @@
+import { buildCharacter, charText } from "./character.ts";
 /**
  * Werkzeug-Steuerung der Bauleiste (Spec Töwerland, „Erste Baustufe“): Maus (ziehen/klicken) und
  * Touch (antippen, dann „✓“). Ohne Grafik; die Szene meldet nur Kacheln.
@@ -8,6 +9,7 @@ import {
   pathLine,
   pierSizeOf,
   type HouseKind,
+  HOUSE_ROOMS,
   type Reason,
   type Tile,
   type Tool,
@@ -87,9 +89,16 @@ export class BuildTool {
     if (this.hint || !this.tool) return "";
     const dmg = buildDamage(this.world, this.tool, this.tiles());
     const env = dmg > 0 ? envText(dmg) : "";
+    let ch = "";
+    const t = this.tool;
+    const at = this.tiles()[0];
+    if ((t === "ferienhaus" || t === "hotel") && at && this.world.canHouse(at.x, at.y) === "ok") {
+      const d = buildCharacter(this.world, t, at.x, at.y, HOUSE_ROOMS[t]);
+      if (d) ch = charText(d);
+    }
     const c = this.econ?.hasCash ? this.cost() : 0;
     if (c && !this.affordable()) return NO_MONEY;
-    return [c ? `Kosten: ${euro(c)}` : "", env].filter(Boolean).join(" · ");
+    return [c ? `Kosten: ${euro(c)}` : "", env, ch].filter(Boolean).join(" · ");
   }
 
   get active(): boolean {

@@ -26,11 +26,13 @@ export const PATH_UPKEEP: Record<number, number> = {
 export const HOUSE_PRICE: Record<HouseKind, number> = {
   wohnhaus: 250_000,
   ferienhaus: 300_000,
+  fahrradverleih: 150_000,
   hotel: 2_000_000,
 };
 export const HOUSE_UPKEEP: Record<HouseKind, number> = {
   wohnhaus: 500,
   ferienhaus: 800,
+  fahrradverleih: 1000,
   hotel: 3000,
 };
 
@@ -91,6 +93,14 @@ export const SLIDERS = {
     max: 20,
     step: 1,
     start: 12,
+  },
+  radmiete: {
+    name: "Radmiete",
+    unit: "€ je Rad und Tag",
+    min: 5,
+    max: 20,
+    step: 1,
+    start: 10,
   },
 } as const;
 export type SliderId = keyof typeof SLIDERS;

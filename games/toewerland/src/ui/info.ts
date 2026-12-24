@@ -1,6 +1,13 @@
 import type { House, World } from "../logic/build.ts";
 import type { Clock } from "../logic/clock.ts";
-import { BEDS_PER_ROOM, HOUSE_NAME, RENT_TEXT, localsIn, type Guests } from "../logic/guests.ts";
+import {
+  BEDS_PER_ROOM,
+  BIKES,
+  HOUSE_NAME,
+  RENT_TEXT,
+  localsIn,
+  type Guests,
+} from "../logic/guests.ts";
 import type { Locals } from "../logic/locals.ts";
 import { face, guestReasons, moodOf, reasonText, type Bars, type Reason } from "../logic/mood.ts";
 
@@ -72,6 +79,11 @@ export function createInfo(o: InfoOptions) {
     const title = el("strong", "tw-info-title", HOUSE_NAME[h.kind]);
     title.dataset.testid = "info-titel";
     const parts: HTMLElement[] = [title];
+    if (h.kind === "fahrradverleih") {
+      const day = Math.floor(o.clock.minute / 1440);
+      parts.push(row("Räder verliehen", `${g.bikesUsed(h, day)} / ${BIKES}`, "info-raeder"));
+      return parts;
+    }
     parts.push(row("Zimmer", String(h.rooms), "info-zimmer"));
     if (h.kind === "wohnhaus") {
       const rent = el("div", "tw-info-row");
@@ -116,6 +128,7 @@ export function createInfo(o: InfoOptions) {
       row("Unterkunft", d.lodging, "info-unterkunft"),
       row("Aufenthalt", d.nights, "info-naechte"),
       row("Gerade", d.doing, "info-tut"),
+      ...(o.guests.hasBike(g, o.clock.minute) ? [row("Fahrrad", "ja", "info-fahrrad")] : []),
       ...moodRows(moodOf(guestReasons(g)), guestReasons(g)),
     ];
   }

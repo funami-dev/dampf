@@ -8,6 +8,7 @@ import { MINUTES_PER_DAY } from "./calendar.ts";
 import type { Fleet } from "./fleet.ts";
 import {
   FIRST,
+  HOUSE_NAME,
   LAST,
   MAX_PEOPLE,
   dayHash,
@@ -80,6 +81,7 @@ export const JOB_SLOTS = {
   anleger: { klein: 3, mittel: 6, gross: 10 },
   hotel: 8,
   ferienhaus: 1,
+  fahrradverleih: 2,
   vermieten: 1,
   korbverleih: 3,
   badeaufsicht: 2,
@@ -137,6 +139,7 @@ export class Locals {
     fahrpreis: 40,
     hafen: 1,
     env: 100,
+    char: 100,
   });
   /** weitere Menschen auf der Insel (Gäste) für die Obergrenze */
   othersOnIsland: () => number = () => 0;
@@ -233,10 +236,10 @@ export class Locals {
       });
     }
     for (const h of this.world.houses.values()) {
-      if (h.kind === "hotel" || h.kind === "ferienhaus") {
+      if (h.kind === "hotel" || h.kind === "ferienhaus" || h.kind === "fahrradverleih") {
         out.push({
           key: `h:${h.x},${h.y}`,
-          name: h.kind === "hotel" ? "Hotel" : "Ferienhaus",
+          name: HOUSE_NAME[h.kind],
           x: h.x,
           y: h.y,
           slots: JOB_SLOTS[h.kind],

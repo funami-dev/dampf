@@ -576,7 +576,7 @@ test("TW-AK-38/39: Regler, Monatsbericht und Speichern", async ({ page }) => {
   await page.getByTestId("regler-fahrpreis").fill("60");
   await expect(page.getByTestId("wert-fahrpreis")).toHaveText("60 €");
   const m = (await state(page)).money;
-  expect(m.prices).toEqual({ kurtaxe: 6, fahrpreis: 60, hafen: 1, strandkorb: 12 });
+  expect(m.prices).toEqual({ kurtaxe: 6, fahrpreis: 60, hafen: 1, strandkorb: 12, radmiete: 10 });
   await expect(page.getByTestId("strandfaktor")).toHaveText(/Strand: 100 %/);
   await page.getByTestId("regler-strandkorb").fill("15");
   await expect(page.getByTestId("wert-strandkorb")).toHaveText("15 €");
@@ -611,7 +611,13 @@ test("TW-AK-38/39: Regler, Monatsbericht und Speichern", async ({ page }) => {
   await load(page);
   await page.getByTestId("start-weiterspielen").click();
   const loaded = (await state(page)).money;
-  expect(loaded.prices).toEqual({ kurtaxe: 6, fahrpreis: 60, hafen: 1, strandkorb: 15 });
+  expect(loaded.prices).toEqual({
+    kurtaxe: 6,
+    fahrpreis: 60,
+    hafen: 1,
+    strandkorb: 15,
+    radmiete: 10,
+  });
   expect(loaded.reports).toEqual([1]);
   expect(Math.abs(loaded.cash - after.cash)).toBeLessThan(1000);
   await expectNoErrors(errors);
@@ -806,12 +812,12 @@ test("TW-AK-23/45: Mobil – Balken sichtbar und antippbar", async ({ page }) =>
   test.skip(!isMobile(page), "nur Mobil");
   const errors = trackErrors(page);
   await openEconomy(page);
-  for (const id of ["gaeste", "einheimische", "umwelt", "kasse"]) {
+  for (const id of ["gaeste", "einheimische", "umwelt", "charakter", "kasse"]) {
     await expect(page.getByTestId(`balken-${id}`)).toBeInViewport();
   }
   // alle Balken in einer Reihe
   const ys = await Promise.all(
-    ["gaeste", "einheimische", "umwelt", "kasse"].map(
+    ["gaeste", "einheimische", "umwelt", "charakter", "kasse"].map(
       async (id) => (await page.getByTestId(`balken-${id}`).boundingBox())!.y,
     ),
   );
@@ -907,5 +913,62 @@ test("TW-AK-48/49/50: Einheimische mit Name, Arbeit und Tagesablauf, gespeichert
   expect(s4.locals.map((l) => [l.name, l.job]).sort()).toEqual(
     s3.locals.map((l) => [l.name, l.job]).sort(),
   );
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-51: Charakter-Balken mit Wert und Gründen", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId("tempo-0").click();
+  await expect(page.getByTestId("balken-wert-charakter")).toHaveText("100 →");
+  await page.getByTestId("balken-charakter").click();
+  await expect(page.getByTestId("balken-gruende")).toContainText("Charakter: 100");
+  // alle Zimmer eines Hauses vermieten: mehr Gästebetten je Einheimischem
+  const s = await state(page);
+  for (const h of s.houses.filter((x) => x.kind === "wohnhaus").slice(0, 8)) {
+    await clickTile(page, h.x, h.y);
+    for (let k = 0; k < 3; k++) await page.getByTestId("info-plus").click();
+    await page.keyboard.press("Escape");
+  }
+  await expect(page.getByTestId("balken-wert-charakter")).not.toHaveText("100 →");
+  await page.getByTestId("balken-charakter").click();
+  await expect(page.getByTestId("balken-gruende")).toContainText(
+    "Mehr Gästebetten als Einheimische",
+  );
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-52: Fahrradverleih bauen, Gäste leihen Räder", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await openEconomy(page);
+  await page.getByTestId("tempo-0").click();
+  const s0 = await state(page);
+  const site = (await page.evaluate(() => (window as unknown as Hooks).__dampf.houseSite()))!;
+  await page.getByTestId("gruppe-wege").click();
+  await page.getByTestId("bau-fahrradverleih").click();
+  await lookAt(page, site.x, site.y);
+  const c = await dampf(page).tile(site.x, site.y);
+  await page.mouse.move(c.x, c.y);
+  await expect(page.getByTestId("bau-hinweis")).toContainText("Kosten: 150.000 €");
+  await page.mouse.click(c.x, c.y);
+  await page.keyboard.press("Escape");
+  await expect
+    .poll(async () => (await state(page)).houses.some((h) => h.kind === "fahrradverleih"))
+    .toBe(true);
+  expect((await state(page)).houses.length).toBe(s0.houses.length + 1);
+
+  // Gäste kommen an und leihen am nächsten Tag Räder
+  await page.getByTestId("fahrplan-knopf").click();
+  await page.getByTestId("fahrplan-vorschlag").click();
+  await page.getByTestId("fahrplan-zu").click();
+  await dampf(page).skip(24 * 60 + 6 * 60);
+  await expect.poll(async () => (await state(page)).guests.some((g) => g.bike)).toBe(true);
+  const rider = (await state(page)).guests.find((g) => g.bike)!;
+  expect(rider.notes.rad).toBe(3);
+  await clickTile(page, site.x, site.y);
+  await expect(page.getByTestId("info-titel")).toHaveText("Fahrradverleih");
+  await expect(page.getByTestId("info-raeder")).toHaveText(/^[1-9]\d* \/ 30$/);
   await expectNoErrors(errors);
 });

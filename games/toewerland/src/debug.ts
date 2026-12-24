@@ -34,6 +34,7 @@ export interface DebugHooks {
       house: number[] | null;
       mood: number;
       notes: Record<string, number>;
+      bike: boolean;
     }[];
     bars: { id: string; value: number | null; trend: string }[];
     locals: {
@@ -82,6 +83,8 @@ export interface DebugHooks {
   enoughWater(uid: number, dep: number): boolean;
   /** freie Dünenkachel am Weg (für ein Haus), möglichst nah am Ort */
   duneSite(): { x: number; y: number } | null;
+  /** freier Bauplatz am Weg nahe dem Ort */
+  houseSite(): { x: number; y: number } | null;
   /** freies Wiesen-Rechteck (w × h) nahe dem Ort */
   freeLand(w: number, h: number): { x: number; y: number } | null;
   /** Ansicht auf Kachel setzen (Zoomstufe 0–2) */
