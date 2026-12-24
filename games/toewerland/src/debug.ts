@@ -36,6 +36,17 @@ export interface DebugHooks {
       notes: Record<string, number>;
     }[];
     bars: { id: string; value: number | null; trend: string }[];
+    locals: {
+      id: number;
+      name: string;
+      home: { x: number; y: number } | null;
+      job: string | null;
+      state: string;
+      mood: number;
+      badDays: number;
+    }[];
+    jobSlots: number;
+    visibleLocals: { id: number; x: number; y: number }[];
     houseMoods: { x: number; y: number; mood: number }[];
     /** IDs der Gäste, die gerade auf der Karte zu sehen sind */
     visibleGuests: number[];
@@ -63,6 +74,10 @@ export interface DebugHooks {
   };
   /** Bildschirm-Position (Körpermitte) einer sichtbaren Gast-Figur */
   guestClient(id: number): { x: number; y: number } | null;
+  /** Bildschirmpunkt einer sichtbaren einheimischen Person */
+  localClient(id: number): { x: number; y: number } | null;
+  /** schlechte Tage einer Person setzen (für den Wegzug-Test) */
+  setBadDays(id: number, days: number): void;
   /** Liegt eine Fahrt mit dieser Abfahrt ganz im Tide-Fenster? */
   enoughWater(uid: number, dep: number): boolean;
   /** freie Dünenkachel am Weg (für ein Haus), möglichst nah am Ort */

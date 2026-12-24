@@ -188,13 +188,20 @@ export class Bars {
     private world: World,
     private guests: { list: Guest[] },
     private econ: Economy,
+    private locals?: {
+      count: number;
+      list: { home: number | null; state: string }[];
+      mood(l: never, ctx: LocalContext): { mood: number; reasons: Reason[] };
+    },
   ) {}
 
   localContext(): LocalContext {
     let locals = 0;
-    for (const h of this.world.houses.values()) {
-      if (h.kind === "wohnhaus") locals += h.rooms - h.rented;
-    }
+    if (this.locals) locals = this.locals.count;
+    else
+      for (const h of this.world.houses.values()) {
+        if (h.kind === "wohnhaus") locals += h.rooms - h.rented;
+      }
     return {
       guests: this.guests.list.filter(onIsland).length,
       locals,
@@ -225,12 +232,19 @@ export class Bars {
     }
     const l = tally();
     const ctx = this.localContext();
-    for (const h of this.world.houses.values()) {
-      const n = h.kind === "wohnhaus" ? h.rooms - h.rented : 0;
-      if (n <= 0) continue;
-      const r = localReasons(this.world, h, ctx);
-      count(l, r, n, moodOf(r));
-    }
+    if (this.locals) {
+      for (const p of this.locals.list) {
+        if (p.home === null || p.state === "norddeich") continue;
+        const m = this.locals.mood(p as never, ctx);
+        count(l, m.reasons, 1, m.mood);
+      }
+    } else
+      for (const h of this.world.houses.values()) {
+        const n = h.kind === "wohnhaus" ? h.rooms - h.rented : 0;
+        if (n <= 0) continue;
+        const r = localReasons(this.world, h, ctx);
+        count(l, r, n, moodOf(r));
+      }
     const avg = (t: Tally) => (t.weight ? clampMood(t.sum / t.weight) : null);
     const e = this.econ;
     const results = e.reports.map((r) => r.result);

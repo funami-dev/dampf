@@ -1,6 +1,7 @@
 import type { House, World } from "../logic/build.ts";
 import type { Clock } from "../logic/clock.ts";
 import { BEDS_PER_ROOM, HOUSE_NAME, RENT_TEXT, localsIn, type Guests } from "../logic/guests.ts";
+import type { Locals } from "../logic/locals.ts";
 import { face, guestReasons, moodOf, reasonText, type Bars, type Reason } from "../logic/mood.ts";
 
 export interface InfoOptions {
@@ -9,6 +10,7 @@ export interface InfoOptions {
   guests: Guests;
   clock: Clock;
   bars: Bars;
+  locals?: Locals;
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = "") => {
@@ -31,6 +33,7 @@ export function createInfo(o: InfoOptions) {
 
   let house: number | null = null;
   let guest: number | null = null;
+  let local: number | null = null;
   let hint = "";
   let key = "";
 
@@ -86,7 +89,12 @@ export function createInfo(o: InfoOptions) {
         btn("+", "Ein Zimmer mehr vermieten", "info-plus", () => set(h.rented + 1)),
       );
       parts.push(rent);
-      parts.push(row("Einheimische", String(localsIn(h)), "info-einheimische"));
+      const res = o.locals?.residents(h);
+      parts.push(row("Einheimische", String(res ? res.length : localsIn(h)), "info-einheimische"));
+      if (res?.length) {
+        const names = row("Bewohner", res.map((l) => l.name).join(", "), "info-bewohner");
+        parts.push(names);
+      }
       const m = o.bars.houseMood(h);
       if (m) parts.push(...moodRows(m.mood, m.reasons));
     }
@@ -112,6 +120,23 @@ export function createInfo(o: InfoOptions) {
     ];
   }
 
+  function localView(id: number): HTMLElement[] {
+    const l = o.locals?.get(id);
+    if (!l || !o.locals) return [el("p", "tw-plan-small", "Diese Person ist weggezogen.")];
+    const d = o.locals.describe(l);
+    const m = o.locals.mood(l, o.bars.localContext());
+    const title = el("strong", "tw-info-title", d.name);
+    title.dataset.testid = "info-titel";
+    return [
+      title,
+      row("Art", "Einheimisch", "info-art"),
+      row("Wohnung", d.home, "info-wohnung"),
+      row("Arbeit", d.job, "info-arbeit"),
+      row("Gerade", d.doing, "info-tut"),
+      ...moodRows(m.mood, m.reasons),
+    ];
+  }
+
   function render(force: boolean) {
     if (panel.hidden) return;
     const h = house !== null ? o.world.houses.get(house) : undefined;
@@ -120,15 +145,18 @@ export function createInfo(o: InfoOptions) {
       return;
     }
     const g = guest !== null ? o.guests.get(guest) : undefined;
+    const lo = local !== null ? o.locals?.get(local) : undefined;
     const k = h
-      ? `h${h.id}:${h.rented}:${o.guests.version}:${hint}`
-      : g
-        ? `g${g.id}:${g.state}:${g.house}:${Math.floor(o.clock.minute / 60)}:${JSON.stringify(g.notes)}`
-        : `x${guest}`;
+      ? `h${h.id}:${h.rented}:${o.guests.version}:${o.locals?.version}:${hint}`
+      : local !== null
+        ? `l${local}:${lo?.state}:${lo?.job}:${lo?.home}:${Math.floor(o.clock.minute / 60)}`
+        : g
+          ? `g${g.id}:${g.state}:${g.house}:${Math.floor(o.clock.minute / 60)}:${JSON.stringify(g.notes)}`
+          : `x${guest}`;
     if (!force && k === key) return;
     key = k;
     const head = el("div", "tw-info-head");
-    const body = h ? houseView(h) : guestView(guest!);
+    const body = h ? houseView(h) : local !== null ? localView(local) : guestView(guest!);
     head.append(body[0]!, btn("✕", "Schließen", "info-zu", close));
     const msg = el("p", "tw-plan-hint", hint);
     msg.dataset.testid = "info-hinweis";
@@ -138,6 +166,7 @@ export function createInfo(o: InfoOptions) {
   function showHouse(h: House) {
     house = h.id;
     guest = null;
+    local = null;
     hint = "";
     panel.hidden = false;
     render(true);
@@ -145,6 +174,16 @@ export function createInfo(o: InfoOptions) {
 
   function showGuest(id: number) {
     guest = id;
+    local = null;
+    house = null;
+    hint = "";
+    panel.hidden = false;
+    render(true);
+  }
+
+  function showLocal(id: number) {
+    local = id;
+    guest = null;
     house = null;
     hint = "";
     panel.hidden = false;
@@ -155,11 +194,13 @@ export function createInfo(o: InfoOptions) {
     panel.hidden = true;
     house = null;
     guest = null;
+    local = null;
   }
 
   return {
     showHouse,
     showGuest,
+    showLocal,
     close,
     update: () => render(false),
     get isOpen() {
@@ -168,6 +209,10 @@ export function createInfo(o: InfoOptions) {
     /** gewählter Gast (für die Markierung auf der Karte) */
     get guest() {
       return guest;
+    },
+    /** gewählte einheimische Person */
+    get local() {
+      return local;
     },
   };
 }

@@ -851,3 +851,61 @@ test("TW-AK-46/47: Umwelt-Balken, Bau-Hinweis und Abriss", async ({ page }) => {
   await expect(page.getByTestId("balken-wert-umwelt")).toHaveText("94 →");
   await expectNoErrors(errors);
 });
+
+test("TW-AK-48/49/50: Einheimische mit Name, Arbeit und Tagesablauf, gespeichert", async ({
+  page,
+}) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId("tempo-0").click();
+  const s = await state(page);
+  expect(s.locals.length).toBe(30);
+  expect(s.jobSlots).toBe(24);
+  expect(s.locals.filter((l) => l.job).length).toBe(24);
+  expect(s.visibleLocals).toEqual([]);
+
+  // Wohnhaus nennt seine Bewohner
+  const home = s.locals[0]!.home!;
+  await clickTile(page, home.x, home.y);
+  await expect(page.getByTestId("info-titel")).toHaveText("Wohnhaus");
+  await expect(page.getByTestId("info-bewohner")).toContainText(s.locals[0]!.name);
+  await page.keyboard.press("Escape");
+
+  // morgens gehen Berufstätige sichtbar zur Arbeit
+  await dampf(page).skip(115); // 7:55
+  await expect.poll(async () => (await state(page)).visibleLocals.length).toBeGreaterThan(0);
+  const s2 = await state(page);
+  const v = s2.visibleLocals[0]!;
+  const who = s2.locals.find((l) => l.id === v.id)!;
+  expect(who.state).toBe("zurarbeit");
+  await lookAt(page, Math.round(v.x), Math.round(v.y));
+  const c = (await page.evaluate(
+    (id) => (window as unknown as { __dampf: DebugHooks }).__dampf.localClient(id),
+    v.id,
+  ))!;
+  await page.mouse.click(c.x, c.y);
+  await expect(page.getByTestId("info-art")).toHaveText("Einheimisch");
+  await expect(page.getByTestId("info-titel")).toHaveText(who.name);
+  await expect(page.getByTestId("info-tut")).toHaveText("geht zur Arbeit");
+  await expect(page.getByTestId("info-arbeit")).not.toHaveText("keine Arbeit");
+  await expect(page.getByTestId("info-gruende")).toContainText("Arbeit +5");
+  await page.keyboard.press("Escape");
+
+  // mittags sind alle bei der Arbeit oder zu Hause
+  await dampf(page).skip(240);
+  await expect.poll(async () => (await state(page)).visibleLocals.length).toBe(0);
+  const s3 = await state(page);
+  for (const l of s3.locals) expect(l.state).toBe(l.job ? "arbeit" : "zuhause");
+
+  // gespeichert und wieder geladen
+  await page.getByTestId("menu-knopf").click();
+  await page.getByTestId("menu-speichern").click();
+  await load(page);
+  await page.getByTestId("start-weiterspielen").click();
+  const s4 = await state(page);
+  expect(s4.locals.map((l) => [l.name, l.job]).sort()).toEqual(
+    s3.locals.map((l) => [l.name, l.job]).sort(),
+  );
+  await expectNoErrors(errors);
+});

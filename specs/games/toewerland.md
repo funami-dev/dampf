@@ -483,7 +483,7 @@ Vom Nutzer im Chat abgenommen am 22.12.2026. Charakter, Arbeit, Zuzug und Wegzug
 
 ### Neunte Stufe: Einheimische (Version 0.11)
 
-Entwurf (Stand 23.12.2026). Charakter und Fahrradverleih kommen später.
+Vom Nutzer im Chat abgenommen am 24.12.2026. Charakter und Fahrradverleih kommen später.
 
 - **Jeder Einheimische ist ein eigener Mensch** mit Name (ausgedacht), Wohnung (Wohnhaus) und
   Arbeitsplatz (oder ohne Arbeit). In jedem nicht vermieteten Zimmer eines Wohnhauses wohnt

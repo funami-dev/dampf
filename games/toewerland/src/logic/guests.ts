@@ -168,7 +168,7 @@ export interface SavedGuests {
   today: [number, number, number];
 }
 
-const FIRST = [
+export const FIRST = [
   "Anna",
   "Ben",
   "Clara",
@@ -210,7 +210,7 @@ const FIRST = [
   "Smilla",
   "Bente",
 ];
-const LAST = [
+export const LAST = [
   "Albers",
   "Brandt",
   "Claßen",
@@ -244,7 +244,7 @@ const LAST = [
 ];
 
 /** kleiner, speicherbarer Zufallsgenerator (mulberry32) */
-function nextRandom(state: { seed: number }): number {
+export function nextRandom(state: { seed: number }): number {
   state.seed = (state.seed + 0x6d2b79f5) | 0;
   let t = state.seed;
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -252,7 +252,7 @@ function nextRandom(state: { seed: number }): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-function dayHash(id: number, day: number): number {
+export function dayHash(id: number, day: number): number {
   let h = Math.imul(id ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(day + 1, 0xc2b2ae35);
   h ^= h >>> 13;
   h = Math.imul(h, 0x27d4eb2f);
@@ -330,8 +330,52 @@ function unwind(prev: Map<number, number>, end: number, w: number): Tile[] {
   return out.reverse();
 }
 
+/** Gehzeiten an jeder Kachel (nach Wegart) */
+export function timeWalk(world: World, tiles: Tile[], m: number): Walk {
+  const times = [0];
+  for (let k = 1; k < tiles.length; k++) {
+    const t = tiles[k]!;
+    const kind = Number.isInteger(t.x) ? world.pathAt(t.x, t.y) : Path.None;
+    times.push(times[k - 1]! + 1 / WALK_SPEED[kind]!);
+  }
+  return { tiles, times, t0: m };
+}
+
+/**
+ * Spaziergang von `from` über Wege: hin zu einer zufälligen erreichbaren Wegkachel (4 bis 30
+ * Kacheln weit) und zurück; null, wenn es keine gibt.
+ */
+export function strollTiles(world: World, from: Tile, random: () => number): Tile[] | null {
+  const m_ = world.map;
+  const start = idx(m_, from.x, from.y);
+  const dist = new Map<number, number>([[start, 0]]);
+  const prev = new Map<number, number>([[start, -1]]);
+  const queue = [start];
+  const reach: number[] = [];
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q]!;
+    const d = dist.get(i)!;
+    if (d >= STROLL_RANGE) continue;
+    const x = i % m_.w;
+    const y = (i - x) / m_.w;
+    for (const [dx, dy] of DIRS) {
+      if (!inBounds(m_, x + dx, y + dy)) continue;
+      const j = idx(m_, x + dx, y + dy);
+      if (dist.has(j) || !world.paths[j]) continue;
+      dist.set(j, d + 1);
+      prev.set(j, i);
+      queue.push(j);
+      if (d + 1 >= 4) reach.push(j);
+    }
+  }
+  if (!reach.length) return null;
+  const goal = reach[Math.floor(random() * reach.length)]!;
+  const out = unwind(prev, goal, m_.w);
+  return [...out, ...out.slice(0, -1).reverse()];
+}
+
 /** gerade Linie (querfeldein), wenn es keinen Weg gibt */
-function straight(a: Tile, b: Tile): Tile[] {
+export function straight(a: Tile, b: Tile): Tile[] {
   const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y), 1);
   const out: Tile[] = [];
   for (let k = 0; k <= n; k++) {
@@ -355,6 +399,8 @@ export class Guests {
   private routesVersion = -1;
   /** zählt jede Änderung hoch (für die Anzeige) */
   version = 0;
+  /** Einheimische als Personen (ab Stufe 0.11); sonst aus den freien Zimmern gezählt */
+  localCount: (() => number) | null = null;
 
   constructor(
     private world: World,
@@ -409,7 +455,7 @@ export class Guests {
     let beds = 0;
     let used = 0;
     for (const h of this.world.houses.values()) {
-      locals += localsIn(h);
+      if (!this.localCount) locals += localsIn(h);
       beds += h.rented * BEDS_PER_ROOM;
       used += Math.min(h.rented, this.usedRooms(h)) * BEDS_PER_ROOM;
     }
@@ -422,6 +468,7 @@ export class Guests {
       else onIsland++;
       if (g.state === "wartet") waiting++;
     }
+    if (this.localCount) locals = this.localCount();
     return {
       locals,
       onIsland,
@@ -826,33 +873,8 @@ export class Guests {
   private stroll(g: Guest, m: number) {
     const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
     if (!h) return;
-    const m_ = this.world.map;
-    // erreichbare Wegkacheln um das Haus (Breitensuche, begrenzt)
-    const start = idx(m_, h.x, h.y);
-    const dist = new Map<number, number>([[start, 0]]);
-    const prev = new Map<number, number>([[start, -1]]);
-    const queue = [start];
-    const reach: number[] = [];
-    for (let q = 0; q < queue.length; q++) {
-      const i = queue[q]!;
-      const d = dist.get(i)!;
-      if (d >= STROLL_RANGE) continue;
-      const x = i % m_.w;
-      const y = (i - x) / m_.w;
-      for (const [dx, dy] of DIRS) {
-        if (!inBounds(m_, x + dx, y + dy)) continue;
-        const j = idx(m_, x + dx, y + dy);
-        if (dist.has(j) || !this.world.paths[j]) continue;
-        dist.set(j, d + 1);
-        prev.set(j, i);
-        queue.push(j);
-        if (d + 1 >= 4) reach.push(j);
-      }
-    }
-    if (!reach.length) return;
-    const goal = reach[Math.floor(this.random() * reach.length)]!;
-    const out = unwind(prev, goal, m_.w);
-    const tiles = [...out, ...out.slice(0, -1).reverse()];
+    const tiles = strollTiles(this.world, h, () => this.random());
+    if (!tiles) return;
     g.state = "spaziert";
     g.walk = this.timed(tiles, m);
     this.version++;
@@ -869,13 +891,7 @@ export class Guests {
   }
 
   private timed(tiles: Tile[], m: number): Walk {
-    const times = [0];
-    for (let k = 1; k < tiles.length; k++) {
-      const t = tiles[k]!;
-      const kind = Number.isInteger(t.x) ? this.world.pathAt(t.x, t.y) : Path.None;
-      times.push(times[k - 1]! + 1 / WALK_SPEED[kind]!);
-    }
-    return { tiles, times, t0: m };
+    return timeWalk(this.world, tiles, m);
   }
 
   /** Lage eines Gasts (Kachel, Kommazahlen) oder null, wenn er nicht zu sehen ist */

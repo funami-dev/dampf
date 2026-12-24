@@ -9,6 +9,8 @@ import { calendar, formatClock, tideTime } from "./logic/calendar.ts";
 import { BASKETS } from "./logic/beach.ts";
 import { FIGURE, MapScene, figureScale } from "./render/MapScene.ts";
 import { Guests } from "./logic/guests.ts";
+import { Locals } from "./logic/locals.ts";
+import { environment } from "./logic/env.ts";
 import { createInfo } from "./ui/info.ts";
 import { Economy } from "./logic/economy.ts";
 import { createMoney } from "./ui/money.ts";
@@ -60,15 +62,27 @@ const economy = new Economy(world, fleet);
 const tool = new BuildTool(world, economy);
 const placer = new ShipPlacer(world, channel);
 const guests = new Guests(world, fleet, economy);
-const bars = new Bars(world, guests, economy);
+const locals = new Locals(world, fleet);
+guests.localCount = () => locals.count;
+locals.othersOnIsland = () => guests.list.length;
+locals.context = () => ({
+  fahrpreis: economy.prices.fahrpreis,
+  hafen: economy.prices.hafen,
+  env: environment(world).value,
+});
+locals.guestsOnIsland = () => bars.localContext().guests;
+const bars = new Bars(world, guests, economy, locals);
 /** Balken nur neu rechnen, wenn sich etwas geändert hat (höchstens einmal je Spielminute) */
 let barCache: { key: string; value: Bar[] } = { key: "", value: [] };
 function currentBars(): Bar[] {
   if (!info) return [];
-  const key = `${Math.floor(clock.minute)}|${guests.version}|${world.version}|${economy.version}`;
+  const key = `${Math.floor(clock.minute)}|${guests.version}|${locals.version}|${world.version}|${economy.version}`;
   if (key !== barCache.key) barCache = { key, value: bars.bars() };
   return barCache.value;
 }
+/** Einheimische auf der Karte: eigene IDs und dunkelblaue Jacke */
+const LOCAL_ID = 1_000_000;
+const LOCAL_COLOR = 0x1f3b73;
 /** Kleidungsfarben der Gäste */
 const COLORS = [0xe4572e, 0x2e86ab, 0xf4c542, 0x76b041, 0xa23b72, 0xff8c42, 0x17bebb, 0xffffff];
 const scene = new MapScene();
@@ -89,13 +103,24 @@ game.scene.add("map", scene, true, {
   ships: () => placer.positions(fleet, clock.minute),
   people: () =>
     info
-      ? guests.visible(clock.minute).map((v) => ({
-          id: v.g.id,
-          x: v.x,
-          y: v.y,
-          color: COLORS[v.g.id % COLORS.length]!,
-          selected: infoBox.guest === v.g.id,
-        }))
+      ? guests
+          .visible(clock.minute)
+          .map((v) => ({
+            id: v.g.id,
+            x: v.x,
+            y: v.y,
+            color: COLORS[v.g.id % COLORS.length]!,
+            selected: infoBox.guest === v.g.id,
+          }))
+          .concat(
+            locals.visible(clock.minute).map((v) => ({
+              id: LOCAL_ID + v.l.id,
+              x: v.x,
+              y: v.y,
+              color: LOCAL_COLOR,
+              selected: infoBox.local === v.l.id,
+            })),
+          )
       : [],
   pick: (wx: number, wy: number, tile: { x: number; y: number }) => pick(wx, wy, tile),
   baskets: () => calendar(clock.minute).season !== "Winter",
@@ -106,16 +131,21 @@ function pick(wx: number, wy: number, tile: { x: number; y: number }) {
   if (!info) return;
   const k = figureScale(scene.cameras.main.zoom);
   let best: { id: number; d: number } | null = null;
-  for (const v of guests.visible(clock.minute)) {
+  const all = guests
+    .visible(clock.minute)
+    .map((v) => ({ id: v.g.id, x: v.x, y: v.y }))
+    .concat(locals.visible(clock.minute).map((v) => ({ id: LOCAL_ID + v.l.id, x: v.x, y: v.y })));
+  for (const v of all) {
     const p = tileToScreen(v.x, v.y);
     const dx = Math.abs(wx - p.sx);
     const top = p.sy - (FIGURE.h + 6) * k;
     if (dx > FIGURE.w * 1.5 * k || wy < top || wy > p.sy + 6 * k) continue;
     const d = dx + Math.abs(wy - (p.sy - (FIGURE.h * k) / 2));
-    if (!best || d < best.d) best = { id: v.g.id, d };
+    if (!best || d < best.d) best = { id: v.id, d };
   }
   if (best) {
-    infoBox.showGuest(best.id);
+    if (best.id >= LOCAL_ID) infoBox.showLocal(best.id - LOCAL_ID);
+    else infoBox.showGuest(best.id);
     return;
   }
   const h = world.houseAt(tile.x, tile.y);
@@ -166,10 +196,14 @@ function save(): boolean {
   if (!info) return false;
   fleet.prune(clock.minute);
   guests.prune(clock.minute);
-  return writeStore(localStorage, snapshot(info, world, clock, fleet, guests, economy, bars), {
-    auto: true,
-    slot: info.slot,
-  });
+  return writeStore(
+    localStorage,
+    snapshot(info, world, clock, fleet, guests, economy, bars, locals),
+    {
+      auto: true,
+      slot: info.slot,
+    },
+  );
 }
 
 function centerOnTown() {
@@ -197,6 +231,8 @@ const menu = createMenu({
     // die ersten Gäste buchen gleich beim Start (sonst erst um Mitternacht)
     guests.reset(START_MINUTE);
     guests.book(START_MINUTE);
+    locals.reset(START_MINUTE);
+    locals.populate();
     clock.minute = START_MINUTE;
     clock.speed = 1;
     clock.paused = false;
@@ -210,7 +246,7 @@ const menu = createMenu({
     infoBox.close();
     money.close();
     money.closeReport();
-    info = applyState(s, world, clock, fleet, guests, economy, bars);
+    info = applyState(s, world, clock, fleet, guests, economy, bars, locals);
     centerOnTown();
     lastSaveDay = Math.floor(clock.minute / SAVE_EVERY);
   },
@@ -228,7 +264,7 @@ const money = createMoney({ layer: hud.layer, economy });
 economy.onReport = (r) => {
   if (economy.hasCash) money.openReport(r);
 };
-const infoBox = createInfo({ layer: hud.layer, world, guests, clock, bars });
+const infoBox = createInfo({ layer: hud.layer, world, guests, clock, bars, locals });
 const bar = createBuildBar(
   hud.layer,
   tool,
@@ -253,6 +289,7 @@ function loop(now: number) {
   last = now;
   if (info && !menu.open) {
     guests.advance(clock.minute);
+    locals.advance(clock.minute);
     bars.tick(clock.minute);
     const k = Math.floor(clock.minute / SAVE_EVERY);
     if (k !== lastSaveDay) {
@@ -355,6 +392,23 @@ if (debugEnabled) {
           };
         }),
         bars: bars.bars().map((b) => ({ id: b.id, value: b.value, trend: b.trend })),
+        locals: (() => {
+          const ctx = bars.localContext();
+          return locals.list.map((l) => {
+            const h = l.home !== null ? world.houses.get(l.home) : undefined;
+            return {
+              id: l.id,
+              name: l.name,
+              home: h ? { x: h.x, y: h.y } : null,
+              job: l.job,
+              state: l.state,
+              mood: locals.mood(l, ctx).mood,
+              badDays: l.badDays,
+            };
+          });
+        })(),
+        jobSlots: locals.totalSlots(),
+        visibleLocals: locals.visible(clock.minute).map((v) => ({ id: v.l.id, x: v.x, y: v.y })),
         houseMoods: [...world.houses.values()].flatMap((h) => {
           const m = bars.houseMood(h);
           return m ? [{ x: h.x, y: h.y, mood: m.mood }] : [];
@@ -416,6 +470,17 @@ if (debugEnabled) {
       const p = scene.tileToClient(v.x, v.y);
       const k = figureScale(scene.cameras.main.zoom) * scene.cameras.main.zoom;
       return { x: p.x, y: p.y - (FIGURE.h * k) / 2 };
+    },
+    localClient: (id) => {
+      const v = locals.visible(clock.minute).find((x) => x.l.id === id);
+      if (!v) return null;
+      const p = scene.tileToClient(v.x, v.y);
+      const k = figureScale(scene.cameras.main.zoom) * scene.cameras.main.zoom;
+      return { x: p.x, y: p.y - (FIGURE.h * k) / 2 };
+    },
+    setBadDays: (id, days) => {
+      const l = locals.get(id);
+      if (l) l.badDays = days;
     },
     pathAt: (x, y) => world.pathAt(x, y),
     enoughWater: (uid, dep) => fleet.enoughWater(fleet.typeOf(uid), dep),

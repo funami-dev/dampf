@@ -16,6 +16,7 @@ import { SHIP_TYPES } from "./ships.ts";
 import { validGuests, type Guests, type SavedGuests } from "./guests.ts";
 import { validEconomy, type Economy, type SavedEconomy } from "./economy.ts";
 import { validBars, type Bars, type SavedBars } from "./mood.ts";
+import { validLocals, type Locals, type SavedLocals } from "./locals.ts";
 
 export const STORAGE_KEY = "dampf.toewerland.v1";
 export const SLOT_COUNT = 3;
@@ -52,6 +53,7 @@ export interface GameState {
   crossings?: [number, number][];
   /** ab Stufe 0.9: Balkenwerte für die Tendenz */
   bars?: SavedBars;
+  locals?: SavedLocals;
   sections?: {
     tiles: [number, number][];
     rental: [number, number] | null;
@@ -82,6 +84,7 @@ export function snapshot(
   guests?: Guests,
   economy?: Economy,
   bars?: Bars,
+  locals?: Locals,
 ): GameState {
   const paths: number[] = [];
   world.paths.forEach((k, i) => {
@@ -116,6 +119,7 @@ export function snapshot(
     ...(guests ? { guests: guests.save() } : {}),
     ...(economy ? { economy: economy.save() } : {}),
     ...(bars ? { bars: bars.save() } : {}),
+    ...(locals ? { locals: locals.save() } : {}),
     savedAt: Date.now(),
   };
 }
@@ -129,6 +133,7 @@ export function applyState(
   guests?: Guests,
   economy?: Economy,
   bars?: Bars,
+  locals?: Locals,
 ): GameInfo {
   fleet?.clear();
   world.clear();
@@ -170,6 +175,13 @@ export function applyState(
   if (guests) {
     if (s.guests) guests.load(s.guests);
     else guests.reset(s.minute);
+  }
+  if (locals) {
+    if (s.locals) locals.load(s.locals);
+    else {
+      locals.reset(s.minute);
+      locals.populate();
+    }
   }
   clock.minute = s.minute;
   clock.speed = s.speed;
@@ -233,6 +245,7 @@ export function validate(x: unknown): GameState | null {
   if (s.guests !== undefined && !validGuests(s.guests)) return null;
   if (s.economy !== undefined && !validEconomy(s.economy)) return null;
   if (s.bars !== undefined && !validBars(s.bars)) return null;
+  if (s.locals !== undefined && !validLocals(s.locals)) return null;
   if (typeof s.savedAt !== "number") return null;
   return s as unknown as GameState;
 }
