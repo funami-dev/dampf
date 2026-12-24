@@ -567,6 +567,49 @@ Vom Nutzer im Chat abgenommen am 24.12.2026 (siehe oben).
 - **Infofenster:** Verleih zeigt „Räder verliehen: X / 30“; ein Gast mit Rad zeigt „Fahrrad: ja“.
 - Gespeichert wird der Verleih wie ein Haus und bei den Gästen, ob sie heute ein Rad haben.
 
+### Handbuch (Version 0.15)
+
+Vom Nutzer im Chat abgenommen am 24.12.2026. Wunsch im Chat: ein Handbuch als PDF und Webseite, das sich mit
+neuen Funktionen und Fehlerbehebungen mitändert.
+
+- **Zwei Formen, ein Inhalt:** eine Webseite unter `/games/toewerland/handbuch/` und dieselbe
+  Seite als PDF (A4) zum Herunterladen und Ausdrucken unter
+  `/games/toewerland/handbuch/toewerland-handbuch.pdf`. Beide werden aus derselben Quelle gebaut
+  (`npm run handbuch -w games/toewerland`, HTML/CSS, mit dem vorhandenen Chromium als PDF
+  gedruckt wie das Magazin). Der Text im PDF bleibt auswählbar.
+- **Für wen:** Kinder ab etwa 8 Jahren und ihre Eltern. Kurze Sätze, echte Spielbilder,
+  Tabellen und Tipp-Kästen. Dampf-Farben wie auf der Startseite. Funktioniert auf dem Handy ohne
+  seitliches Scrollen.
+- **Kapitel:**
+  1. Willkommen auf Juist: Worum geht es, Ziel (alle Balken im Gleichgewicht)
+  2. Spiel starten, speichern, Kreativ oder Wirtschaft
+  3. Bedienung mit Maus, Tastatur und Finger; Tempo und Pause
+  4. Die Insel und Ebbe und Flut (Pegel, Hoch- und Niedrigwasser)
+  5. Hafen, Schiffe und Fahrplan (welches Schiff wann fahren kann)
+  6. Bauen: Wege, Häuser, Strand, Fahrradverleih, Abriss – mit Preistabelle
+  7. Gäste: Buchen, Anreise, Strand, Rad, Laune
+  8. Einheimische: Wohnung, Arbeit (Stellen-Tabelle), Zuzug, Wegzug
+  9. Geld: Einnahmen, Ausgaben, Regler, Monatsbericht
+  10. Die fünf Balken: woraus sie sich ergeben und was sie bewirken
+  11. Tipps für Bürgermeisterinnen und Bürgermeister
+  12. Was ist neu? (alle Einträge des Änderungsprotokolls)
+  13. Quellen (OpenStreetMap, PEGELONLINE) und Impressum-Hinweis
+- **Aktualisiert sich mit:**
+  - **Zahlen aus dem Code:** Preise, Unterhalt, Regler-Spannen, Schiffe, Stellen, Balken-Regeln
+    und Grenzwerte werden beim Bauen aus den Wertetabellen des Spiels gelesen, nicht von Hand
+    abgeschrieben.
+  - **Was ist neu:** kommt aus dem `changelog` in `game.json`; Titel und Fußzeile nennen die
+    Version und das Datum des Stands.
+  - **Spielbilder** werden beim Bauen aus dem laufenden Spiel aufgenommen.
+  - **Prüfung „Handbuch aktuell“** (Unit-Test): Die gebaute Seite trägt einen Fingerabdruck
+    ihres Inhalts. Passt er nicht mehr zu Code und Änderungsprotokoll, schlägt der Test fehl –
+    dann muss `npm run handbuch` laufen und das Ergebnis mit committet werden.
+  - **Prüfung „Alles erklärt“** (Unit-Test): Jedes Bauwerkzeug, jeder Balken, jeder Regler und
+    jede Einnahme muss im Handbuch vorkommen; ein neues Werkzeug ohne Handbuchtext lässt den Test
+    fehlschlagen.
+- **Im Spiel:** Im Menü (☰) gibt es „📖 Handbuch“; es öffnet die Webseite in einem neuen Tab.
+  Auf der Webseite steht oben ein Knopf „Als PDF herunterladen“ und ein Link „Zurück zum Spiel“.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -833,6 +876,9 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   Handy fünf Balken in einer Reihe.
 - **TW-AK-52** (Stufe 0.13) Fahrradverleih bauen; Gäste in der Nähe leihen Räder (höchstens 30),
   zahlen Radmiete und sind auf Wegen 3× so schnell; Laune „Fahrrad“; Infofenster; gespeichert.
+- **TW-AK-53** (Stufe 0.15) Handbuch als Webseite und PDF mit allen Kapiteln; Zahlen aus dem
+  Code, „Was ist neu“ aus dem Änderungsprotokoll; Prüfungen „Handbuch aktuell“ und „Alles
+  erklärt“; Menüpunkt im Spiel; Webseite auf dem Handy ohne seitliches Scrollen.
 
 ## Offene Punkte
 

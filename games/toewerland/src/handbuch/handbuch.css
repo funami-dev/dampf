@@ -1,0 +1,253 @@
+/* Töwerland-Handbuch: Webseite (hell, gut lesbar) und A4-PDF aus derselben Seite */
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("schrift/press-start-2p.woff2");
+}
+@font-face {
+  font-family: Fredoka;
+  font-weight: 400;
+  src: url("schrift/fredoka-400.woff2");
+}
+@font-face {
+  font-family: Fredoka;
+  font-weight: 600;
+  src: url("schrift/fredoka-600.woff2");
+}
+:root {
+  --bg: #121a26;
+  --panel: #213246;
+  --accent: #66c0f4;
+  --warm: #f4b266;
+  --sand: #f6efe0;
+  --ink: #1c2633;
+  --line: #d9cfbb;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--sand);
+  color: var(--ink);
+  font:
+    17px/1.55 Fredoka,
+    system-ui,
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0 auto;
+  max-width: 50rem;
+  padding: 0 1rem 3rem;
+  overflow-wrap: break-word;
+}
+a {
+  color: #1e6fa8;
+}
+h1,
+h2 {
+  font-family: "Press Start 2P", ui-monospace, monospace;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.titel {
+  background: var(--bg) url("bilder/ort.jpg") center / cover;
+  color: #fff;
+  margin: 0 -1rem 1.5rem;
+  padding: 1rem 1.25rem 1.5rem;
+  border-radius: 0 0 1rem 1rem;
+  box-shadow: inset 0 0 0 100vmax rgb(18 26 38 / 55%);
+}
+.titel h1 {
+  font-size: clamp(1.4rem, 6vw, 2.4rem);
+  margin: 2.5rem 0 0.5rem;
+  color: var(--warm);
+  text-shadow: 3px 3px 0 #000;
+}
+.titel .unter {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 0;
+}
+.titel .stand {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+.oben {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin: 0;
+}
+.oben a {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 15%);
+}
+.oben a.pdf {
+  background: var(--warm);
+  color: var(--ink);
+}
+nav.inhalt {
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.5rem 1.25rem;
+}
+nav.inhalt h2 {
+  font-size: 0.9rem;
+}
+nav.inhalt ol {
+  columns: 2 14rem;
+  margin: 0 0 0.75rem;
+  padding-left: 1.4rem;
+}
+section h2 {
+  font-size: 1.05rem;
+  margin: 2.5rem 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 3px solid var(--warm);
+}
+section h2 span {
+  display: inline-block;
+  min-width: 2.2rem;
+  padding: 0.3rem 0.4rem;
+  margin-right: 0.3rem;
+  background: var(--panel);
+  color: var(--accent);
+  border-radius: 0.4rem;
+  text-align: center;
+}
+h3 {
+  font-size: 1.15rem;
+  margin: 1.5rem 0 0.5rem;
+}
+.datum {
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: #5d6b78;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  background: #fff;
+  font-size: 0.95rem;
+}
+.tabelle {
+  overflow-x: auto;
+}
+th,
+td {
+  border: 1px solid var(--line);
+  padding: 0.35rem 0.55rem;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  background: var(--panel);
+  color: #fff;
+  font-weight: 600;
+}
+tbody tr:nth-child(even) {
+  background: #fbf7ee;
+}
+figure {
+  margin: 1rem 0;
+}
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.6rem;
+  border: 3px solid var(--panel);
+}
+figcaption {
+  font-size: 0.9rem;
+  color: #5d6b78;
+  margin-top: 0.3rem;
+}
+aside {
+  border-radius: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  margin: 1rem 0;
+}
+aside.tipp {
+  background: #e3f3fd;
+  border-left: 6px solid var(--accent);
+}
+aside.gross {
+  background: #fdf0dd;
+  border-left: 6px solid var(--warm);
+}
+.klein {
+  font-size: 0.85rem;
+  color: #5d6b78;
+}
+footer {
+  margin-top: 3rem;
+  font-size: 0.85rem;
+  color: #5d6b78;
+  text-align: center;
+}
+
+@page {
+  size: A4;
+  margin: 14mm 14mm 16mm;
+}
+@media print {
+  html {
+    font-size: 11pt;
+    background: #fff;
+  }
+  body {
+    max-width: none;
+    padding: 0;
+  }
+  .oben {
+    display: none;
+  }
+  .titel {
+    margin: 0 0 1rem;
+    padding: 6rem 1.5rem 2rem;
+    border-radius: 0.75rem;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  nav.inhalt {
+    break-after: page;
+  }
+  section {
+    break-before: page;
+  }
+  section#willkommen {
+    break-before: auto;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  figure,
+  aside,
+  tr {
+    break-inside: avoid;
+  }
+  figure img {
+    max-height: 78mm;
+    object-fit: cover;
+  }
+  .tabelle {
+    overflow: visible;
+  }
+  th,
+  tbody tr:nth-child(even),
+  section h2 span,
+  aside {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

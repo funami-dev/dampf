@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoErrors, isMobile, trackErrors } from "./helpers.ts";
 import type { DebugHooks } from "../games/toewerland/src/debug.ts";
@@ -971,4 +972,41 @@ test("TW-AK-52: Fahrradverleih bauen, Gäste leihen Räder", async ({ page }) =>
   await expect(page.getByTestId("info-titel")).toHaveText("Fahrradverleih");
   await expect(page.getByTestId("info-raeder")).toHaveText(/^[1-9]\d* \/ 30$/);
   await expectNoErrors(errors);
+});
+
+test("TW-AK-53: Handbuch als Webseite und PDF, verlinkt im Menü", async ({ page, request }) => {
+  const errors = trackErrors(page);
+  await open(page);
+  await press(page, "menu-knopf");
+  const link = page.getByTestId("menu-handbuch");
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "/games/toewerland/handbuch/");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expectNoErrors(errors);
+
+  await page.goto("/games/toewerland/handbuch/");
+  await expect(page.locator("h1")).toHaveText("Töwerland");
+  const game = JSON.parse(readFileSync("games/toewerland/game.json", "utf8")) as {
+    version: string;
+  };
+  await expect(page.getByTestId("handbuch-stand")).toContainText(`Version ${game.version}`);
+  await expect(page.locator("section")).toHaveCount(13);
+  // Bilder laden, PDF lässt sich herunterladen
+  for (const img of await page.locator("figure img").all()) {
+    await img.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth))
+      .toBeGreaterThan(0);
+  }
+  const pdf = await request.get("/games/toewerland/handbuch/toewerland-handbuch.pdf");
+  expect(pdf.ok()).toBe(true);
+  expect(pdf.headers()["content-type"]).toContain("pdf");
+  // auf dem Handy kein seitliches Scrollen
+  const [scroll, width] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    window.innerWidth,
+  ]);
+  expect(scroll).toBeLessThanOrEqual(width);
+  await page.getByTestId("handbuch-zurueck").click();
+  await expect(page).toHaveURL(/\/games\/toewerland\/$/);
 });

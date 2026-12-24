@@ -63,6 +63,15 @@ export function createMenu(o: MenuOptions) {
     b.addEventListener("click", onClick);
     return b;
   };
+  /** Link zum Handbuch (öffnet in einem neuen Tab) */
+  const manual = () => {
+    const a = h("a", "tw-btn tw-menu-btn", "📖 Handbuch") as HTMLAnchorElement;
+    a.href = `${import.meta.env.BASE_URL}handbuch/`;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.dataset.testid = "menu-handbuch";
+    return a;
+  };
   const show = (title: string, ...children: HTMLElement[]) => {
     box.replaceChildren(h("h2", "tw-menu-title", title), ...children);
     overlay.hidden = false;
@@ -185,6 +194,7 @@ export function createMenu(o: MenuOptions) {
       }),
       btn("Laden", "menu-laden", loadScreen),
       btn("Neues Spiel", "menu-neu", newScreen),
+      manual(),
       msg,
     );
   }
