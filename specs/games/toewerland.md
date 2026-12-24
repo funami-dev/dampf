@@ -522,6 +522,51 @@ Vom Nutzer im Chat abgenommen am 24.12.2026. Charakter und Fahrradverleih kommen
 - **Gespeichert** werden alle Einheimischen (Name, Wohnung, Arbeit, Tage mit schlechter Laune);
   ältere Spielstände bekommen Bewohner nach den freien Zimmern.
 
+### Zehnte Stufe: Charakter (Version 0.12)
+
+Vom Nutzer im Chat abgenommen am 24.12.2026 („Erst Charakter dann Fahrradverleih in eins durch“).
+Wahrzeichen (Seezeichen, Kurhaus, Wasserturm) und Hotelgrößen kommen später.
+
+- **Charakter** ist eine Zahl von 0 bis 100: 100 minus Abzüge, gerundet (Wertetabelle im Code):
+  - **Ferienhäuser:** Anteil der Ferienhäuser an allen Wohn- und Ferienhäusern über 20 %:
+    −1 je Prozentpunkt darüber.
+  - **Hotels:** ab dem 3. Hotel −5 je Hotel.
+  - **Mehr Gäste als Einheimische:** Gästebetten je Einheimischem (Zimmer der Wohnhäuser, die
+    nicht vermietet sind) über 2: −10 je 1 darüber, höchstens −30.
+  - **Zu wenig Grün:** Ein Haus mit 4 oder mehr anderen Häusern im Umkreis von 2 Kacheln steht
+    „eng“: −1 je engem Haus, höchstens −20.
+  - Der Startort hat Charakter 100.
+- **Balken „Charakter“** (Kurzname auf dem Handy „Char.“) zwischen Umwelt und Kasse; Antippen zeigt
+  die Abzüge mit ihrem Wert (z. B. „Zu viele Ferienhäuser −12“), nach oben nichts.
+- **Wirkung auf Gäste:** Beim Ankommen Laune-Grund „Inselcharakter“: (Charakter − 70) ÷ 5,
+  gerundet, zwischen −10 und +6. **Buchungen** mal (0,8 + 0,2 × Charakter ÷ 100).
+- **Wirkung auf Einheimische:** Laune-Grund „Insel verliert ihren Charakter“: −5 bei Charakter
+  unter 70, −10 unter 50.
+- **Bau-Hinweis:** Beim Ferienhaus und Hotel nennt der Hinweis die Änderung, z. B.
+  „Kosten: 300.000 € · Charakter −1“ (nur wenn sich der Wert ändert).
+- **Handy:** Die fünf Balken zeigen statt des Namens ein Zeichen (🧳 Gäste, 👥 Einheimische,
+  🌿 Umwelt, 🏘 Charakter, 💰 Kasse) und passen in eine Reihe.
+- Charakter wird aus dem Spielstand berechnet (nichts Neues zu speichern).
+
+### Elfte Stufe: Fahrradverleih (Version 0.13)
+
+Vom Nutzer im Chat abgenommen am 24.12.2026 (siehe oben).
+
+- **Fahrradverleih** in der Gruppe „Wege“: 1 Kachel, braucht wie ein Haus einen Weg daneben.
+  Kosten 150.000 €, Unterhalt 1.000 € im Monat. **30 Räder** je Verleih, **2 Stellen** für
+  Einheimische.
+- **Ausleihen:** Gäste, deren Unterkunft höchstens 20 Kacheln (über die Wege gezählt: Luftlinie in
+  Kacheln) von einem Verleih entfernt ist, leihen morgens beim ersten Losgehen (Strand oder
+  Spaziergang) ein Rad für den Tag, solange Räder frei sind. Jedes Paar zahlt die **Radmiete**
+  (neuer Regler, 5–20 € je Rad und Tag, Start 10 €; Einnahme „Radmiete“) für beide Räder.
+- **Schneller:** Mit Rad sind Gäste auf Wegen **3× so schnell** (querfeldein nicht). Beim Ankommen
+  mit Koffer und beim Abreisen fahren sie nicht.
+- **Laune:** Gäste mit Rad bekommen „Fahrrad +3“.
+- **Karte:** Der Verleih ist ein kleines Haus mit Rädern davor; Gäste mit Rad sieht man mit einem
+  kleinen Rad unter der Figur.
+- **Infofenster:** Verleih zeigt „Räder verliehen: X / 30“; ein Gast mit Rad zeigt „Fahrrad: ja“.
+- Gespeichert wird der Verleih wie ein Haus und bei den Gästen, ob sie heute ein Rad haben.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -783,6 +828,11 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   Arbeit Spaziergang; Laune mit „Arbeit“ bzw. „keine Arbeit“.
 - **TW-AK-50** (Stufe 0.11) Zuzug bei freien Stellen und Zimmern per Fähre; Wegzug nach 7 Tagen
   schlechter Laune; Umzug bei zu vielen vermieteten Zimmern; alles wird gespeichert.
+- **TW-AK-51** (Stufe 0.12) Charakter-Balken mit Abzügen nach der Tabelle; Startort 100; Wirkung
+  auf Buchungen, Gäste- und Einheimischen-Laune; Bau-Hinweis bei Ferienhaus und Hotel; auf dem
+  Handy fünf Balken in einer Reihe.
+- **TW-AK-52** (Stufe 0.13) Fahrradverleih bauen; Gäste in der Nähe leihen Räder (höchstens 30),
+  zahlen Radmiete und sind auf Wegen 3× so schnell; Laune „Fahrrad“; Infofenster; gespeichert.
 
 ## Offene Punkte
 
