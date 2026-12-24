@@ -34,3 +34,4 @@ Dieses Repo wird **spec-driven** entwickelt:
 | [games/wichtelhaus.md](games/wichtelhaus.md)       | Spiel 10: Wichtelhaus (ruhiges Puppenhaus-Spiel)        | Abgenommen |
 | [games/kabelsalat.md](games/kabelsalat.md)         | Spiel 11: Kabelsalat (Elektronik-Baukasten)             | Umgesetzt  |
 | [games/knobel-insel.md](games/knobel-insel.md)     | Spiel 12: Knobel-Insel (Algorithmus-Rätsel)             | Abgenommen |
+| [games/toewerland.md](games/toewerland.md)         | Spiel 13: Töwerland (Aufbauspiel Juist)                 | Abgenommen |

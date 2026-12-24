@@ -1,0 +1,29 @@
+{
+  "slug": "toewerland",
+  "title": "Töwerland",
+  "description": "Werde Bürgermeister von Juist: Baue Hafen, Häuser und Strand und plane die Fähren nach Ebbe und Flut.",
+  "thumbnail": "thumbnail.png",
+  "controls": {
+    "keyboard": true,
+    "touch": true
+  },
+  "status": "published",
+  "order": 130,
+  "addedAt": "2026-12-20",
+  "version": "0.14.0",
+  "changelog": [
+    {
+      "version": "0.14.0",
+      "date": "2026-12-24",
+      "time": "13:30",
+      "items": [
+        "Neu auf Dampf: Töwerland! Du bist Bürgermeisterin oder Bürgermeister der Nordseeinsel Juist.",
+        "Die Karte ist das echte Juist, und Ebbe und Flut kommen nach den echten Gezeiten.",
+        "Plane die Fähren nach dem Wasserstand: Bei Ebbe liegt das Schiff im Watt fest!",
+        "Baue Wege, Häuser, Hafen, Strandkörbe und einen Fahrradverleih für Gäste und Einheimische.",
+        "Fünf Balken zeigen, wie es Gästen, Einheimischen, Umwelt, Charakter und Kasse geht.",
+        "Noch eine Vorschau: Probier alles aus und schreib uns per Feedback, was dir fehlt!"
+      ]
+    }
+  ]
+}

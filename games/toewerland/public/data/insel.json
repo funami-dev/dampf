@@ -1,0 +1,62 @@
+{
+  "w": 1154,
+  "h": 238,
+  "tile": 15.0,
+  "angleDeg": 5.619,
+  "center": [6.985759, 53.676769],
+  "terrain": [
+    "See",
+    "Priel",
+    "Watt",
+    "Strand",
+    "Düne",
+    "Salzwiese",
+    "Wiese",
+    "Gebüsch",
+    "Süßwasser"
+  ],
+  "heights": "geschätzt aus OSM-Flächen",
+  "attribution": "© OpenStreetMap-Mitwirkende (ODbL), über Overture Maps",
+  "pois": {
+    "hafen": [662, 120],
+    "ort": [616, 81]
+  },
+  "labels": [
+    {
+      "name": "Haakdünen",
+      "tile": [163, 94]
+    },
+    {
+      "name": "Billriff",
+      "tile": [168, 106]
+    },
+    {
+      "name": "Domäne Bill",
+      "tile": [238, 102]
+    },
+    {
+      "name": "Bill",
+      "tile": [275, 87]
+    },
+    {
+      "name": "Hammersee",
+      "tile": [376, 87]
+    },
+    {
+      "name": "Juist",
+      "tile": [616, 81]
+    },
+    {
+      "name": "Hafen Juist",
+      "tile": [647, 110]
+    },
+    {
+      "name": "Juister Watt",
+      "tile": [919, 133]
+    },
+    {
+      "name": "Kalfamer",
+      "tile": [1086, 104]
+    }
+  ]
+}
