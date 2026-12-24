@@ -7,142 +7,22 @@
     "keyboard": true,
     "touch": true
   },
-  "status": "draft",
+  "status": "published",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "changelog": [
     {
-      "version": "0.13.0",
+      "version": "0.14.0",
       "date": "2026-12-24",
-      "time": "14:00",
+      "time": "13:30",
       "items": [
-        "Neu: Fahrradverleih – Gäste in der Nähe leihen Räder und sind auf Wegen 3× so schnell",
-        "Räder bringen Radmiete in die Kasse und gute Laune",
-        "Der Verleih ist auch ein Arbeitsplatz für 2 Einheimische"
-      ]
-    },
-    {
-      "version": "0.12.0",
-      "date": "2026-12-24",
-      "time": "14:00",
-      "items": [
-        "Neuer Balken: Charakter – zu viele Ferienhäuser, Hotels oder Gästebetten schaden der Insel",
-        "Eng gebaute Häuser ohne Grün senken den Charakter",
-        "Auf dem Handy zeigen die Balken jetzt kleine Bilder statt Namen"
-      ]
-    },
-    {
-      "version": "0.11.0",
-      "date": "2026-12-24",
-      "time": "10:00",
-      "items": [
-        "Die Einheimischen sind jetzt echte Menschen mit Namen, Wohnung und Arbeit",
-        "Morgens gehen sie zur Arbeit, nachmittags wieder nach Hause",
-        "Arbeit macht froh – wer keine hat, ist schlechter gelaunt",
-        "Gibt es freie Stellen und Zimmer, ziehen neue Leute mit der Fähre zu",
-        "Wer lange schlechte Laune hat, zieht weg"
-      ]
-    },
-    {
-      "version": "0.10.0",
-      "date": "2026-12-22",
-      "time": "15:00",
-      "items": [
-        "Neuer Balken: Umwelt – Häuser und Wege in Dünen und Salzwiesen schaden der Natur",
-        "Bohlenwege schonen den Boden, Pflaster schadet am meisten",
-        "Beim Bauen siehst du, wie viel Umwelt es kostet",
-        "Schöne Natur freut Gäste und Einheimische und lockt mehr Gäste an"
-      ]
-    },
-    {
-      "version": "0.9.0",
-      "date": "2026-12-22",
-      "time": "13:00",
-      "items": [
-        "Gäste und Einheimische haben jetzt Laune – mit Gesicht und Gründen",
-        "Oben zeigen Balken, wie zufrieden Gäste und Einheimische sind (im Modus Wirtschaft auch die Kasse)",
-        "Tippe auf einen Balken, um zu sehen, was hilft und was stört",
-        "Zufriedene Gäste erzählen es weiter: dann buchen mehr"
-      ]
-    },
-    {
-      "version": "0.8.0",
-      "date": "2026-12-22",
-      "time": "10:30",
-      "items": [
-        "Neu: der Strand! Baue Strandübergänge und Strandabschnitte",
-        "Strandkörbe zum Mieten und eine Badeaufsicht mit Fahne",
-        "Gäste gehen von Frühling bis Herbst an den Strand",
-        "Mehr Strand lockt mehr Gäste auf die Insel"
-      ]
-    },
-    {
-      "version": "0.7.0",
-      "date": "2026-12-21",
-      "time": "15:30",
-      "items": [
-        "Im Modus Wirtschaft hast du jetzt eine Kasse mit 15 Millionen Euro",
-        "Bauen und Schiffe kosten Geld, Gäste bringen Fahrpreis, Kurtaxe und Hafengebühr",
-        "Mit dem Knopf „Geld“ stellst du die Preise ein – zu teuer, und es kommen weniger Gäste",
-        "Jede Spielwoche gibt es einen Monatsbericht"
-      ]
-    },
-    {
-      "version": "0.6.0",
-      "date": "2026-12-21",
-      "time": "12:30",
-      "items": [
-        "Gäste kommen mit der Fähre und laufen über die Wege zu ihrem Zimmer",
-        "Tippe auf einen Gast: Name, Unterkunft und wie viele Nächte er bleibt",
-        "Tippe auf ein Wohnhaus und stell ein, wie viele Zimmer du vermietest",
-        "Oben siehst du Einheimische, Gäste und freie Betten"
-      ]
-    },
-    {
-      "version": "0.5.0",
-      "date": "2026-12-21",
-      "time": "09:30",
-      "items": [
-        "Der Hafen ist da: Baue Anleger im Hafenbecken",
-        "Die Inselexpress 1 fährt los – du siehst sie auf der Karte",
-        "Fahrplan: Plane die Fahrten in den grünen Tide-Fenstern",
-        "Neue Bauleiste mit Gruppen für Wege, Häuser und Hafen"
-      ]
-    },
-    {
-      "version": "0.4.0",
-      "date": "2026-12-20",
-      "time": "22:32",
-      "items": [
-        "Startbildschirm: neues Spiel mit deinem Namen, Kreativ oder Wirtschaft",
-        "Du startest mit einem kleinen Ort: Weg vom Hafen, 10 Häuser und ein Hotel",
-        "Speichern: automatisch und in 3 Speicherplätzen"
-      ]
-    },
-    {
-      "version": "0.3.0",
-      "date": "2026-12-20",
-      "time": "19:30",
-      "items": [
-        "Bauen! Sandweg, Pflasterweg und Bohlenweg ziehen",
-        "Wohnhäuser und Ferienhäuser an die Wege setzen",
-        "Abreißen, und ein Hinweis, wenn etwas nicht geht"
-      ]
-    },
-    {
-      "version": "0.2.0",
-      "date": "2026-12-20",
-      "time": "15:45",
-      "items": ["Ebbe und Flut jetzt aus echten Messwerten vom Pegel Norderney"]
-    },
-    {
-      "version": "0.1.0",
-      "date": "2026-12-20",
-      "time": "14:00",
-      "items": [
-        "Vorschau: die ganze Insel Juist zum Ansehen",
-        "Ebbe und Flut nach echten Gezeiten, das Watt fällt trocken"
+        "Neu auf Dampf: Töwerland! Du bist Bürgermeisterin oder Bürgermeister der Nordseeinsel Juist.",
+        "Die Karte ist das echte Juist, und Ebbe und Flut kommen nach den echten Gezeiten.",
+        "Plane die Fähren nach dem Wasserstand: Bei Ebbe liegt das Schiff im Watt fest!",
+        "Baue Wege, Häuser, Hafen, Strandkörbe und einen Fahrradverleih für Gäste und Einheimische.",
+        "Fünf Balken zeigen, wie es Gästen, Einheimischen, Umwelt, Charakter und Kasse geht.",
+        "Noch eine Vorschau: Probier alles aus und schreib uns per Feedback, was dir fehlt!"
       ]
     }
   ]
