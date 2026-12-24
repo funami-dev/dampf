@@ -1,0 +1,190 @@
+/**
+ * Baut das Töwerland-Handbuch (Spec Töwerland, „Handbuch (Version 0.15)“):
+ *   npm run handbuch -w games/toewerland                 Spielbilder neu aufnehmen, Seite und PDF bauen
+ *   npm run handbuch -w games/toewerland -- --ohne-bilder  nur Seite und PDF (Bilder bleiben)
+ * Ergebnis in public/handbuch/ (index.html, toewerland-handbuch.pdf, bilder/, schrift/).
+ */
+import { spawn, execSync } from "node:child_process";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium, type Page } from "@playwright/test";
+import { format, resolveConfig } from "prettier";
+import type { DebugHooks } from "../debug.ts";
+import { BILDER, handbuch, type Bild, type GameManifest } from "./inhalt.ts";
+
+const game = join(import.meta.dirname, "../..");
+const root = join(game, "../..");
+const out = join(game, "public/handbuch");
+const PORT = 4398;
+
+mkdirSync(join(out, "bilder"), { recursive: true });
+mkdirSync(join(out, "schrift"), { recursive: true });
+const fonts = join(root, "node_modules/@fontsource");
+copyFileSync(
+  join(fonts, "press-start-2p/files/press-start-2p-latin-400-normal.woff2"),
+  join(out, "schrift/press-start-2p.woff2"),
+);
+for (const w of [400, 600])
+  copyFileSync(
+    join(fonts, `fredoka/files/fredoka-latin-${w}-normal.woff2`),
+    join(out, `schrift/fredoka-${w}.woff2`),
+  );
+
+if (!process.argv.includes("--ohne-bilder")) await bilder();
+
+const manifest = JSON.parse(readFileSync(join(game, "game.json"), "utf8")) as GameManifest;
+const css = readFileSync(join(import.meta.dirname, "handbuch.css"), "utf8");
+const { html, stamp } = handbuch(manifest, css);
+const htmlFile = join(out, "index.html");
+// formatiert, damit `prettier --check` im Lint durchläuft
+writeFileSync(htmlFile, await format(html, { ...(await resolveConfig(htmlFile)), parser: "html" }));
+
+const browser = await chromium.launch();
+const page = await browser.newPage();
+await page.goto(pathToFileURL(htmlFile).href);
+await page.evaluate(() => document.fonts.ready);
+await page.waitForLoadState("networkidle");
+await page.pdf({
+  path: join(out, "toewerland-handbuch.pdf"),
+  printBackground: true,
+  preferCSSPageSize: true,
+  displayHeaderFooter: true,
+  headerTemplate: "<span></span>",
+  footerTemplate: `<div style="font:8px sans-serif;color:#777;width:100%;text-align:center">Töwerland – Handbuch · Version ${manifest.version} · Seite <span class="pageNumber"></span> von <span class="totalPages"></span></div>`,
+});
+await browser.close();
+console.log(`✓ Handbuch ${manifest.version} (Stand ${stamp}) in ${out}`);
+
+/** Spielbilder aus dem gebauten Spiel aufnehmen */
+async function bilder() {
+  execSync("npx vite build", { cwd: game, stdio: "inherit" });
+  const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], {
+    cwd: game,
+    stdio: "ignore",
+  });
+  const url = `http://localhost:${PORT}/games/toewerland/`;
+  for (let i = 0; i < 60; i++) {
+    if (
+      await fetch(url).then(
+        (r) => r.ok,
+        () => false,
+      )
+    )
+      break;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    await aufnehmen(page, `${url}?e2e`);
+  } finally {
+    await browser.close();
+    server.kill();
+  }
+}
+
+async function aufnehmen(page: Page, url: string) {
+  type W = { __dampf: DebugHooks };
+  /** Debug-Haken des Spiels aufrufen (ohne Funktionen zu übertragen) */
+  const call = <K extends keyof DebugHooks>(m: K, ...a: unknown[]) =>
+    page.evaluate(
+      ([name, args]) => {
+        const d = (window as unknown as W).__dampf as unknown as Record<
+          string,
+          (...x: unknown[]) => unknown
+        >;
+        return d[name as string]!(...(args as unknown[]));
+      },
+      [m, a] as const,
+    ) as Promise<ReturnType<DebugHooks[K]>>;
+  const state = () => call("state");
+  const wait = async (ok: () => Promise<boolean>, what: string) => {
+    for (let i = 0; i < 100; i++) {
+      if (await ok()) return;
+      await page.waitForTimeout(100);
+    }
+    throw new Error(`Handbuch-Bilder: ${what} klappt nicht`);
+  };
+  const shot = async (b: Bild) => {
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: join(out, "bilder", `${b}.jpg`), type: "jpeg", quality: 80 });
+    console.log(`  Bild: ${BILDER[b]}`);
+  };
+  const lookAt = async (x: number, y: number) => {
+    await call("view", x, y, 2);
+    await wait(async () => {
+      const c = (await state()).center;
+      return c.x === x && c.y === y;
+    }, "Kamera");
+  };
+  const click = async (p: { x: number; y: number } | null) => {
+    if (!p) throw new Error("Handbuch-Bilder: Figur nicht gefunden");
+    await page.mouse.click(p.x, p.y);
+  };
+  const testid = (id: string) => page.getByTestId(id);
+
+  await page.goto(url);
+  await wait(() => call("ready"), "Laden");
+  await shot("start");
+
+  await testid("start-neu").click();
+  await testid("neu-los").click();
+  await testid("tempo-0").click();
+
+  // Einheimische auf dem Weg zur Arbeit (7:55 Uhr)
+  await call("skip", 115);
+  await wait(async () => (await state()).visibleLocals.length > 0, "Einheimische");
+  const v = (await state()).visibleLocals[0]!;
+  await lookAt(Math.round(v.x), Math.round(v.y));
+  await click(await call("localClient", v.id));
+  await testid("info").waitFor();
+  await shot("einheimisch");
+  await testid("info-zu").click();
+
+  // Fahrplan mit Vorschlag
+  await testid("fahrplan-knopf").click();
+  await testid("fahrplan-vorschlag").click();
+  await shot("fahrplan");
+  await testid("fahrplan-zu").click();
+
+  // ein Gast auf der Insel
+  const pier = (await state()).piers[0]!;
+  await lookAt(pier.x, pier.y);
+  let g: { x: number; y: number } | null = null;
+  for (let i = 0; i < 300 && !g; i++) {
+    await call("skip", 5);
+    for (const id of (await state()).visibleGuests) {
+      const p = await call("guestClient", id);
+      if (p && p.x > 200 && p.x < 1080 && p.y > 150 && p.y < 600) g = p;
+    }
+  }
+  if (!g) throw new Error("Handbuch-Bilder: kein Gast zu sehen");
+  await click(g);
+  await testid("info").waitFor();
+  await shot("gast");
+  await testid("info-zu").click();
+
+  // der Ort mit Kopfzeile und Balken
+  await lookAt(616, 82);
+  await shot("ort");
+
+  await testid("balken-gaeste").click();
+  await testid("balken-gruende").waitFor();
+  await shot("balken");
+  await testid("balken-gaeste").click();
+
+  await testid("geld-knopf").click();
+  await testid("geld").waitFor();
+  await shot("geld");
+  await testid("geld-zu").click();
+
+  // Bauen: Wohnhaus mit grüner Vorschau
+  const site = (await call("houseSite"))!;
+  await lookAt(site.x, site.y);
+  await testid("gruppe-haeuser").click();
+  await testid("bau-wohnhaus").click();
+  const c = await call("tileToClient", site.x, site.y);
+  await page.mouse.move(c.x, c.y);
+  await shot("bauen");
+}

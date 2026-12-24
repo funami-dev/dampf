@@ -10,8 +10,19 @@
   "status": "published",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "changelog": [
+    {
+      "version": "0.15.0",
+      "date": "2026-12-24",
+      "time": "17:30",
+      "items": [
+        "Neu: das Töwerland-Handbuch als Webseite und als PDF zum Ausdrucken!",
+        "Du findest es im Menü (☰) unter „📖 Handbuch“.",
+        "Es erklärt Bauen, Fähren, Gäste, Einheimische, Geld und die fünf Balken – mit Bildern und Preistabellen.",
+        "Das Handbuch wächst mit: Neue Funktionen und Fehlerbehebungen stehen dort gleich mit drin."
+      ]
+    },
     {
       "version": "0.14.0",
       "date": "2026-12-24",

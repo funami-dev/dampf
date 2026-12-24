@@ -1,14 +1,14 @@
 import type { Tool } from "../logic/build.ts";
 import type { BuildTool } from "../logic/tool.ts";
 
-interface Group {
+export interface Group {
   id: string;
   icon: string;
   name: string;
   tools: [Tool, string, string][];
 }
 
-const GROUPS: Group[] = [
+export const GROUPS: Group[] = [
   {
     id: "wege",
     icon: "🟫",

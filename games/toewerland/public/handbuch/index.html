@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="handbuch-stand" content="fdb8fb2d" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Handbuch – Töwerland</title>
+    <style>
+      /* Töwerland-Handbuch: Webseite (hell, gut lesbar) und A4-PDF aus derselben Seite */
+      @font-face {
+        font-family: "Press Start 2P";
+        src: url("schrift/press-start-2p.woff2");
+      }
+      @font-face {
+        font-family: Fredoka;
+        font-weight: 400;
+        src: url("schrift/fredoka-400.woff2");
+      }
+      @font-face {
+        font-family: Fredoka;
+        font-weight: 600;
+        src: url("schrift/fredoka-600.woff2");
+      }
+      :root {
+        --bg: #121a26;
+        --panel: #213246;
+        --accent: #66c0f4;
+        --warm: #f4b266;
+        --sand: #f6efe0;
+        --ink: #1c2633;
+        --line: #d9cfbb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        background: var(--sand);
+        color: var(--ink);
+        font:
+          17px/1.55 Fredoka,
+          system-ui,
+          sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 50rem;
+        padding: 0 1rem 3rem;
+        overflow-wrap: break-word;
+      }
+      a {
+        color: #1e6fa8;
+      }
+      h1,
+      h2 {
+        font-family: "Press Start 2P", ui-monospace, monospace;
+        font-weight: 400;
+        line-height: 1.35;
+      }
+      .titel {
+        background: var(--bg) url("bilder/ort.jpg") center / cover;
+        color: #fff;
+        margin: 0 -1rem 1.5rem;
+        padding: 1rem 1.25rem 1.5rem;
+        border-radius: 0 0 1rem 1rem;
+        box-shadow: inset 0 0 0 100vmax rgb(18 26 38 / 55%);
+      }
+      .titel h1 {
+        font-size: clamp(1.4rem, 6vw, 2.4rem);
+        margin: 2.5rem 0 0.5rem;
+        color: var(--warm);
+        text-shadow: 3px 3px 0 #000;
+      }
+      .titel .unter {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin: 0;
+      }
+      .titel .stand {
+        margin: 0.75rem 0 0;
+        font-size: 0.9rem;
+        opacity: 0.9;
+      }
+      .oben {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        justify-content: space-between;
+        margin: 0;
+      }
+      .oben a {
+        color: #fff;
+        text-decoration: none;
+        font-weight: 600;
+        padding: 0.4rem 0.8rem;
+        border-radius: 0.5rem;
+        background: rgb(255 255 255 / 15%);
+      }
+      .oben a.pdf {
+        background: var(--warm);
+        color: var(--ink);
+      }
+      nav.inhalt {
+        background: #fff;
+        border: 2px solid var(--line);
+        border-radius: 0.75rem;
+        padding: 0.5rem 1.25rem;
+      }
+      nav.inhalt h2 {
+        font-size: 0.9rem;
+      }
+      nav.inhalt ol {
+        columns: 2 14rem;
+        margin: 0 0 0.75rem;
+        padding-left: 1.4rem;
+      }
+      section h2 {
+        font-size: 1.05rem;
+        margin: 2.5rem 0 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 3px solid var(--warm);
+      }
+      section h2 span {
+        display: inline-block;
+        min-width: 2.2rem;
+        padding: 0.3rem 0.4rem;
+        margin-right: 0.3rem;
+        background: var(--panel);
+        color: var(--accent);
+        border-radius: 0.4rem;
+        text-align: center;
+      }
+      h3 {
+        font-size: 1.15rem;
+        margin: 1.5rem 0 0.5rem;
+      }
+      .datum {
+        font-weight: 400;
+        font-size: 0.9rem;
+        color: #5d6b78;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0.75rem 0;
+        background: #fff;
+        font-size: 0.95rem;
+      }
+      .tabelle {
+        overflow-x: auto;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 0.35rem 0.55rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--panel);
+        color: #fff;
+        font-weight: 600;
+      }
+      tbody tr:nth-child(even) {
+        background: #fbf7ee;
+      }
+      figure {
+        margin: 1rem 0;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.6rem;
+        border: 3px solid var(--panel);
+      }
+      figcaption {
+        font-size: 0.9rem;
+        color: #5d6b78;
+        margin-top: 0.3rem;
+      }
+      aside {
+        border-radius: 0.6rem;
+        padding: 0.6rem 0.9rem;
+        margin: 1rem 0;
+      }
+      aside.tipp {
+        background: #e3f3fd;
+        border-left: 6px solid var(--accent);
+      }
+      aside.gross {
+        background: #fdf0dd;
+        border-left: 6px solid var(--warm);
+      }
+      .klein {
+        font-size: 0.85rem;
+        color: #5d6b78;
+      }
+      footer {
+        margin-top: 3rem;
+        font-size: 0.85rem;
+        color: #5d6b78;
+        text-align: center;
+      }
+
+      @page {
+        size: A4;
+        margin: 14mm 14mm 16mm;
+      }
+      @media print {
+        html {
+          font-size: 11pt;
+          background: #fff;
+        }
+        body {
+          max-width: none;
+          padding: 0;
+        }
+        .oben {
+          display: none;
+        }
+        .titel {
+          margin: 0 0 1rem;
+          padding: 6rem 1.5rem 2rem;
+          border-radius: 0.75rem;
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        nav.inhalt {
+          break-after: page;
+        }
+        section {
+          break-before: page;
+        }
+        section#willkommen {
+          break-before: auto;
+        }
+        h2,
+        h3 {
+          break-after: avoid;
+        }
+        figure,
+        aside,
+        tr {
+          break-inside: avoid;
+        }
+        figure img {
+          max-height: 78mm;
+          object-fit: cover;
+        }
+        .tabelle {
+          overflow: visible;
+        }
+        th,
+        tbody tr:nth-child(even),
+        section h2 span,
+        aside {
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="titel">
+      <p class="oben">
+        <a href="../" class="zurueck" data-testid="handbuch-zurueck">← Zurück zum Spiel</a>
+        <a href="toewerland-handbuch.pdf" class="pdf" data-testid="handbuch-pdf" download
+          >Als PDF herunterladen</a
+        >
+      </p>
+      <h1>Töwerland</h1>
+      <p class="unter">Bürgermeister von Juist – Das Handbuch</p>
+      <p class="stand" data-testid="handbuch-stand">Stand: Version 0.15.0 vom 24.12.2026</p>
+    </header>
+    <nav class="inhalt">
+      <h2>Inhalt</h2>
+      <ol>
+        <li><a href="#willkommen">Willkommen auf Juist</a></li>
+        <li><a href="#start">Spiel starten und speichern</a></li>
+        <li><a href="#bedienung">Bedienung</a></li>
+        <li><a href="#tide">Die Insel und Ebbe und Flut</a></li>
+        <li><a href="#hafen">Hafen, Schiffe und Fahrplan</a></li>
+        <li><a href="#bauen">Bauen</a></li>
+        <li><a href="#gaeste">Gäste</a></li>
+        <li><a href="#einheimische">Einheimische</a></li>
+        <li><a href="#geld">Geld</a></li>
+        <li><a href="#balken">Die fünf Balken</a></li>
+        <li><a href="#tipps">Tipps für Bürgermeisterinnen und Bürgermeister</a></li>
+        <li><a href="#neu">Was ist neu?</a></li>
+        <li><a href="#quellen">Quellen</a></li>
+      </ol>
+    </nav>
+    <main>
+      <section id="willkommen">
+        <h2><span>1</span> Willkommen auf Juist</h2>
+        <p>
+          In <strong>Töwerland</strong> bist du Bürgermeisterin oder Bürgermeister der Nordseeinsel
+          Juist. Die Insel heißt bei den Leuten dort „Töwerland“, das heißt Zauberland. Die Karte
+          ist das echte Juist, und Ebbe und Flut kommen wie in echt.
+        </p>
+        <p>
+          Du baust Wege, Häuser, Hafen und Strand, planst die Fähren nach dem Wasserstand und sorgst
+          dafür, dass Gäste und Einheimische gern auf der Insel sind. Es gibt kein Verlieren und
+          keine Aufgaben: Dein Ziel ist, dass <strong>alle Balken im Gleichgewicht</strong> sind –
+          Gäste, Einheimische, Umwelt, Charakter und (im Modus Wirtschaft) die Kasse.
+        </p>
+        <figure>
+          <img
+            src="bilder/ort.jpg"
+            alt="Der Startort mit Kopfzeile, Pegel und Balken"
+            loading="lazy"
+          />
+          <figcaption>Der Startort mit Kopfzeile, Pegel und Balken</figcaption>
+        </figure>
+      </section>
+      <section id="start">
+        <h2><span>2</span> Spiel starten und speichern</h2>
+        <p>
+          Auf dem Startbildschirm wählst du <strong>Weiterspielen</strong>,
+          <strong>Neues Spiel</strong> oder <strong>Laden</strong>.
+        </p>
+        <ul>
+          <li><strong>Kreativ:</strong> Bauen kostet nichts, es gibt keine Kasse.</li>
+          <li>
+            <strong>Wirtschaft:</strong> Du startest mit 15,0 Mio. € in der Kasse. Bauen, Schiffe
+            und Unterhalt kosten Geld.
+          </li>
+        </ul>
+        <p>
+          Jedes Spiel beginnt im gleichen <strong>Startort</strong>: 9 Wohnhäuser und ein kleines
+          Hotel an einem Sandweg, ein kleiner Anleger mit der Fähre Inselexpress 1 und ein
+          Strandabschnitt mit Übergang.
+        </p>
+        <p>
+          Das Spiel speichert alle 2 Spieltage von selbst, beim Verlassen der Seite und wenn du im
+          Menü (☰) auf <strong>Speichern</strong> tippst. Es gibt 3 Speicherplätze.
+        </p>
+        <figure>
+          <img src="bilder/start.jpg" alt="Der Startbildschirm" loading="lazy" />
+          <figcaption>Der Startbildschirm</figcaption>
+        </figure>
+      </section>
+      <section id="bedienung">
+        <h2><span>3</span> Bedienung</h2>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Was</th>
+                <th>Maus und Tastatur</th>
+                <th>Finger</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Karte verschieben</td>
+                <td>Ziehen, Pfeiltasten oder W A S D</td>
+                <td>Mit einem Finger ziehen</td>
+              </tr>
+              <tr>
+                <td>Zoomen</td>
+                <td>Mausrad oder + und −</td>
+                <td>Zwei Finger oder + und −</td>
+              </tr>
+              <tr>
+                <td>Pause</td>
+                <td>Leertaste</td>
+                <td>Knopf ▮▮</td>
+              </tr>
+              <tr>
+                <td>Tempo</td>
+                <td>1, 2, 3</td>
+                <td>Knöpfe 1×, 2×, 4×</td>
+              </tr>
+              <tr>
+                <td>Fahrplan</td>
+                <td>Taste F</td>
+                <td>Knopf Fahrplan</td>
+              </tr>
+              <tr>
+                <td>Menü / Werkzeug weglegen</td>
+                <td>Esc</td>
+                <td>Knopf ☰</td>
+              </tr>
+              <tr>
+                <td>Haus oder Figur ansehen</td>
+                <td>Anklicken</td>
+                <td>Antippen</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Ein Spieltag dauert ein paar Minuten. Ein <strong>Monat</strong> im Spiel ist eine
+          Spielwoche (7 Tage).
+        </p>
+      </section>
+      <section id="tide">
+        <h2><span>4</span> Die Insel und Ebbe und Flut</h2>
+        <p>
+          Zweimal am Tag kommt das Wasser (Flut) und geht wieder (Ebbe). Oben links steht der
+          <strong>Pegel</strong> mit einem Pfeil (steigt ↑ oder fällt ↓) und die Zeiten von Hoch-
+          und Niedrigwasser. Bei Ebbe fällt das Watt trocken – dann kann keine Fähre fahren.
+        </p>
+        <p>
+          Auf der Karte gibt es Strand, Dünen, Salzwiesen, Wiesen und Gebüsch. Die
+          <strong>Ruhezonen</strong> des Nationalparks sind tabu: Dort darfst du nichts bauen. Wenn
+          du ein Werkzeug in der Hand hast, sind sie rot markiert.
+        </p>
+        <aside class="gross">
+          <strong>Für Große:</strong> Die Gezeiten werden aus echten Messwerten des Pegels Norderney
+          (PEGELONLINE) berechnet. Ein Schiff kann fahren, wenn das Wasser an der flachsten Stelle
+          der Fahrrinne mindestens so tief ist wie sein Tiefgang plus 30 cm.
+        </aside>
+      </section>
+      <section id="hafen">
+        <h2><span>5</span> Hafen, Schiffe und Fahrplan</h2>
+        <p>
+          Gäste kommen nur mit der Fähre aus Norddeich. Darum brauchst du einen
+          <strong>Anleger</strong> im Hafenbecken und einen <strong>Fahrplan</strong>.
+        </p>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Anleger</th>
+                <th>Liegeplätze</th>
+                <th>Preis</th>
+                <th>Unterhalt je Monat</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>klein</td>
+                <td>1</td>
+                <td>150.000 €</td>
+                <td>2.000 €</td>
+              </tr>
+              <tr>
+                <td>mittel</td>
+                <td>2</td>
+                <td>400.000 €</td>
+                <td>5.000 €</td>
+              </tr>
+              <tr>
+                <td>groß</td>
+                <td>4</td>
+                <td>1,0 Mio. €</td>
+                <td>10.000 €</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Im Fahrplan siehst du einen Tag von 0 bis 24 Uhr mit der Tidekurve. Die
+          <strong>grünen Fenster</strong> zeigen, wann das gewählte Schiff genug Wasser hat. Tippe
+          in ein grünes Fenster, um eine Fahrt anzulegen. Planen kannst du heute und die nächsten 2
+          Tage. <strong>Vorschlag</strong> füllt den Tag mit passenden Fahrten,
+          <strong>Wie gestern</strong> übernimmt die Fahrten vom Vortag.
+        </p>
+        <figure>
+          <img
+            src="bilder/fahrplan.jpg"
+            alt="Der Fahrplan mit Tidekurve und grünen Fenstern"
+            loading="lazy"
+          />
+          <figcaption>Der Fahrplan mit Tidekurve und grünen Fenstern</figcaption>
+        </figure>
+        <p>
+          Mit <strong>Schiff dazuholen</strong> bekommst du weitere Schiffe – so viele, wie du
+          Liegeplätze hast. Schnellboote brauchen 45 Minuten nach Norddeich.
+        </p>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Schiffe</th>
+                <th>Preis</th>
+                <th>Unterhalt</th>
+                <th>je Fahrt</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Töwi 1, Töwi 2, Töwi 3</td>
+                <td>1,0 Mio. €</td>
+                <td>8.000 €</td>
+                <td>100 €</td>
+              </tr>
+              <tr>
+                <td>Inselexpress 1, Inselexpress 2, Inselexpress 3</td>
+                <td>1,5 Mio. €</td>
+                <td>12.000 €</td>
+                <td>150 €</td>
+              </tr>
+              <tr>
+                <td>Frisia E-I, Frisia X, Frisia XI</td>
+                <td>4,0 Mio. €</td>
+                <td>25.000 €</td>
+                <td>300 €</td>
+              </tr>
+              <tr>
+                <td>Frisia IX, Frisia VI, Frisia II, Frisia I, Frisia IV, Frisia III</td>
+                <td>9,0 Mio. €</td>
+                <td>50.000 €</td>
+                <td>600 €</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>„Schiff abgeben“ bringt 50 % des Preises zurück.</p>
+        <aside class="tipp">
+          <strong>Tipp:</strong> Kleine Schnellboote haben wenig Tiefgang und können auch bei halber
+          Tide fahren. Große Fähren nehmen viele Gäste mit, brauchen aber viel Wasser.
+        </aside>
+      </section>
+      <section id="bauen">
+        <h2><span>6</span> Bauen</h2>
+        <p>
+          Unten ist die <strong>Bauleiste</strong>. Tippe eine Gruppe an, dann ein Werkzeug. Die
+          Kachel unter dem Werkzeug leuchtet <strong>grün</strong> (geht) oder
+          <strong>rot</strong> (geht nicht – ein Hinweis sagt warum). Der Hinweis nennt auch die
+          Kosten und was der Bau für Umwelt und Charakter bedeutet. Auf dem Handy bestätigst du mit
+          ✓.
+        </p>
+        <figure>
+          <img
+            src="bilder/bauen.jpg"
+            alt="Bauleiste mit Vorschau: grün heißt „geht“"
+            loading="lazy"
+          />
+          <figcaption>Bauleiste mit Vorschau: grün heißt „geht“</figcaption>
+        </figure>
+        <h3>🟫 Wege</h3>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Werkzeug</th>
+                <th>Preis</th>
+                <th>Unterhalt je Monat</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>🟫 Sandweg</td>
+                <td>200 € je Kachel</td>
+                <td>2 € je Kachel</td>
+              </tr>
+              <tr>
+                <td>⬜ Pflasterweg</td>
+                <td>1.000 € je Kachel</td>
+                <td>4 € je Kachel</td>
+              </tr>
+              <tr>
+                <td>🪵 Bohlenweg</td>
+                <td>600 € je Kachel</td>
+                <td>6 € je Kachel</td>
+              </tr>
+              <tr>
+                <td>🚲 Fahrradverleih</td>
+                <td>150.000 €</td>
+                <td>1.000 €</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>🏠 Häuser</h3>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Werkzeug</th>
+                <th>Preis</th>
+                <th>Unterhalt je Monat</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>🏠 Wohnhaus</td>
+                <td>250.000 €</td>
+                <td>500 €</td>
+              </tr>
+              <tr>
+                <td>🏡 Ferienhaus</td>
+                <td>300.000 €</td>
+                <td>800 €</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>⚓ Hafen</h3>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Werkzeug</th>
+                <th>Preis</th>
+                <th>Unterhalt je Monat</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>⚓ Anleger klein</td>
+                <td>150.000 €</td>
+                <td>2.000 €</td>
+              </tr>
+              <tr>
+                <td>⚓⚓ Anleger mittel</td>
+                <td>400.000 €</td>
+                <td>5.000 €</td>
+              </tr>
+              <tr>
+                <td>⚓⚓⚓ Anleger groß</td>
+                <td>1,0 Mio. €</td>
+                <td>10.000 €</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>🏖️ Strand</h3>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Werkzeug</th>
+                <th>Preis</th>
+                <th>Unterhalt je Monat</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>🪜 Strandübergang</td>
+                <td>20.000 €</td>
+                <td>200 €</td>
+              </tr>
+              <tr>
+                <td>🏖️ Strandabschnitt</td>
+                <td>50.000 €</td>
+                <td>1.000 €</td>
+              </tr>
+              <tr>
+                <td>🧺 Strandkorbverleih</td>
+                <td>80.000 €</td>
+                <td>1.500 €</td>
+              </tr>
+              <tr>
+                <td>🛟 Badeaufsicht</td>
+                <td>60.000 €</td>
+                <td>4.000 €</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>
+            <strong>Wege</strong> zieht man als Linie. Gäste gehen je Spielminute auf Sandweg 3, auf
+            Bohlenweg 4 und auf Pflasterweg 5 Kacheln weit.
+          </li>
+          <li>
+            <strong>Häuser</strong> brauchen einen Weg daneben. Ein Wohnhaus hat 4 Zimmer, 1 davon
+            ist am Anfang an Gäste vermietet. Ein Ferienhaus hat 3 Zimmer nur für Gäste. Jedes
+            Zimmer hat 2 Betten.
+          </li>
+          <li>
+            <strong>Strand:</strong> Erst ein Strandübergang neben dem Strand, dann ein
+            Strandabschnitt (10 Kacheln, höchstens 100 Gäste). Ein Strandkorbverleih stellt 50 Körbe
+            auf, die Badeaufsicht macht Gäste froh.
+          </li>
+          <li>
+            <strong>Fahrradverleih:</strong> 30 Räder für Gäste, die höchstens 20 Kacheln entfernt
+            wohnen. Mit Rad sind sie auf Wegen 3× so schnell.
+          </li>
+          <li><strong>🚧 Abriss</strong> kostet 10 % des Baupreises.</li>
+        </ul>
+        <aside class="tipp">
+          <strong>Tipp:</strong> Bohlenwege schonen Dünen und Salzwiesen. Pflaster ist schnell,
+          schadet der Natur aber am meisten.
+        </aside>
+      </section>
+      <section id="gaeste">
+        <h2><span>7</span> Gäste</h2>
+        <p>
+          Jede Nacht um 0 Uhr <strong>buchen</strong> neue Gäste freie Zimmer – immer zu zweit. Wie
+          viele, hängt von der Jahreszeit ab (Sommer 100 %, Frühling und Herbst 50 %, Winter 10 %
+          von 40 % der freien Zimmer), von den Preisen, vom Strand, vom Ruf (Gäste-Balken), von der
+          Umwelt und vom Charakter der Insel.
+        </p>
+        <p>
+          Die Gäste warten in Norddeich, bis eine Fähre kommt. Wer bis Mitternacht keinen Platz
+          bekommt, sagt ab. Gäste bleiben 3 bis 7 Nächte, gehen spazieren, an den Strand und leihen
+          Räder. Am Abreisetag gehen sie morgens zum Anleger.
+        </p>
+        <p>Höchstens 5.000 Menschen passen auf die Insel – dann steht oben „Insel voll“.</p>
+        <figure>
+          <img src="bilder/gast.jpg" alt="Ein Gast im Infofenster" loading="lazy" />
+          <figcaption>Ein Gast im Infofenster</figcaption>
+        </figure>
+        <h3>Laune der Gäste</h3>
+        <p>Jede Laune startet bei 60. Gründe kommen dazu:</p>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Grund</th>
+                <th>Wert</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Strandbesuch</td>
+                <td>+10</td>
+              </tr>
+              <tr>
+                <td>Strandkorb gemietet</td>
+                <td>+5</td>
+              </tr>
+              <tr>
+                <td>Badeaufsicht am Strand</td>
+                <td>+5</td>
+              </tr>
+              <tr>
+                <td>Fahrrad geliehen</td>
+                <td>+3</td>
+              </tr>
+              <tr>
+                <td>Strand war voll</td>
+                <td>−10</td>
+              </tr>
+              <tr>
+                <td>Kurzer Weg vom Anleger (bis 20 Kacheln)</td>
+                <td>+5</td>
+              </tr>
+              <tr>
+                <td>Langer Weg vom Anleger (über 40 / über 60 Kacheln)</td>
+                <td>−5 / −10</td>
+              </tr>
+              <tr>
+                <td>Warten am Anleger (je angefangene Stunde)</td>
+                <td>−5</td>
+              </tr>
+              <tr>
+                <td>Preise (teurer oder billiger als normal)</td>
+                <td>−20 bis +20</td>
+              </tr>
+              <tr>
+                <td>Natur (Umwelt-Balken)</td>
+                <td>−10 bis +6</td>
+              </tr>
+              <tr>
+                <td>Inselcharakter (Charakter-Balken)</td>
+                <td>−10 bis +6</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section id="einheimische">
+        <h2><span>8</span> Einheimische</h2>
+        <p>
+          In jedem Wohnhaus wohnen Einheimische – in jedem Zimmer, das nicht an Gäste vermietet ist,
+          eine Person. Jede hat einen Namen, eine Wohnung und (wenn es eine Stelle gibt) eine
+          Arbeit. Morgens gehen sie zur Arbeit, nachmittags zurück; wer keine Arbeit hat, geht
+          spazieren.
+        </p>
+        <figure>
+          <img
+            src="bilder/einheimisch.jpg"
+            alt="Eine Einheimische auf dem Weg zur Arbeit"
+            loading="lazy"
+          />
+          <figcaption>Eine Einheimische auf dem Weg zur Arbeit</figcaption>
+        </figure>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Arbeitsplatz</th>
+                <th>Stellen</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Anleger klein / mittel / groß</td>
+                <td>3 / 6 / 10</td>
+              </tr>
+              <tr>
+                <td>Schiff Töwi / Inselexpress / Frisia</td>
+                <td>2 / 3 / 6</td>
+              </tr>
+              <tr>
+                <td>Hotel</td>
+                <td>8</td>
+              </tr>
+              <tr>
+                <td>Ferienhaus</td>
+                <td>1</td>
+              </tr>
+              <tr>
+                <td>Zimmer vermieten (nur im eigenen Haus)</td>
+                <td>1</td>
+              </tr>
+              <tr>
+                <td>Strandkorbverleih / Badeaufsicht</td>
+                <td>3 / 2</td>
+              </tr>
+              <tr>
+                <td>Fahrradverleih</td>
+                <td>2</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>
+            <strong>Arbeit</strong> macht froh (+5), <strong>keine Arbeit</strong> nicht (−10).
+          </li>
+          <li>
+            <strong>Zuzug:</strong> Gibt es freie Stellen und freie Zimmer, ziehen nachts bis zu 5
+            neue Leute zu. Sie kommen mit der nächsten Fähre.
+          </li>
+          <li>
+            <strong>Wegzug:</strong> Wer 7 Tage hintereinander eine Laune unter 30 hat, zieht weg.
+          </li>
+          <li>
+            Vermietest du mehr Zimmer, muss jemand umziehen – in ein anderes Wohnhaus oder weg von
+            der Insel.
+          </li>
+        </ul>
+        <h3>Laune der Einheimischen</h3>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Grund</th>
+                <th>Wert</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Zimmer im eigenen Haus vermietet (je Zimmer über 1)</td>
+                <td>−10</td>
+              </tr>
+              <tr>
+                <td>Ferienhäuser oder Hotels in der Nähe (je Haus)</td>
+                <td>−5, höchstens −20</td>
+              </tr>
+              <tr>
+                <td>Viele Gäste (mehr als 2 / 4 je Einheimischem)</td>
+                <td>−10 / −20</td>
+              </tr>
+              <tr>
+                <td>Hoher Fahrpreis oder hohe Hafengebühr</td>
+                <td>je nach Preis</td>
+              </tr>
+              <tr>
+                <td>Natur leidet (Umwelt unter 70 / 50)</td>
+                <td>−5 / −10</td>
+              </tr>
+              <tr>
+                <td>Insel verliert ihren Charakter (unter 70 / 50)</td>
+                <td>−5 / −10</td>
+              </tr>
+              <tr>
+                <td>Arbeit</td>
+                <td>+5</td>
+              </tr>
+              <tr>
+                <td>keine Arbeit</td>
+                <td>−10</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section id="geld">
+        <h2><span>9</span> Geld</h2>
+        <p>
+          Im Modus Wirtschaft steht die Kasse oben (💰). Im Minus kannst du nichts Neues bauen, bis
+          wieder Geld da ist – verlieren kannst du nicht. Am Ende jedes Monats wird der Unterhalt
+          abgebucht und ein <strong>Monatsbericht</strong> erscheint.
+        </p>
+        <h3>Einnahmen</h3>
+        <ul>
+          <li>
+            <strong>Fahrpreise:</strong> zahlt jeder Gast bei der Anreise (Hin- und Rückfahrt).
+          </li>
+          <li><strong>Kurtaxe:</strong> zahlt jeder Gast für jede Nacht auf der Insel.</li>
+          <li><strong>Hafengebühren:</strong> zahlt jeder Fahrgast bei jeder Fahrt.</li>
+          <li>
+            <strong>Strandkorbmiete:</strong> zahlt jedes Gäste-Paar, das einen Strandkorb mietet
+            (je Tag).
+          </li>
+          <li><strong>Radmiete:</strong> zahlt jeder Gast, der ein Fahrrad leiht (je Tag).</li>
+        </ul>
+        <h3>Regler</h3>
+        <p>
+          Im Fenster <strong>Geld</strong> stellst du die Preise ein. Teurer bringt mehr Geld pro
+          Gast, aber weniger Gäste und schlechtere Laune.
+        </p>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Regler</th>
+                <th>Spanne</th>
+                <th>Start</th>
+                <th>gilt</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Kurtaxe</td>
+                <td>0,00 € bis 6,00 €</td>
+                <td>4,80 €</td>
+                <td>€ je Gast und Nacht</td>
+              </tr>
+              <tr>
+                <td>Fahrpreis</td>
+                <td>10 € bis 60 €</td>
+                <td>40 €</td>
+                <td>€ hin und zurück</td>
+              </tr>
+              <tr>
+                <td>Hafengebühr</td>
+                <td>0,00 € bis 5,00 €</td>
+                <td>1,00 €</td>
+                <td>€ je Fahrgast</td>
+              </tr>
+              <tr>
+                <td>Strandkorbmiete</td>
+                <td>5 € bis 20 €</td>
+                <td>12 €</td>
+                <td>€ je Korb und Tag</td>
+              </tr>
+              <tr>
+                <td>Radmiete</td>
+                <td>5 € bis 20 €</td>
+                <td>10 €</td>
+                <td>€ je Rad und Tag</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figure>
+          <img src="bilder/geld.jpg" alt="Das Geld-Fenster mit den Reglern" loading="lazy" />
+          <figcaption>Das Geld-Fenster mit den Reglern</figcaption>
+        </figure>
+      </section>
+      <section id="balken">
+        <h2><span>10</span> Die fünf Balken</h2>
+        <p>
+          Oben stehen die Balken von 0 bis 100. Der Pfeil zeigt, ob der Wert seit gestern steigt
+          (↑), fällt (↓) oder gleich bleibt (→). Antippen zeigt die wichtigsten Gründe.
+        </p>
+        <figure>
+          <img src="bilder/balken.jpg" alt="Ein Balken mit seinen Gründen" loading="lazy" />
+          <figcaption>Ein Balken mit seinen Gründen</figcaption>
+        </figure>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Balken</th>
+                <th>Woraus er sich ergibt</th>
+                <th>Was er bewirkt</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>🧳 Gäste</td>
+                <td>Durchschnitt der Laune aller Gäste auf der Insel</td>
+                <td>Ruf: mehr oder weniger Buchungen</td>
+              </tr>
+              <tr>
+                <td>👥 Einheimische</td>
+                <td>Durchschnitt der Laune aller Einheimischen</td>
+                <td>Schlechte Laune über Tage: Leute ziehen weg</td>
+              </tr>
+              <tr>
+                <td>🌿 Umwelt</td>
+                <td>Häuser und Wege in Dünen, Salzwiesen und Gebüsch, Bauen an Ruhezonen</td>
+                <td>Weniger Buchungen, Laune „Natur“ bei Gästen und Einheimischen</td>
+              </tr>
+              <tr>
+                <td>🏘 Charakter</td>
+                <td>Ferienhäuser, Hotels, Gästebetten je Einheimischem, eng gebaute Häuser</td>
+                <td>Weniger Buchungen, Laune „Inselcharakter“</td>
+              </tr>
+              <tr>
+                <td>💰 Kasse</td>
+                <td>Nur Wirtschaft: Ergebnis der letzten 4 Monate</td>
+                <td>Zeigt, ob das Geld reicht</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>🌿 Umwelt: was der Natur schadet</h3>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Grund</th>
+                <th>Abzug</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Haus auf Düne oder Salzwiese</td>
+                <td>−2 je Haus</td>
+              </tr>
+              <tr>
+                <td>Weg durch Düne, Salzwiese oder Gebüsch (je Kachel)</td>
+                <td>Pflaster −0,3, Sand −0,1, Bohlen −0,05</td>
+              </tr>
+              <tr>
+                <td>Bauen bis 3 Kacheln an einer Ruhezone</td>
+                <td>Haus −3, Weg −0,5</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="klein">
+          Im Spiel heißen die Gründe: Häuser in Dünen und Salzwiesen · Wege durch Dünen, Salzwiesen
+          und Gebüsch · Bauten nahe Ruhezonen.
+        </p>
+        <h3>🏘 Charakter: was die Insel verändert</h3>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Grund</th>
+                <th>Abzug</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Zu viele Ferienhäuser</td>
+                <td>−1 je Prozentpunkt über 20 % Ferienhäuser</td>
+              </tr>
+              <tr>
+                <td>Viele Hotels</td>
+                <td>−5 je Hotel ab dem 3.</td>
+              </tr>
+              <tr>
+                <td>Mehr Gästebetten als Einheimische</td>
+                <td>−10 je Bett über 2 je Einheimischem, höchstens −30</td>
+              </tr>
+              <tr>
+                <td>Zu wenig Grün zwischen Häusern</td>
+                <td>−1 je Haus mit 5 oder mehr bebauten Nachbarkacheln, höchstens −20</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section id="tipps">
+        <h2><span>11</span> Tipps für Bürgermeisterinnen und Bürgermeister</h2>
+        <ol>
+          <li>Plane zuerst den Fahrplan – ohne Fähre kommt kein Gast.</li>
+          <li>Baue Strandkorbverleih und Badeaufsicht: Gäste lieben den Strand.</li>
+          <li>Lass in jedem Wohnhaus genug Zimmer für Einheimische frei.</li>
+          <li>Sorge für Arbeit: Jeder neue Bau bringt Stellen.</li>
+          <li>Bohlenwege durch die Dünen, Pflaster nur im Ort.</li>
+          <li>Nicht zu viele Ferienhäuser auf einmal – sonst leidet der Charakter.</li>
+          <li>Schau oft auf die Pfeile der Balken: Ein ↓ zeigt früh, wo es hakt.</li>
+        </ol>
+      </section>
+      <section id="neu">
+        <h2><span>12</span> Was ist neu?</h2>
+        <h3>Version 0.15.0 <span class="datum">24.12.2026, 17:30 Uhr</span></h3>
+        <ul>
+          <li>Neu: das Töwerland-Handbuch als Webseite und als PDF zum Ausdrucken!</li>
+          <li>Du findest es im Menü (☰) unter „📖 Handbuch“.</li>
+          <li>
+            Es erklärt Bauen, Fähren, Gäste, Einheimische, Geld und die fünf Balken – mit Bildern
+            und Preistabellen.
+          </li>
+          <li>
+            Das Handbuch wächst mit: Neue Funktionen und Fehlerbehebungen stehen dort gleich mit
+            drin.
+          </li>
+        </ul>
+        <h3>Version 0.14.0 <span class="datum">24.12.2026, 13:30 Uhr</span></h3>
+        <ul>
+          <li>
+            Neu auf Dampf: Töwerland! Du bist Bürgermeisterin oder Bürgermeister der Nordseeinsel
+            Juist.
+          </li>
+          <li>Die Karte ist das echte Juist, und Ebbe und Flut kommen nach den echten Gezeiten.</li>
+          <li>Plane die Fähren nach dem Wasserstand: Bei Ebbe liegt das Schiff im Watt fest!</li>
+          <li>
+            Baue Wege, Häuser, Hafen, Strandkörbe und einen Fahrradverleih für Gäste und
+            Einheimische.
+          </li>
+          <li>
+            Fünf Balken zeigen, wie es Gästen, Einheimischen, Umwelt, Charakter und Kasse geht.
+          </li>
+          <li>
+            Noch eine Vorschau: Probier alles aus und schreib uns per Feedback, was dir fehlt!
+          </li>
+        </ul>
+      </section>
+      <section id="quellen">
+        <h2><span>13</span> Quellen</h2>
+        <ul>
+          <li>Karte: © OpenStreetMap-Mitwirkende (ODbL)</li>
+          <li>
+            Pegeldaten: Wasserstraßen- und Schifffahrtsverwaltung des Bundes (WSV), PEGELONLINE
+          </li>
+          <li>Schiffe: nach Angaben der Reedereien und Wikipedia, teils geschätzt</li>
+        </ul>
+        <p>Töwerland ist ein Spiel auf Dampf – kostenlos, ohne Anmeldung und ohne Werbung.</p>
+      </section>
+    </main>
+    <footer>Töwerland 0.15.0 · dampf.vercel.app/games/toewerland/</footer>
+  </body>
+</html>

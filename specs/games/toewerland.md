@@ -569,7 +569,7 @@ Vom Nutzer im Chat abgenommen am 24.12.2026 (siehe oben).
 
 ### Handbuch (Version 0.15)
 
-Entwurf (Stand 24.12.2026), Wunsch im Chat: ein Handbuch als PDF und Webseite, das sich mit
+Vom Nutzer im Chat abgenommen am 24.12.2026. Wunsch im Chat: ein Handbuch als PDF und Webseite, das sich mit
 neuen Funktionen und Fehlerbehebungen mitändert.
 
 - **Zwei Formen, ein Inhalt:** eine Webseite unter `/games/toewerland/handbuch/` und dieselbe
