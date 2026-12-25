@@ -10,8 +10,20 @@
   "status": "published",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "changelog": [
+    {
+      "version": "0.17.0",
+      "date": "2026-12-25",
+      "time": "13:00",
+      "items": [
+        "Neu: Läden für deine Insel – Spielzeugladen, Blumenladen, Restaurant und Apotheke!",
+        "Gäste bummeln durch die Läden und gehen abends essen. Das bringt Gewerbesteuer.",
+        "Einheimische freuen sich über eine Apotheke und Blumen um die Ecke.",
+        "Neue Wahrzeichen: ein rot-weißer Leuchtturm und das große weiße Kurhaus am Strand.",
+        "Danke für die Ideen per Feedback!"
+      ]
+    },
     {
       "version": "0.16.0",
       "date": "2026-12-25",

@@ -105,6 +105,10 @@ export const GUEST_SAYS: Record<string, [string, string]> = {
   natur: ["Die Dünen sind so schön unberührt.", "Überall wird gebaut – wo ist die Natur?"],
   charakter: ["Juist ist noch richtig gemütlich.", "Das sieht ja aus wie in der Stadt!"],
   rad: ["Mit dem Rad bin ich überall schnell.", "Kein Rad mehr frei – also laufen."],
+  spielzeug: ["Im Spielzeugladen gab es tolle Drachen!", "Der Spielzeugladen war leer."],
+  blumen: ["Ich habe Blumen fürs Zimmer gekauft.", "Keine Blumen mehr da."],
+  leuchtturm: ["Vom Leuchtturm sieht man bis zum Festland!", "Der Leuchtturm war zu."],
+  restaurant: ["Das Essen im Restaurant war köstlich!", "Das Restaurant war zu voll."],
   warten: ["Die Fähre kam pünktlich.", "Stundenlang am Anleger – nie wieder!"],
 };
 export const LOCAL_SAYS: Record<string, [string, string]> = {
@@ -117,6 +121,9 @@ export const LOCAL_SAYS: Record<string, [string, string]> = {
   charakter: ["Juist bleibt Juist.", "Unsere Insel verliert ihren Charakter."],
   arbeit: ["Ich habe eine schöne Arbeit auf der Insel.", "Die Arbeit macht keinen Spaß."],
   keinearbeit: ["Ich suche noch Arbeit.", "Ich finde einfach keine Arbeit."],
+  apotheke: ["Gut, dass wir eine Apotheke haben.", "Die Apotheke fehlt uns."],
+  keineapotheke: ["Wir brauchen keine Apotheke.", "Für jedes Pflaster muss ich aufs Festland!"],
+  blumen: ["Blumen gibt es gleich um die Ecke.", "Der Blumenladen ist weit weg."],
 };
 const GUEST_DEFAULT = "Einfach schön hier!";
 const LOCAL_DEFAULT = "Moin! Alles gut auf Juist.";
@@ -159,6 +166,12 @@ const BUILD_NAME: Record<string, [string, string]> = {
   korbverleih: ["Strandkorbverleih", "Strandkorbverleihe"],
   badeaufsicht: ["Badeaufsicht", "Badeaufsichten"],
   wege: ["Wegstück", "Wegstücke"],
+  spielzeugladen: ["Spielzeugladen", "Spielzeugläden"],
+  blumenladen: ["Blumenladen", "Blumenläden"],
+  restaurant: ["Restaurant", "Restaurants"],
+  apotheke: ["Apotheke", "Apotheken"],
+  leuchtturm: ["Leuchtturm", "Leuchttürme"],
+  kurhaus: ["Kurhaus", "Kurhäuser"],
 };
 
 const plural = (n: number, k: string) => `${n} ${BUILD_NAME[k]![n === 1 ? 0 : 1]}`;
@@ -337,6 +350,18 @@ export function writeIssue(
     title = n === 1 ? "Neu auf der Insel" : `${n} neue Insulaner`;
     sub = `Herzlich willkommen, ${names(week.movedIn)}!`;
     topic = "zuzug";
+  } else if (count("kurhaus")) {
+    [title, sub, topic] = [
+      "Das Kurhaus ist eröffnet!",
+      "Das große weiße Haus am Strand begrüßt seine ersten Gäste.",
+      "bau",
+    ];
+  } else if (count("leuchtturm")) {
+    [title, sub, topic] = [
+      "Neuer Leuchtturm für Juist",
+      "Rot und weiß leuchtet er jetzt über der Insel.",
+      "bau",
+    ];
   } else if (newShips.length) {
     title = `Neues Schiff: ${newShips[0]}`;
     sub = "Die Gemeinde hat ihre Flotte vergrößert. Mehr Plätze für Gäste!";

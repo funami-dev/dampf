@@ -99,6 +99,20 @@ const HOUSE_LOOK: Record<House["kind"], [number, number, number, number, number]
   ferienhaus: [0xeeeae0, 0xcfc9bb, 0xc0503e, 0x9c3e30, 34],
   hotel: [0xf4f2ea, 0xd6d1c4, 0x3f5f7a, 0x324c62, 90],
   fahrradverleih: [0x4f8f4a, 0x3e7339, 0xe8c547, 0xc9a633, 26],
+  spielzeugladen: [0xf2c14e, 0xd9a83a, 0xd94f70, 0xb83d5c, 30],
+  blumenladen: [0xf4efe2, 0xd8d1bf, 0x4f9a52, 0x3d7d40, 28],
+  restaurant: [0xc98b5a, 0xa9714a, 0x2f5d7c, 0x264c66, 32],
+  apotheke: [0xf6f6f2, 0xdcdcd6, 0xc8333a, 0xa52a30, 30],
+  leuchtturm: [0xf6f6f2, 0xdcdcd6, 0xc8333a, 0xa52a30, 120],
+  kurhaus: [0xfbfaf5, 0xe1ded4, 0xcfd8dc, 0xb0bec5, 70],
+};
+
+/** Schildfarbe der Läden */
+const SHOP_SIGN: Partial<Record<House["kind"], number>> = {
+  spielzeugladen: 0x2e86ab,
+  blumenladen: 0x4f9a52,
+  restaurant: 0x2f5d7c,
+  apotheke: 0xc8333a,
 };
 
 /** Tippen statt Verschieben, wenn sich der Finger weniger bewegt hat (Pixel) */
@@ -593,6 +607,14 @@ export class MapScene extends Phaser.Scene {
         g.closePath();
         g.fillPath();
       };
+      if (h.kind === "kurhaus") {
+        this.drawKurhaus(g, h.x, h.y);
+        continue;
+      }
+      if (h.kind === "leuchtturm") {
+        this.drawLighthouse(g, sx, sy);
+        continue;
+      }
       // Wände
       quad([sx - hw, sy, sx, sy + hh, sx, sy + hh - H, sx - hw, sy - H], wl);
       quad([sx, sy + hh, sx + hw, sy, sx + hw, sy - H, sx, sy + hh - H], wr);
@@ -627,6 +649,39 @@ export class MapScene extends Phaser.Scene {
       const top = sy - H;
       quad([sx - hw * 1.08, top, sx, top + hh * 1.08, sx, top - R], rl);
       quad([sx, top + hh * 1.08, sx + hw * 1.08, top, sx, top - R], rr);
+      // Läden: Schild über der Tür
+      const sign = SHOP_SIGN[h.kind];
+      if (sign) {
+        g.fillStyle(0xffffff, 1);
+        g.fillRoundedRect(sx + hw * 0.1, sy + hh * 0.2 - H + 4, 26, 14, 3);
+        g.fillStyle(sign, 1);
+        g.fillRoundedRect(sx + hw * 0.1 + 2, sy + hh * 0.2 - H + 6, 22, 10, 2);
+        if (h.kind === "apotheke") {
+          g.fillStyle(0xffffff, 1);
+          g.fillRect(sx + hw * 0.1 + 11, sy + hh * 0.2 - H + 7, 4, 8);
+          g.fillRect(sx + hw * 0.1 + 9, sy + hh * 0.2 - H + 9, 8, 4);
+        }
+      }
+      if (h.kind === "blumenladen") {
+        for (let k = 0; k < 4; k++) {
+          g.fillStyle([0xe84a5f, 0xf9d342, 0xb56be0, 0xff8c42][k]!, 1);
+          g.fillCircle(sx - hw * 0.75 + k * 9, sy + hh * 0.45 + k * 4, 4);
+        }
+      }
+      if (h.kind === "restaurant") {
+        // Terrasse mit Sonnenschirm
+        g.fillStyle(0x6b4a2f, 1);
+        g.fillRect(sx + hw * 0.75, sy + hh * 0.35 - 18, 2, 18);
+        g.fillStyle(0xd94f4f, 1);
+        g.fillTriangle(
+          sx + hw * 0.75 - 12,
+          sy + hh * 0.35 - 16,
+          sx + hw * 0.75 + 14,
+          sy + hh * 0.35 - 16,
+          sx + hw * 0.75 + 1,
+          sy + hh * 0.35 - 26,
+        );
+      }
       // Fahrradverleih: Räder vor dem Haus
       if (h.kind === "fahrradverleih") {
         g.lineStyle(2, 0x222222, 1);
@@ -639,6 +694,92 @@ export class MapScene extends Phaser.Scene {
         }
       }
     }
+  }
+
+  /** Kurhaus: großer weißer Bau über 3 × 2 Kacheln mit flachem Dach und Fensterreihen */
+  private drawKurhaus(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+    const hw = TILE_W / 2;
+    const hh = TILE_H / 2;
+    const f = 0.86;
+    const c = (tx: number, ty: number) => tileToScreen(tx, ty);
+    // Ecken der Grundfläche (Kacheln x−2..x, y−1..y)
+    const back = c(x - 2, y - 1);
+    const right = c(x, y - 1);
+    const front = c(x, y);
+    const left = c(x - 2, y);
+    const L = { x: left.sx - hw * f, y: left.sy };
+    const F = { x: front.sx, y: front.sy + hh * f };
+    const R = { x: right.sx + hw * f, y: right.sy };
+    const B = { x: back.sx, y: back.sy - hh * f };
+    const H = 70;
+    const poly = (pts: { x: number; y: number }[], col: number) => {
+      g.fillStyle(col, 1);
+      g.beginPath();
+      g.moveTo(pts[0]!.x, pts[0]!.y);
+      for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
+      g.closePath();
+      g.fillPath();
+    };
+    const up = (p: { x: number; y: number }, d = H) => ({ x: p.x, y: p.y - d });
+    poly([L, F, up(F), up(L)], 0xfbfaf5);
+    poly([F, R, up(R), up(F)], 0xe1ded4);
+    poly([up(L), up(F), up(R), up(B)], 0xcfd8dc);
+    // Fensterreihen
+    const rows = [18, 38, 56];
+    for (const [a, b, col] of [
+      [L, F, 0x6f8fa8],
+      [F, R, 0x5d7a91],
+    ] as const) {
+      const n = Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 18);
+      for (const r of rows) {
+        for (let k = 1; k < n; k++) {
+          const t = k / n;
+          const px = a.x + (b.x - a.x) * t;
+          const py = a.y + (b.y - a.y) * t - r;
+          g.fillStyle(col, 1);
+          g.fillRect(px - 3, py - 6, 6, 8);
+        }
+      }
+    }
+    // Eingang mit Säulen und Fahne
+    g.fillStyle(0xffffff, 1);
+    g.fillRect(F.x - 14, F.y - 30, 28, 30);
+    g.fillStyle(0x8a6a3a, 1);
+    g.fillRect(F.x - 6, F.y - 18, 12, 18);
+    g.fillStyle(0x555555, 1);
+    g.fillRect(up(B).x, up(B).y - 30, 2, 30);
+    g.fillStyle(0x2f6fb5, 1);
+    g.fillRect(up(B).x + 2, up(B).y - 30, 14, 9);
+  }
+
+  /** Leuchtturm: rot-weiß gestreifter Turm mit Laterne und Leuchtfeuer */
+  private drawLighthouse(g: Phaser.GameObjects.Graphics, sx: number, sy: number) {
+    const H = 120;
+    const bands = 6;
+    for (let k = 0; k < bands; k++) {
+      const y0 = sy - (H * k) / bands;
+      const y1 = sy - (H * (k + 1)) / bands;
+      const w0 = 16 - (6 * k) / bands;
+      const w1 = 16 - (6 * (k + 1)) / bands;
+      g.fillStyle(k % 2 ? 0xf6f6f2 : 0xc8333a, 1);
+      g.beginPath();
+      g.moveTo(sx - w0, y0);
+      g.lineTo(sx + w0, y0);
+      g.lineTo(sx + w1, y1);
+      g.lineTo(sx - w1, y1);
+      g.closePath();
+      g.fillPath();
+    }
+    const top = sy - H;
+    g.fillStyle(0x333333, 1);
+    g.fillRect(sx - 13, top - 3, 26, 4);
+    g.fillStyle(0xffe066, 1);
+    g.fillRect(sx - 7, top - 15, 14, 12);
+    g.fillStyle(0xc8333a, 1);
+    g.fillTriangle(sx - 10, top - 15, sx + 10, top - 15, sx, top - 26);
+    // Leuchtfeuer
+    g.fillStyle(0xfff3a0, 0.35);
+    g.fillTriangle(sx + 7, top - 9, sx + 90, top - 30, sx + 90, top + 12);
   }
 
   /** Strand: Übergänge, Abschnitt-Ränder, Strandkörbe, Verleih und Aufsicht */

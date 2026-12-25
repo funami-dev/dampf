@@ -30,7 +30,7 @@ import { idx, inBounds } from "./terrain.ts";
 import type { Fleet } from "./fleet.ts";
 import { shipType, tripMinutes } from "./ships.ts";
 import { berthOf } from "./shipview.ts";
-import { shipEcon } from "./balance.ts";
+import { DINNER_TAX, SHOP_TAX, shipEcon } from "./balance.ts";
 import type { Economy } from "./economy.ts";
 
 export interface Tile {
@@ -46,6 +46,20 @@ export const BIKES = 30;
 export const BIKE_RANGE = 20;
 export const BIKE_SPEED = 3;
 export const BIKE_MOOD = 3;
+/** Läden und Wahrzeichen (Stufe 0.17) */
+export const SHOP_SHARE = 0.5;
+export const SHOP_MOOD = 3;
+export const LIGHTHOUSE_MOOD = 5;
+export const DINNER_MOOD = 5;
+export const DINNER_GUESTS = 20;
+export const DINNER_MINUTE = 18 * 60;
+export const KURHAUS_BOOST = 1.1;
+/** Ziele für Spaziergänge und ihr Laune-Grund */
+const STROLL_GOALS: Partial<Record<House["kind"], [GuestNote, number]>> = {
+  spielzeugladen: ["spielzeug", SHOP_MOOD],
+  blumenladen: ["blumen", SHOP_MOOD],
+  leuchtturm: ["leuchtturm", LIGHTHOUSE_MOOD],
+};
 /** Anteil der freien Zimmer, die an einem Tag gebucht werden (bei 100 % Saison) */
 export const BOOKING_RATE = 0.4;
 export const SEASON_DEMAND: Record<Season, number> = {
@@ -387,6 +401,49 @@ export function strollTiles(world: World, from: Tile, random: () => number): Til
   return [...out, ...out.slice(0, -1).reverse()];
 }
 
+/**
+ * Spaziergang zu einem Laden oder Wahrzeichen (bis 30 Kacheln über Wege) und zurück; zufällig
+ * unter den erreichbaren Zielen; null, wenn keins erreichbar ist.
+ */
+export function goalStroll(
+  world: World,
+  from: Tile,
+  random: () => number,
+): { tiles: Tile[]; goal: House } | null {
+  const m_ = world.map;
+  const start = idx(m_, from.x, from.y);
+  const dist = new Map<number, number>([[start, 0]]);
+  const prev = new Map<number, number>([[start, -1]]);
+  const queue = [start];
+  const found = new Map<number, { house: House; at: number }>();
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q]!;
+    const d = dist.get(i)!;
+    const x = i % m_.w;
+    const y = (i - x) / m_.w;
+    if (q > 0) {
+      for (const [dx, dy] of DIRS) {
+        const h = world.houseAt(x + dx, y + dy);
+        if (h && STROLL_GOALS[h.kind] && !found.has(h.id)) found.set(h.id, { house: h, at: i });
+      }
+    }
+    if (d >= STROLL_RANGE) continue;
+    for (const [dx, dy] of DIRS) {
+      if (!inBounds(m_, x + dx, y + dy)) continue;
+      const j = idx(m_, x + dx, y + dy);
+      if (dist.has(j) || !world.paths[j]) continue;
+      dist.set(j, d + 1);
+      prev.set(j, i);
+      queue.push(j);
+    }
+  }
+  if (!found.size) return null;
+  const list = [...found.values()].sort((a, b) => a.house.id - b.house.id);
+  const pick = list[Math.floor(random() * list.length)]!;
+  const out = unwind(prev, pick.at, m_.w);
+  return { tiles: [...out, ...out.slice(0, -1).reverse()], goal: pick.house };
+}
+
 /** gerade Linie (querfeldein), wenn es keinen Weg gibt */
 export function straight(a: Tile, b: Tile): Tile[] {
   const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y), 1);
@@ -549,6 +606,7 @@ export class Guests {
       this.version++;
     }
     for (const g of this.list) if (g.state === "strand" && m >= g.until) this.leaveBeach(g, m);
+    if (tod === DINNER_MINUTE) this.dinner(day, m);
     if (tod === LEAVE_MINUTE) this.departures(day, m);
     const beachDay = this.world.sections.size > 0 && calendar(m).season !== "Winter";
     for (const g of this.list) {
@@ -731,7 +789,8 @@ export class Guests {
       beachFactor(this.world) *
       reputation(guestAverage(this.list)) *
       envFactor(environment(this.world).value) *
-      charFactor(character(this.world).value);
+      charFactor(character(this.world).value) *
+      (this.hasKind("kurhaus") ? KURHAUS_BOOST : 1);
     let rooms = Math.round(free.length * SEASON_DEMAND[season] * BOOKING_RATE * factor);
     const s = this.stats();
     const room = Math.floor((MAX_PEOPLE - s.locals - s.onIsland - s.norddeich) / BEDS_PER_ROOM);
@@ -903,15 +962,64 @@ export class Guests {
     return best ? { x: best.x, y: best.y } : null;
   }
 
+  private hasKind(kind: House["kind"]): boolean {
+    for (const h of this.world.houses.values()) if (h.kind === kind) return true;
+    return false;
+  }
+
   private stroll(g: Guest, m: number) {
     const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
     if (!h) return;
+    // nur wenn es Ziele gibt, damit ältere Spielstände denselben Zufall behalten
+    const goals = [...this.world.houses.values()].some((x) => STROLL_GOALS[x.kind]);
+    if (goals && this.random() < SHOP_SHARE) {
+      const trip = goalStroll(this.world, h, () => this.random());
+      if (trip) {
+        const [note, value] = STROLL_GOALS[trip.goal.kind]!;
+        g.notes[note] = value;
+        if (trip.goal.kind !== "leuchtturm") this.econ?.earn("gewerbe", SHOP_TAX);
+        g.state = "spaziert";
+        this.rentBike(g, m);
+        g.walk = this.timed(trip.tiles, m, this.bikeSpeed(g, m));
+        this.version++;
+        return;
+      }
+    }
     const tiles = strollTiles(this.world, h, () => this.random());
     if (!tiles) return;
     g.state = "spaziert";
     this.rentBike(g, m);
     g.walk = this.timed(tiles, m, this.bikeSpeed(g, m));
     this.version++;
+  }
+
+  /** 18 Uhr: Gäste in der Nähe gehen ins Restaurant essen (höchstens 20 je Restaurant) */
+  private dinner(day: number, m: number) {
+    const rests = [...this.world.houses.values()]
+      .filter((r) => r.kind === "restaurant")
+      .sort((a, b) => a.id - b.id);
+    for (const r of rests) {
+      const near = this.list
+        .filter((g) => {
+          if (g.state !== "zimmer" || g.leaveDay === day || g.notes.restaurant) return false;
+          const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
+          return !!h && Math.max(Math.abs(h.x - r.x), Math.abs(h.y - r.y)) <= STROLL_RANGE;
+        })
+        .sort((a, b) => dayHash(a.id, day) - dayHash(b.id, day) || a.id - b.id);
+      let n = 0;
+      for (const g of near) {
+        if (n >= DINNER_GUESTS) break;
+        const h = this.world.houses.get(g.house!)!;
+        const route = findRoute(this.world, h, r);
+        if (!route) continue;
+        g.notes.restaurant = DINNER_MOOD;
+        this.econ?.earn("gewerbe", DINNER_TAX);
+        g.state = "spaziert";
+        g.walk = this.timed([...route, ...route.slice(0, -1).reverse()], m);
+        n++;
+      }
+      if (n) this.version++;
+    }
   }
 
   private walkBetween(a: Tile, b: Tile, m: number): Walk {
@@ -1117,6 +1225,12 @@ export const HOUSE_NAME: Record<House["kind"], string> = {
   ferienhaus: "Ferienhaus",
   fahrradverleih: "Fahrradverleih",
   hotel: "Hotel",
+  spielzeugladen: "Spielzeugladen",
+  blumenladen: "Blumenladen",
+  restaurant: "Restaurant",
+  apotheke: "Apotheke",
+  leuchtturm: "Leuchtturm",
+  kurhaus: "Kurhaus",
 };
 
 const roundTile = (t: Tile): Tile => ({ x: Math.round(t.x), y: Math.round(t.y) });

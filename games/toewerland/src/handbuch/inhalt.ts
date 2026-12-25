@@ -19,6 +19,8 @@ import {
   SLIDERS,
   SLIDER_IDS,
   START_CAPITAL,
+  SHOP_TAX,
+  DINNER_TAX,
   euro,
   shipEcon,
 } from "../logic/balance.ts";
@@ -26,6 +28,8 @@ import { BASKETS } from "../logic/beach.ts";
 import {
   BEDS_PER_ROOM,
   HOUSE_ROOMS,
+  KURHAUS_BEACH,
+  sizeOf,
   PIER_BERTHS,
   Path,
   SECTION_CAPACITY,
@@ -33,7 +37,7 @@ import {
   WOHNHAUS_RENTED,
 } from "../logic/build.ts";
 import { KEEL_CLEARANCE } from "../logic/channel.ts";
-import { CHAR, CHAR_TEXT } from "../logic/character.ts";
+import { BONUS_TEXT, CHAR, CHAR_BONUS, CHAR_TEXT } from "../logic/character.ts";
 import { INCOMES, INCOME_TEXT } from "../logic/economy.ts";
 import {
   ENV_TEXT,
@@ -49,6 +53,12 @@ import {
   BIKE_MOOD,
   BIKE_RANGE,
   BIKE_SPEED,
+  DINNER_GUESTS,
+  DINNER_MINUTE,
+  DINNER_MOOD,
+  KURHAUS_BOOST,
+  LIGHTHOUSE_MOOD,
+  SHOP_MOOD,
   BOOKING_RATE,
   MAX_NIGHTS,
   MAX_PEOPLE,
@@ -65,7 +75,15 @@ import {
   NO_JOB_REASON,
   shipSlots,
 } from "../logic/locals.ts";
-import { BAR_ICON, BAR_IDS, BAR_NAME, MOOD_START } from "../logic/mood.ts";
+import {
+  APOTHEKE_MOOD,
+  BAR_ICON,
+  BAR_IDS,
+  BAR_NAME,
+  BLUMEN_MOOD,
+  BLUMEN_RANGE,
+  MOOD_START,
+} from "../logic/mood.ts";
 import { SHIP_TYPES, START_SHIP, shipType, tripMinutes } from "../logic/ships.ts";
 import { START_HOUSES } from "../logic/start.ts";
 import { GROUPS } from "../ui/buildbar.ts";
@@ -87,6 +105,7 @@ export const BILDER = {
   balken: "Ein Balken mit seinen Gründen",
   geld: "Das Geld-Fenster mit den Reglern",
   zeitung: "Der Töwer-Kurier am Ende des Monats",
+  laeden: "Läden und Leuchtturm im Ort",
 } as const;
 export type Bild = keyof typeof BILDER;
 
@@ -245,8 +264,18 @@ function kapitel(game: GameManifest): [string, string, string][] {
         <li><strong>Fahrradverleih:</strong> ${BIKES} Räder für Gäste, die höchstens
         ${BIKE_RANGE} Kacheln entfernt wohnen. Mit Rad sind sie auf Wegen ${BIKE_SPEED}× so
         schnell.</li>
+        <li><strong>Läden</strong> (Spielzeugladen, Blumenladen, Restaurant, Apotheke) sind
+        Ausflugsziele für Gäste und schaffen Arbeit. Gäste gehen beim Spaziergang gern in einen
+        Laden, abends ab ${DINNER_MINUTE / 60} Uhr essen höchstens ${DINNER_GUESTS} Gäste je
+        Restaurant.</li>
+        <li><strong>Wahrzeichen</strong> gibt es nur einmal: Der <strong>Leuchtturm</strong> ist
+        ein Ausflugsziel. Das <strong>Kurhaus</strong> ist ein großes Hotel mit
+        ${HOUSE_ROOMS.kurhaus} Zimmern über ${sizeOf("kurhaus").join(" × ")} Kacheln; es muss höchstens
+        ${KURHAUS_BEACH} Kacheln vom Strand stehen und bringt ${pct(KURHAUS_BOOST - 1)} mehr
+        Buchungen.</li>
         <li><strong>🚧 Abriss</strong> kostet ${pct(DEMOLISH_SHARE)} des Baupreises.</li>
       </ul>
+      ${bild("laeden")}
       ${tip("Bohlenwege schonen Dünen und Salzwiesen. Pflaster ist schnell, schadet der Natur aber am meisten.")}`,
     ],
     [
@@ -272,6 +301,9 @@ function kapitel(game: GameManifest): [string, string, string][] {
           ["Strandkorb gemietet", "+5"],
           ["Badeaufsicht am Strand", "+5"],
           ["Fahrrad geliehen", `+${BIKE_MOOD}`],
+          ["Im Spielzeugladen oder Blumenladen gewesen", `+${SHOP_MOOD}`],
+          ["Am Leuchtturm gewesen", `+${LIGHTHOUSE_MOOD}`],
+          ["Im Restaurant gegessen", `+${DINNER_MOOD}`],
           ["Strand war voll", "−10"],
           ["Kurzer Weg vom Anleger (bis 20 Kacheln)", "+5"],
           ["Langer Weg vom Anleger (über 40 / über 60 Kacheln)", "−5 / −10"],
@@ -309,6 +341,11 @@ function kapitel(game: GameManifest): [string, string, string][] {
             `${JOB_SLOTS.korbverleih} / ${JOB_SLOTS.badeaufsicht}`,
           ],
           ["Fahrradverleih", JOB_SLOTS.fahrradverleih],
+          [
+            "Spielzeugladen / Blumenladen / Restaurant / Apotheke",
+            `${JOB_SLOTS.spielzeugladen} / ${JOB_SLOTS.blumenladen} / ${JOB_SLOTS.restaurant} / ${JOB_SLOTS.apotheke}`,
+          ],
+          ["Leuchtturm / Kurhaus", `${JOB_SLOTS.leuchtturm} / ${JOB_SLOTS.kurhaus}`],
         ],
       )}
       <ul>
@@ -331,6 +368,8 @@ function kapitel(game: GameManifest): [string, string, string][] {
           ["Hoher Fahrpreis oder hohe Hafengebühr", "je nach Preis"],
           ["Natur leidet (Umwelt unter 70 / 50)", "−5 / −10"],
           ["Insel verliert ihren Charakter (unter 70 / 50)", "−5 / −10"],
+          ["Apotheke auf der Insel / keine Apotheke", `+${APOTHEKE_MOOD} / −${APOTHEKE_MOOD}`],
+          [`Blumenladen bis ${BLUMEN_RANGE} Kacheln entfernt`, `+${BLUMEN_MOOD}`],
           [JOB_REASON.text, signed(JOB_REASON.value)],
           [NO_JOB_REASON.text, signed(NO_JOB_REASON.value)],
         ],
@@ -393,6 +432,10 @@ function kapitel(game: GameManifest): [string, string, string][] {
             CHAR_TEXT.eng,
             `−1 je Haus mit ${CHAR.crampNeighbors} oder mehr bebauten Nachbarkacheln, höchstens −${CHAR.maxCramp}`,
           ],
+          ...(Object.keys(CHAR_BONUS) as (keyof typeof CHAR_BONUS)[]).map((k) => [
+            `${BONUS_TEXT[k]} (Wahrzeichen)`,
+            `+${CHAR_BONUS[k]} (höchstens bis 100)`,
+          ]),
         ],
       )}`,
     ],
@@ -429,6 +472,7 @@ function kapitel(game: GameManifest): [string, string, string][] {
         <li>Lass in jedem Wohnhaus genug Zimmer für Einheimische frei.</li>
         <li>Sorge für Arbeit: Jeder neue Bau bringt Stellen.</li>
         <li>Bohlenwege durch die Dünen, Pflaster nur im Ort.</li>
+        <li>Baue früh eine Apotheke – ohne sie fehlt den Einheimischen etwas.</li>
         <li>Nicht zu viele Ferienhäuser auf einmal – sonst leidet der Charakter.</li>
         <li>Schau oft auf die Pfeile der Balken: Ein ↓ zeigt früh, wo es hakt.</li>
       </ol>`,
@@ -466,6 +510,7 @@ const INCOME_INFO: Record<(typeof INCOMES)[number], string> = {
   hafen: "zahlt jeder Fahrgast bei jeder Fahrt.",
   strandkorb: "zahlt jedes Gäste-Paar, das einen Strandkorb mietet (je Tag).",
   radmiete: "zahlt jeder Gast, der ein Fahrrad leiht (je Tag).",
+  gewerbe: `zahlen die Läden: ${euro(SHOP_TAX)} je Gast im Laden, ${euro(DINNER_TAX)} je Gast im Restaurant.`,
 };
 
 const signed = (v: number) => (v > 0 ? `+${v}` : `−${Math.abs(v)}`);

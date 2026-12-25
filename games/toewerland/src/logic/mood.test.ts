@@ -14,7 +14,7 @@ import {
   face,
   guestMood,
   guestReasons,
-  localReasons,
+  localReasons as allReasons,
   priceValue,
   reputation,
   waitValue,
@@ -129,11 +129,18 @@ describe("Töwerland Laune und Balken", () => {
   it("TW-AK-44: Einheimischen-Laune je Wohnhaus", () => {
     const { w, e, bars } = setup();
     const wohn = [...w.houses.values()].filter((h) => h.kind === "wohnhaus");
-    const ctx = { guests: 0, locals: 30, fahrpreis: 40, hafen: 1, env: 100 };
+    const ctx0 = { guests: 0, locals: 30, fahrpreis: 40, hafen: 1, env: 100 };
+    // ohne Apotheke auf der Insel −5 für alle (Stufe 0.17); hier nur die übrigen Gründe
+    const localReasons = (world: typeof w, h: (typeof wohn)[number], c: typeof ctx0) =>
+      allReasons(world, h, c).filter((r) => r.key !== "keineapotheke");
+    const ctx = ctx0;
     // Startort: Hotel in der Nähe einiger Häuser
     const quiet = wohn.find((h) => localReasons(w, h, ctx).length === 0)!;
     expect(quiet).toBeDefined();
-    expect(bars.houseMood(quiet)!.mood).toBe(60);
+    expect(allReasons(w, quiet, ctx)).toEqual([
+      { key: "keineapotheke", text: "Keine Apotheke auf der Insel", value: -5 },
+    ]);
+    expect(bars.houseMood(quiet)!.mood).toBe(55);
     // vermietete Zimmer
     quiet.rented = 3;
     expect(localReasons(w, quiet, ctx)).toEqual([
@@ -180,7 +187,7 @@ describe("Töwerland Laune und Balken", () => {
     for (const h of w.houses.values()) if (h.kind === "wohnhaus") h.rented = 3;
     v = bars.bars();
     expect(v[1]!.trend).toBe("↓");
-    expect(v[1]!.down[0]).toMatch(/^Zimmer im eigenen Haus vermietet \(\d+\)$/);
+    expect(v[1]!.down.some((d) => /^Zimmer im eigenen Haus vermietet \(\d+\)$/.test(d))).toBe(true);
     // am nächsten Tag ist der neue Wert die Grundlage
     bars.tick(SUMMER + MINUTES_PER_DAY);
     expect(bars.bars()[1]!.trend).toBe("→");

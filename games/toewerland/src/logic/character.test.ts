@@ -38,6 +38,7 @@ describe("Charakter", () => {
     expect(character(w)).toEqual({
       value: 100,
       parts: { ferien: 0, hotels: 0, gaeste: 0, eng: 0 },
+      bonus: {},
     });
   });
 

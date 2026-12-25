@@ -92,7 +92,11 @@ export class BuildTool {
     let ch = "";
     const t = this.tool;
     const at = this.tiles()[0];
-    if ((t === "ferienhaus" || t === "hotel") && at && this.world.canHouse(at.x, at.y) === "ok") {
+    if (
+      (t === "ferienhaus" || t === "hotel" || t === "leuchtturm" || t === "kurhaus") &&
+      at &&
+      this.world.canHouse(at.x, at.y, t) === "ok"
+    ) {
       const d = buildCharacter(this.world, t, at.x, at.y, HOUSE_ROOMS[t]);
       if (d) ch = charText(d);
     }
@@ -135,6 +139,12 @@ export class BuildTool {
       const ok = money && this.world.canSection(c.x, c.y) === "ok";
       const all = this.world.sectionTiles(c.x, c.y) ?? [c];
       return all.map((t) => ({ ...t, ok }));
+    }
+    if (this.tool === "kurhaus") {
+      // ganze Fläche (3 × 2 Kacheln) hinter der Kachel unter der Maus
+      const c = this.cursor;
+      const ok = money && this.world.check("kurhaus", c.x, c.y) === "ok";
+      return this.world.footprint(c.x, c.y, "kurhaus").map((t) => ({ ...t, ok }));
     }
     return tiles.map((t) => ({
       ...t,
