@@ -758,19 +758,21 @@ test("TW-AK-43/44/45: Laune im Infofenster, Balken mit Gründen", async ({ page 
   expect(local.value).toBeGreaterThan(0);
   await expect(page.getByTestId("balken-wert-einheimische")).toHaveText(`${local.value} →`);
 
-  // Wohnhaus ohne besondere Gründe: Laune 60; mehr vermieten senkt sie
-  const quiet = s.houseMoods.find((m) => m.mood === 60)!;
+  // Wohnhaus nur ohne Apotheke auf der Insel (Stufe 0.17): Laune 55; mehr vermieten senkt sie
+  const quiet = s.houseMoods.find((m) => m.mood === 55)!;
   await clickTile(page, quiet.x, quiet.y);
-  await expect(page.getByTestId("info-laune")).toHaveText("😐 60");
-  await expect(page.getByTestId("info-gruende")).toHaveText("keine besonderen Gründe");
+  await expect(page.getByTestId("info-laune")).toHaveText("😐 55");
+  await expect(page.getByTestId("info-gruende")).toHaveText("Keine Apotheke auf der Insel −5");
   await page.getByTestId("info-plus").click();
-  await expect(page.getByTestId("info-laune")).toHaveText("😐 50");
-  await expect(page.getByTestId("info-gruende")).toHaveText("Zimmer im eigenen Haus vermietet −10");
+  await expect(page.getByTestId("info-laune")).toHaveText("😐 45");
+  await expect(page.getByTestId("info-gruende")).toContainText(
+    "Zimmer im eigenen Haus vermietet −10",
+  );
   await page.getByTestId("info-zu").click();
   await expect(page.getByTestId("balken-wert-einheimische")).toHaveText(/↓$/);
   await page.getByTestId("balken-einheimische").click();
   await expect(page.getByTestId("balken-gruende")).toContainText(
-    /Zimmer im eigenen Haus vermietet \(\d+\)/,
+    /Keine Apotheke auf der Insel \(\d+\)/,
   );
   await page.getByTestId("balken-einheimische").click();
   await expect(page.getByTestId("balken-gruende")).toBeHidden();
@@ -1072,5 +1074,59 @@ test("TW-AK-54: Töwer-Kurier am Monatsende, Archiv und Speichern", async ({ pag
   await press(page, "start-weiterspielen");
   const s2 = await state(page);
   expect(s2.news.latest).toEqual(issue);
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-55: Läden und Wahrzeichen bauen, Leuchtturm nur einmal", async ({ page }) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await openEconomy(page);
+  await page.getByTestId("tempo-0").click();
+  const s0 = await state(page);
+  /** Werkzeug der Gruppe „Ort“ wählen und auf den nächsten freien Bauplatz setzen */
+  const place = async (tool: string, cost: string) => {
+    const site = (await page.evaluate(() => (window as unknown as Hooks).__dampf.houseSite()))!;
+    await lookAt(page, site.x, site.y);
+    if (!(await page.getByTestId(`bau-${tool}`).isVisible()))
+      await page.getByTestId("gruppe-ort").click();
+    await page.getByTestId(`bau-${tool}`).click();
+    const c = await dampf(page).tile(site.x, site.y);
+    await page.mouse.move(c.x, c.y);
+    await expect(page.getByTestId("bau-hinweis")).toContainText(`Kosten: ${cost}`);
+    await page.mouse.click(c.x, c.y);
+    await page.keyboard.press("Escape");
+    return site;
+  };
+  const shop = await place("spielzeugladen", "200.000 €");
+  await place("apotheke", "300.000 €");
+  const tower = await place("leuchtturm", "1,5 Mio. €");
+  const s1 = await state(page);
+  expect(s1.houses.length).toBe(s0.houses.length + 3);
+  expect(s1.houses.map((h) => h.kind)).toEqual(
+    expect.arrayContaining(["spielzeugladen", "apotheke", "leuchtturm"]),
+  );
+  expect(s1.money.cash).toBe(15_000_000 - 200_000 - 300_000 - 1_500_000);
+  // zweiter Leuchtturm geht nicht
+  const next = (await page.evaluate(() => (window as unknown as Hooks).__dampf.houseSite()))!;
+  await lookAt(page, next.x, next.y);
+  if (!(await page.getByTestId("bau-leuchtturm").isVisible()))
+    await page.getByTestId("gruppe-ort").click();
+  await page.getByTestId("bau-leuchtturm").click();
+  const c = await dampf(page).tile(next.x, next.y);
+  await page.mouse.click(c.x, c.y);
+  await expect(page.getByTestId("bau-hinweis")).toHaveText("Steht schon – das gibt es nur einmal");
+  expect((await state(page)).houses.length).toBe(s1.houses.length);
+  // Werkzeug weglegen (nochmal antippen)
+  await page.getByTestId("bau-leuchtturm").click();
+  expect((await state(page)).tool).toBeNull();
+  // Infofenster nennt den Laden; Charakter-Balken nennt den Leuchtturm
+  await clickTile(page, shop.x, shop.y);
+  await expect(page.getByTestId("info-titel")).toHaveText("Spielzeugladen");
+  await page.keyboard.press("Escape");
+  await clickTile(page, tower.x, tower.y);
+  await expect(page.getByTestId("info-titel")).toHaveText("Leuchtturm");
+  await page.keyboard.press("Escape");
+  await page.getByTestId("balken-charakter").click();
+  await expect(page.getByTestId("balken-gruende")).toContainText("Leuchtturm +5");
   await expectNoErrors(errors);
 });

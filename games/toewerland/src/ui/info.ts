@@ -84,6 +84,7 @@ export function createInfo(o: InfoOptions) {
       parts.push(row("Räder verliehen", `${g.bikesUsed(h, day)} / ${BIKES}`, "info-raeder"));
       return parts;
     }
+    if (!h.rooms) return parts;
     parts.push(row("Zimmer", String(h.rooms), "info-zimmer"));
     if (h.kind === "wohnhaus") {
       const rent = el("div", "tw-info-row");

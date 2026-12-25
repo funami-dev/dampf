@@ -10,6 +10,9 @@ export const DEMOLISH_SHARE = 0.1;
 /** „Schiff abgeben“ bringt diesen Anteil des Preises zurück */
 export const SELL_SHARE = 0.5;
 export const DAYS_PER_MONTH = 7;
+/** Gewerbesteuer je Ladenbesuch eines Gasts bzw. je Restaurantbesuch (Stufe 0.17) */
+export const SHOP_TAX = 2;
+export const DINNER_TAX = 4;
 
 export const PATH_PRICE: Record<number, number> = {
   [Path.Sand]: 200,
@@ -28,12 +31,24 @@ export const HOUSE_PRICE: Record<HouseKind, number> = {
   ferienhaus: 300_000,
   fahrradverleih: 150_000,
   hotel: 2_000_000,
+  spielzeugladen: 200_000,
+  blumenladen: 150_000,
+  restaurant: 400_000,
+  apotheke: 300_000,
+  leuchtturm: 1_500_000,
+  kurhaus: 8_000_000,
 };
 export const HOUSE_UPKEEP: Record<HouseKind, number> = {
   wohnhaus: 500,
   ferienhaus: 800,
   fahrradverleih: 1000,
   hotel: 3000,
+  spielzeugladen: 800,
+  blumenladen: 600,
+  restaurant: 1500,
+  apotheke: 1000,
+  leuchtturm: 3000,
+  kurhaus: 20_000,
 };
 
 export const PIER_PRICE: Record<PierSize, number> = {

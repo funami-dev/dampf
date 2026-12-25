@@ -83,6 +83,12 @@ export const JOB_SLOTS = {
   hotel: 8,
   ferienhaus: 1,
   fahrradverleih: 2,
+  spielzeugladen: 2,
+  blumenladen: 2,
+  restaurant: 4,
+  apotheke: 2,
+  leuchtturm: 1,
+  kurhaus: 20,
   vermieten: 1,
   korbverleih: 3,
   badeaufsicht: 2,
@@ -239,7 +245,7 @@ export class Locals {
       });
     }
     for (const h of this.world.houses.values()) {
-      if (h.kind === "hotel" || h.kind === "ferienhaus" || h.kind === "fahrradverleih") {
+      if (h.kind !== "wohnhaus") {
         out.push({
           key: `h:${h.x},${h.y}`,
           name: HOUSE_NAME[h.kind],

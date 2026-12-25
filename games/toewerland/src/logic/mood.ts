@@ -6,7 +6,14 @@ import type { House, World } from "./build.ts";
 import type { Economy } from "./economy.ts";
 import type { Guest } from "./guests.ts";
 import { ENV_TEXT, environment, natureLocal, type EnvPart } from "./env.ts";
-import { CHAR_TEXT, character, charLocal, partText, type CharPart } from "./character.ts";
+import {
+  BONUS_TEXT,
+  CHAR_TEXT,
+  character,
+  charLocal,
+  partText,
+  type CharPart,
+} from "./character.ts";
 
 export const MOOD_START = 60;
 
@@ -27,6 +34,10 @@ export const GUEST_NOTES = {
   natur: "Natur",
   charakter: "Inselcharakter",
   rad: "Fahrrad",
+  spielzeug: "Im Spielzeugladen gestöbert",
+  blumen: "Im Blumenladen gewesen",
+  leuchtturm: "Am Leuchtturm gewesen",
+  restaurant: "Lecker gegessen",
 } as const;
 export type GuestNote = keyof typeof GUEST_NOTES;
 export const GUEST_NOTE_KEYS = Object.keys(GUEST_NOTES) as GuestNote[];
@@ -39,7 +50,15 @@ export const LOCAL_TEXT = {
   hafen: "hohe Hafengebühr",
   natur: "Natur leidet",
   charakter: "Insel verliert ihren Charakter",
+  apotheke: "Apotheke auf der Insel",
+  keineapotheke: "Keine Apotheke auf der Insel",
+  blumen: "Blumenladen um die Ecke",
 } as const;
+
+/** Läden für Einheimische (Stufe 0.17) */
+export const APOTHEKE_MOOD = 5;
+export const BLUMEN_MOOD = 3;
+export const BLUMEN_RANGE = 5;
 
 export const WAIT_TEXT = "Warten am Anleger";
 
@@ -107,7 +126,7 @@ export function localReasons(world: World, h: House, c: LocalContext): Reason[] 
   add("vermietet", -10 * Math.max(0, h.rented - 1));
   let near = 0;
   for (const o of world.houses.values()) {
-    if (o === h || o.kind === "wohnhaus" || o.kind === "fahrradverleih") continue;
+    if (o.kind !== "ferienhaus" && o.kind !== "hotel" && o.kind !== "kurhaus") continue;
     if (Math.max(Math.abs(o.x - h.x), Math.abs(o.y - h.y)) <= NEIGHBOR_RANGE) near++;
   }
   add("nachbarn", -Math.min(20, 5 * near));
@@ -117,6 +136,19 @@ export function localReasons(world: World, h: House, c: LocalContext): Reason[] 
   add("hafen", -Math.max(0, Math.round(3 * (c.hafen - 1))));
   add("natur", natureLocal(c.env));
   add("charakter", charLocal(c.char ?? 100));
+  let apotheke = false;
+  let blumen = false;
+  for (const o of world.houses.values()) {
+    if (o.kind === "apotheke") apotheke = true;
+    if (
+      o.kind === "blumenladen" &&
+      Math.max(Math.abs(o.x - h.x), Math.abs(o.y - h.y)) <= BLUMEN_RANGE
+    )
+      blumen = true;
+  }
+  if (apotheke) add("apotheke", APOTHEKE_MOOD);
+  else add("keineapotheke", -APOTHEKE_MOOD);
+  if (blumen) add("blumen", BLUMEN_MOOD);
   return out;
 }
 
@@ -298,7 +330,15 @@ export class Bars {
           .filter((k) => c.parts[k] > 0)
           .sort((a, b) => c.parts[b] - c.parts[a])
           .map((k) => partText(k, c.parts[k]));
-        return { id: "charakter" as const, name: BAR_NAME.charakter, value: c.value, down, up: [] };
+        return {
+          id: "charakter" as const,
+          name: BAR_NAME.charakter,
+          value: c.value,
+          down,
+          up: (Object.keys(c.bonus) as (keyof typeof BONUS_TEXT)[]).map(
+            (k) => `${BONUS_TEXT[k]} +${c.bonus[k]}`,
+          ),
+        };
       })(),
       kasse: {
         id: "kasse",

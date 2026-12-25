@@ -202,4 +202,20 @@ async function aufnehmen(page: Page, url: string) {
   const c = await call("tileToClient", site.x, site.y);
   await page.mouse.move(c.x, c.y);
   await shot("bauen");
+  await page.keyboard.press("Escape");
+
+  // Läden und Leuchtturm im Ort
+  let first: { x: number; y: number } | null = null;
+  await testid("gruppe-ort").click();
+  for (const kind of ["spielzeugladen", "blumenladen", "restaurant", "apotheke", "leuchtturm"]) {
+    const s = (await call("houseSite"))!;
+    first ??= s;
+    await lookAt(s.x, s.y);
+    await testid(`bau-${kind}`).click();
+    const p = await call("tileToClient", s.x, s.y);
+    await page.mouse.click(p.x, p.y);
+  }
+  await page.keyboard.press("Escape");
+  await lookAt(first!.x, first!.y);
+  await shot("laeden");
 }

@@ -30,6 +30,19 @@ export const GROUPS: Group[] = [
     ],
   },
   {
+    id: "ort",
+    icon: "🏪",
+    name: "Ort",
+    tools: [
+      ["spielzeugladen", "🧸", "Spielzeugladen"],
+      ["blumenladen", "💐", "Blumenladen"],
+      ["restaurant", "🍽️", "Restaurant"],
+      ["apotheke", "💊", "Apotheke"],
+      ["leuchtturm", "🗼", "Leuchtturm"],
+      ["kurhaus", "🏛️", "Kurhaus"],
+    ],
+  },
+  {
     id: "hafen",
     icon: "⚓",
     name: "Hafen",

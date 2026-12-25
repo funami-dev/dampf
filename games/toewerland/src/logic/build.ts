@@ -7,7 +7,22 @@ import { FLAG_HAFEN, FLAG_RUHEZONE, Terrain, idx, inBounds, type IslandMap } fro
 export const Path = { None: 0, Sand: 1, Pflaster: 2, Bohlen: 3 } as const;
 export type PathCode = (typeof Path)[keyof typeof Path];
 
-export type HouseKind = "wohnhaus" | "ferienhaus" | "hotel" | "fahrradverleih";
+export type HouseKind =
+  "wohnhaus" | "ferienhaus" | "hotel" | "fahrradverleih" | ShopKind | LandmarkKind;
+/** Läden (Stufe 0.17) */
+export type ShopKind = "spielzeugladen" | "blumenladen" | "restaurant" | "apotheke";
+/** Wahrzeichen: je genau einmal baubar */
+export type LandmarkKind = "leuchtturm" | "kurhaus";
+export const SHOP_KINDS: ShopKind[] = ["spielzeugladen", "blumenladen", "restaurant", "apotheke"];
+export const LANDMARK_KINDS: LandmarkKind[] = ["leuchtturm", "kurhaus"];
+export const isShop = (k: HouseKind): k is ShopKind => (SHOP_KINDS as string[]).includes(k);
+export const isLandmark = (k: HouseKind): k is LandmarkKind =>
+  (LANDMARK_KINDS as string[]).includes(k);
+/** Fläche in Kacheln [breit (x), tief (y)]; sonst 1 × 1 */
+export const HOUSE_SIZE: Partial<Record<HouseKind, [number, number]>> = { kurhaus: [3, 2] };
+export const sizeOf = (k: HouseKind): [number, number] => HOUSE_SIZE[k] ?? [1, 1];
+/** so nah (Kacheln) muss das Kurhaus am Strand stehen */
+export const KURHAUS_BEACH = 3;
 export type PierSize = "klein" | "mittel" | "gross";
 export type PierTool = `anleger-${PierSize}`;
 export type BeachTool = "uebergang" | "strandabschnitt" | "korbverleih" | "badeaufsicht";
@@ -59,6 +74,12 @@ export const HOUSE_ROOMS: Record<HouseKind, number> = {
   ferienhaus: 3,
   hotel: 10,
   fahrradverleih: 0,
+  spielzeugladen: 0,
+  blumenladen: 0,
+  restaurant: 0,
+  apotheke: 0,
+  leuchtturm: 0,
+  kurhaus: 50,
 };
 /** vermietete Zimmer eines neuen Wohnhauses */
 export const WOHNHAUS_RENTED = 1;
@@ -98,7 +119,9 @@ export type Reason =
   | "kein-abschnitt"
   | "schon-da"
   | "ausstattung"
-  | "nur-strand";
+  | "nur-strand"
+  | "steht-schon"
+  | "kein-strand-nah";
 
 export const REASON_TEXT: Record<Reason, string> = {
   ok: "",
@@ -124,6 +147,8 @@ export const REASON_TEXT: Record<Reason, string> = {
   "schon-da": "Den gibt es auf diesem Abschnitt schon",
   ausstattung: "Erst Strandkorbverleih und Badeaufsicht abreißen",
   "nur-strand": "Ein Strandabschnitt gehört auf den Strand",
+  "steht-schon": "Steht schon – das gibt es nur einmal",
+  "kein-strand-nah": "Das Kurhaus gehört nahe an den Strand (höchstens 3 Kacheln)",
 };
 
 const N4 = [
@@ -199,12 +224,40 @@ export class World {
     );
   }
 
-  canHouse(x: number, y: number): Reason {
-    const g = this.ground(x, y);
-    if (g !== "ok") return g;
-    if (this.pathAt(x, y) !== Path.None) return "weg";
+  /** Haus an (x, y): bei großen Häusern ist (x, y) die vordere Ecke mit dem Eingang am Weg */
+  canHouse(x: number, y: number, kind: HouseKind = "wohnhaus"): Reason {
+    if (isLandmark(kind) && [...this.houses.values()].some((h) => h.kind === kind))
+      return "steht-schon";
+    for (const t of this.footprint(x, y, kind)) {
+      const g = this.ground(t.x, t.y);
+      if (g !== "ok") return g;
+      if (this.pathAt(t.x, t.y) !== Path.None) return "weg";
+    }
     if (!this.hasRoadAccess(x, y)) return "kein-weg";
+    if (kind === "kurhaus" && !this.nearBeach(x, y, kind)) return "kein-strand-nah";
     return "ok";
+  }
+
+  /** Kacheln eines Hauses: von (x, y) nach hinten (−x, −y) */
+  footprint(x: number, y: number, kind: HouseKind): Tile[] {
+    const [w, d] = sizeOf(kind);
+    const out: Tile[] = [];
+    for (let dy = 0; dy < d; dy++)
+      for (let dx = 0; dx < w; dx++) out.push({ x: x - dx, y: y - dy });
+    return out;
+  }
+
+  private nearBeach(x: number, y: number, kind: HouseKind): boolean {
+    const m = this.map;
+    for (const t of this.footprint(x, y, kind)) {
+      for (let dy = -KURHAUS_BEACH; dy <= KURHAUS_BEACH; dy++) {
+        for (let dx = -KURHAUS_BEACH; dx <= KURHAUS_BEACH; dx++) {
+          const [a, b] = [t.x + dx, t.y + dy];
+          if (inBounds(m, a, b) && m.terrain[idx(m, a, b)] === Terrain.Strand) return true;
+        }
+      }
+    }
+    return false;
   }
 
   canDemolish(x: number, y: number): Reason {
@@ -356,7 +409,7 @@ export class World {
   }
 
   placeHouse(x: number, y: number, kind: HouseKind): House | null {
-    if (this.canHouse(x, y) !== "ok") return null;
+    if (this.canHouse(x, y, kind) !== "ok") return null;
     const rooms = HOUSE_ROOMS[kind];
     const h: House = {
       id: this.nextId++,
@@ -368,7 +421,7 @@ export class World {
       rented: kind === "wohnhaus" ? WOHNHAUS_RENTED : rooms,
     };
     this.houses.set(h.id, h);
-    this.occ[idx(this.map, x, y)] = h.id;
+    for (const t of this.footprint(x, y, kind)) this.occ[idx(this.map, t.x, t.y)] = h.id;
     this.version++;
     return h;
   }
@@ -440,7 +493,7 @@ export class World {
     const h = this.houseAt(x, y);
     if (h) {
       this.houses.delete(h.id);
-      this.occ[i] = 0;
+      for (const t of this.footprint(h.x, h.y, h.kind)) this.occ[idx(this.map, t.x, t.y)] = 0;
       this.version++;
       return "haus";
     }
@@ -462,7 +515,7 @@ export class World {
     if (tool === "strandabschnitt") return this.canSection(x, y);
     if (tool === "korbverleih") return this.canEquip(x, y, "rental");
     if (tool === "badeaufsicht") return this.canEquip(x, y, "guard");
-    return this.canHouse(x, y);
+    return this.canHouse(x, y, tool as HouseKind);
   }
 
   /** Alles abräumen (neues Spiel, Laden) */
@@ -492,10 +545,13 @@ export class World {
   /** Haus aus einem Spielstand übernehmen (ohne Weg-Prüfung, aber nur auf freiem Land) */
   restoreHouse(h: Omit<House, "id">): boolean {
     const m = this.map;
-    if (!inBounds(m, h.x, h.y) || this.occ[idx(m, h.x, h.y)]) return false;
+    const tiles = this.footprint(h.x, h.y, h.kind);
+    if (tiles.some((t) => !inBounds(m, t.x, t.y) || this.occ[idx(m, t.x, t.y)])) return false;
+    if (isLandmark(h.kind) && [...this.houses.values()].some((o) => o.kind === h.kind))
+      return false;
     const house: House = { ...h, id: this.nextId++ };
     this.houses.set(house.id, house);
-    this.occ[idx(m, h.x, h.y)] = house.id;
+    for (const t of tiles) this.occ[idx(m, t.x, t.y)] = house.id;
     this.version++;
     return true;
   }

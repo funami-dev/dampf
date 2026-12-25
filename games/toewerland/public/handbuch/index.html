@@ -2,7 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <meta name="handbuch-stand" content="58bc2eeb" />
+    <meta name="handbuch-stand" content="9b7c2aef" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Handbuch – Töwerland</title>
     <style>
@@ -271,7 +271,7 @@
       </p>
       <h1>Töwerland</h1>
       <p class="unter">Bürgermeister von Juist – Das Handbuch</p>
-      <p class="stand" data-testid="handbuch-stand">Stand: Version 0.16.0 vom 25.12.2026</p>
+      <p class="stand" data-testid="handbuch-stand">Stand: Version 0.17.0 vom 25.12.2026</p>
     </header>
     <nav class="inhalt">
       <h2>Inhalt</h2>
@@ -591,6 +591,50 @@
             </tbody>
           </table>
         </div>
+        <h3>🏪 Ort</h3>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Werkzeug</th>
+                <th>Preis</th>
+                <th>Unterhalt je Monat</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>🧸 Spielzeugladen</td>
+                <td>200.000 €</td>
+                <td>800 €</td>
+              </tr>
+              <tr>
+                <td>💐 Blumenladen</td>
+                <td>150.000 €</td>
+                <td>600 €</td>
+              </tr>
+              <tr>
+                <td>🍽️ Restaurant</td>
+                <td>400.000 €</td>
+                <td>1.500 €</td>
+              </tr>
+              <tr>
+                <td>💊 Apotheke</td>
+                <td>300.000 €</td>
+                <td>1.000 €</td>
+              </tr>
+              <tr>
+                <td>🗼 Leuchtturm</td>
+                <td>1,5 Mio. €</td>
+                <td>3.000 €</td>
+              </tr>
+              <tr>
+                <td>🏛️ Kurhaus</td>
+                <td>8,0 Mio. €</td>
+                <td>20.000 €</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <h3>⚓ Hafen</h3>
         <div class="tabelle">
           <table>
@@ -673,8 +717,22 @@
             <strong>Fahrradverleih:</strong> 30 Räder für Gäste, die höchstens 20 Kacheln entfernt
             wohnen. Mit Rad sind sie auf Wegen 3× so schnell.
           </li>
+          <li>
+            <strong>Läden</strong> (Spielzeugladen, Blumenladen, Restaurant, Apotheke) sind
+            Ausflugsziele für Gäste und schaffen Arbeit. Gäste gehen beim Spaziergang gern in einen
+            Laden, abends ab 18 Uhr essen höchstens 20 Gäste je Restaurant.
+          </li>
+          <li>
+            <strong>Wahrzeichen</strong> gibt es nur einmal: Der <strong>Leuchtturm</strong> ist ein
+            Ausflugsziel. Das <strong>Kurhaus</strong> ist ein großes Hotel mit 50 Zimmern über 3 ×
+            2 Kacheln; es muss höchstens 3 Kacheln vom Strand stehen und bringt 10 % mehr Buchungen.
+          </li>
           <li><strong>🚧 Abriss</strong> kostet 10 % des Baupreises.</li>
         </ul>
+        <figure>
+          <img src="bilder/laeden.jpg" alt="Läden und Leuchtturm im Ort" loading="lazy" />
+          <figcaption>Läden und Leuchtturm im Ort</figcaption>
+        </figure>
         <aside class="tipp">
           <strong>Tipp:</strong> Bohlenwege schonen Dünen und Salzwiesen. Pflaster ist schnell,
           schadet der Natur aber am meisten.
@@ -724,6 +782,18 @@
               <tr>
                 <td>Fahrrad geliehen</td>
                 <td>+3</td>
+              </tr>
+              <tr>
+                <td>Im Spielzeugladen oder Blumenladen gewesen</td>
+                <td>+3</td>
+              </tr>
+              <tr>
+                <td>Am Leuchtturm gewesen</td>
+                <td>+5</td>
+              </tr>
+              <tr>
+                <td>Im Restaurant gegessen</td>
+                <td>+5</td>
               </tr>
               <tr>
                 <td>Strand war voll</td>
@@ -810,6 +880,14 @@
                 <td>Fahrradverleih</td>
                 <td>2</td>
               </tr>
+              <tr>
+                <td>Spielzeugladen / Blumenladen / Restaurant / Apotheke</td>
+                <td>2 / 2 / 4 / 2</td>
+              </tr>
+              <tr>
+                <td>Leuchtturm / Kurhaus</td>
+                <td>1 / 20</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -864,6 +942,14 @@
                 <td>−5 / −10</td>
               </tr>
               <tr>
+                <td>Apotheke auf der Insel / keine Apotheke</td>
+                <td>+5 / −5</td>
+              </tr>
+              <tr>
+                <td>Blumenladen bis 5 Kacheln entfernt</td>
+                <td>+3</td>
+              </tr>
+              <tr>
                 <td>Arbeit</td>
                 <td>+5</td>
               </tr>
@@ -894,6 +980,10 @@
             (je Tag).
           </li>
           <li><strong>Radmiete:</strong> zahlt jeder Gast, der ein Fahrrad leiht (je Tag).</li>
+          <li>
+            <strong>Gewerbesteuer:</strong> zahlen die Läden: 2 € je Gast im Laden, 4 € je Gast im
+            Restaurant.
+          </li>
         </ul>
         <h3>Regler</h3>
         <p>
@@ -1052,6 +1142,14 @@
                 <td>Zu wenig Grün zwischen Häusern</td>
                 <td>−1 je Haus mit 5 oder mehr bebauten Nachbarkacheln, höchstens −20</td>
               </tr>
+              <tr>
+                <td>Leuchtturm (Wahrzeichen)</td>
+                <td>+5 (höchstens bis 100)</td>
+              </tr>
+              <tr>
+                <td>Kurhaus (Wahrzeichen)</td>
+                <td>+10 (höchstens bis 100)</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -1105,12 +1203,25 @@
           <li>Lass in jedem Wohnhaus genug Zimmer für Einheimische frei.</li>
           <li>Sorge für Arbeit: Jeder neue Bau bringt Stellen.</li>
           <li>Bohlenwege durch die Dünen, Pflaster nur im Ort.</li>
+          <li>Baue früh eine Apotheke – ohne sie fehlt den Einheimischen etwas.</li>
           <li>Nicht zu viele Ferienhäuser auf einmal – sonst leidet der Charakter.</li>
           <li>Schau oft auf die Pfeile der Balken: Ein ↓ zeigt früh, wo es hakt.</li>
         </ol>
       </section>
       <section id="neu">
         <h2><span>13</span> Was ist neu?</h2>
+        <h3>Version 0.17.0 <span class="datum">25.12.2026, 13:00 Uhr</span></h3>
+        <ul>
+          <li>
+            Neu: Läden für deine Insel – Spielzeugladen, Blumenladen, Restaurant und Apotheke!
+          </li>
+          <li>Gäste bummeln durch die Läden und gehen abends essen. Das bringt Gewerbesteuer.</li>
+          <li>Einheimische freuen sich über eine Apotheke und Blumen um die Ecke.</li>
+          <li>
+            Neue Wahrzeichen: ein rot-weißer Leuchtturm und das große weiße Kurhaus am Strand.
+          </li>
+          <li>Danke für die Ideen per Feedback!</li>
+        </ul>
         <h3>Version 0.16.0 <span class="datum">25.12.2026, 10:30 Uhr</span></h3>
         <ul>
           <li>Neu: Der Töwer-Kurier! Am Ende jedes Monats erscheint die Inselzeitung von Juist.</li>
@@ -1164,6 +1275,6 @@
         <p>Töwerland ist ein Spiel auf Dampf – kostenlos, ohne Anmeldung und ohne Werbung.</p>
       </section>
     </main>
-    <footer>Töwerland 0.16.0 · dampf.vercel.app/games/toewerland/</footer>
+    <footer>Töwerland 0.17.0 · dampf.vercel.app/games/toewerland/</footer>
   </body>
 </html>

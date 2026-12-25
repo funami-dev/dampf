@@ -3,7 +3,7 @@
  * Ferienhäuser, viele Hotels, mehr Gäste als Einheimische und eng bebaute Häuser.
  * Reine Logik ohne Grafik.
  */
-import type { House, HouseKind, World } from "./build.ts";
+import type { House, HouseKind, LandmarkKind, World } from "./build.ts";
 import { BEDS_PER_ROOM } from "./build.ts";
 
 /** Wertetabelle */
@@ -19,6 +19,12 @@ export const CHAR = {
   crampNeighbors: 5,
   maxCramp: 20,
 };
+/** Wahrzeichen heben den Charakter (höchstens bis 100) */
+export const CHAR_BONUS: Record<LandmarkKind, number> = { leuchtturm: 5, kurhaus: 10 };
+export const BONUS_TEXT: Record<LandmarkKind, string> = {
+  leuchtturm: "Leuchtturm",
+  kurhaus: "Kurhaus",
+};
 
 export const CHAR_TEXT = {
   ferien: "Zu viele Ferienhäuser",
@@ -31,6 +37,8 @@ export type CharPart = keyof typeof CHAR_TEXT;
 export interface Character {
   value: number;
   parts: Record<CharPart, number>;
+  /** Pluspunkte durch Wahrzeichen */
+  bonus: Partial<Record<LandmarkKind, number>>;
 }
 
 type Spot = Pick<House, "kind" | "x" | "y" | "rooms" | "rented">;
@@ -72,7 +80,11 @@ export function characterOf(houses: Spot[]): Character {
   const pEng = Math.min(CHAR.maxCramp, cramped);
   const parts = { ferien: pFerien, hotels: pHotels, gaeste: pGaeste, eng: pEng };
   const total = pFerien + pHotels + pGaeste + pEng;
-  return { value: Math.max(0, Math.round(100 - total)), parts };
+  const bonus: Partial<Record<LandmarkKind, number>> = {};
+  for (const h of houses)
+    if (h.kind in CHAR_BONUS) bonus[h.kind as LandmarkKind] = CHAR_BONUS[h.kind as LandmarkKind];
+  const plus = Object.values(bonus).reduce((a, b) => a + b, 0);
+  return { value: Math.max(0, Math.min(100, Math.round(100 - total + plus))), parts, bonus };
 }
 
 const cache = new WeakMap<World, { version: number; c: Character }>();

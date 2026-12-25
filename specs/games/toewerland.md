@@ -668,10 +668,10 @@ oben **angelehnt an die echten**, keine exakten Nachbauten.
 
 - **Wahrzeichen** (je **genau einmal** baubar, Weg daneben):
 
-  | Wahrzeichen | Fläche        | Preis      | Unterhalt | Stellen | Wirkung                                                                                                                   |
-  | ----------- | ------------- | ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-  | Leuchtturm  | 1 Kachel      | 1,5 Mio. € | 3.000 €   | 1       | rot-weißer Turm, nachts mit Lichtkegel; Charakter +5; Ziel für Spaziergänge: „Am Leuchtturm gewesen +5“                   |
-  | Kurhaus     | 3 × 2 Kacheln | 8 Mio. €   | 20.000 €  | 20      | großes weißes Hotel am Strand mit **50 Zimmern (100 Betten)**; Charakter +10; Buchungen × 1,1 („Das Kurhaus lockt Gäste“) |
+  | Wahrzeichen | Fläche        | Preis      | Unterhalt | Stellen | Wirkung                                                                                                                                                 |
+  | ----------- | ------------- | ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Leuchtturm  | 1 Kachel      | 1,5 Mio. € | 3.000 €   | 1       | rot-weißer Turm mit Leuchtfeuer (leuchtet immer, solange es keine Nacht im Spiel gibt); Charakter +5; Ziel für Spaziergänge: „Am Leuchtturm gewesen +5“ |
+  | Kurhaus     | 3 × 2 Kacheln | 8 Mio. €   | 20.000 €  | 20      | großes weißes Hotel am Strand mit **50 Zimmern (100 Betten)**; Charakter +10; Buchungen × 1,1 („Das Kurhaus lockt Gäste“)                               |
   - Das Kurhaus muss **direkt hinter einer Düne oder am Strandübergang** stehen (höchstens 3
     Kacheln vom Strand). Es zählt nicht zu „Viele Hotels“ im Charakter.
   - Nach dem Bau ist das Werkzeug ausgegraut („Steht schon“). Abriss geht wie bei anderen Bauten.

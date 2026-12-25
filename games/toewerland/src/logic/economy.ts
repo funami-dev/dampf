@@ -23,9 +23,16 @@ import { beachFactor } from "./beach.ts";
 import type { Fleet } from "./fleet.ts";
 import type { Mode } from "./save.ts";
 
-export const INCOMES = ["fahrpreis", "kurtaxe", "hafen", "strandkorb", "radmiete"] as const;
+export const INCOMES = [
+  "fahrpreis",
+  "kurtaxe",
+  "hafen",
+  "strandkorb",
+  "radmiete",
+  "gewerbe",
+] as const;
 /** seit Stufe 0.8; ältere Spielstände haben sie nicht */
-const NEWER_INCOMES = new Set<string>(["strandkorb", "radmiete"]);
+const NEWER_INCOMES = new Set<string>(["strandkorb", "radmiete", "gewerbe"]);
 const NEWER_SLIDERS = new Set<string>(["strandkorb", "radmiete"]);
 export const EXPENSES = ["bau", "abriss", "schiffe", "unterhalt", "fahrten"] as const;
 export type Income = (typeof INCOMES)[number];
@@ -37,6 +44,7 @@ export const INCOME_TEXT: Record<Income, string> = {
   hafen: "Hafengebühren",
   strandkorb: "Strandkorbmiete",
   radmiete: "Radmiete",
+  gewerbe: "Gewerbesteuer",
 };
 export const EXPENSE_TEXT: Record<Expense, string> = {
   bau: "Bauen",
@@ -70,7 +78,7 @@ export interface SavedEconomy {
 export const KEEP_REPORTS = 16;
 
 const emptyLedger = (): Ledger => ({
-  in: { fahrpreis: 0, kurtaxe: 0, hafen: 0, strandkorb: 0, radmiete: 0 },
+  in: { fahrpreis: 0, kurtaxe: 0, hafen: 0, strandkorb: 0, radmiete: 0, gewerbe: 0 },
   out: { bau: 0, abriss: 0, schiffe: 0, unterhalt: 0, fahrten: 0 },
 });
 
