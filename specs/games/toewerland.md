@@ -612,7 +612,7 @@ neuen Funktionen und Fehlerbehebungen mitändert.
 
 ### Inselzeitung (Version 0.16)
 
-Entwurf (Stand 25.12.2026) nach Spieler-Feedback `fb_bxug09ip` (Wunsch: eine Zeitung im Spiel).
+Vom Nutzer im Chat abgenommen am 25.12.2026, nach Spieler-Feedback `fb_bxug09ip` (Wunsch: eine Zeitung im Spiel).
 
 - **Der Töwer-Kurier** erscheint einmal je Monat (= jede Spielwoche), am Monatsende zusammen mit
   dem Monatsbericht, **in beiden Modi** (auch in Kreativ). Er öffnet sich als Fenster im

@@ -3,6 +3,7 @@
  * Arbeit, Tagesablauf, Laune, Zuzug und Wegzug. Gerechnet in ganzen Spielminuten wie die Gäste.
  * Reine Logik ohne Grafik.
  */
+import type { NewsEvent } from "./news.ts";
 import type { House, World } from "./build.ts";
 import { MINUTES_PER_DAY } from "./calendar.ts";
 import type { Fleet } from "./fleet.ts";
@@ -143,6 +144,8 @@ export class Locals {
   });
   /** weitere Menschen auf der Insel (Gäste) für die Obergrenze */
   othersOnIsland: () => number = () => 0;
+  /** Ereignisse für die Inselzeitung */
+  onNews: ((e: NewsEvent) => void) | null = null;
 
   constructor(
     private world: World,
@@ -468,6 +471,7 @@ export class Locals {
 
   /** zieht weg: zum Anleger, dann mit der nächsten Fähre */
   leave(l: Local, m: number) {
+    if (l.home !== null && l.state !== "norddeich") this.onNews?.({ k: "out", name: l.name });
     const from = this.posAt(l, m) ?? this.houseTile(l);
     l.home = null;
     l.job = null;
@@ -509,7 +513,10 @@ export class Locals {
     const rooms = this.freeRooms();
     const room = MAX_PEOPLE - this.othersOnIsland() - this.list.length;
     const n = Math.max(0, Math.min(freeJobs, rooms.length, MAX_MOVE_IN, room));
-    for (let k = 0; k < n; k++) this.add(rooms[k]!, "norddeich");
+    for (let k = 0; k < n; k++) {
+      const l = this.add(rooms[k]!, "norddeich");
+      this.onNews?.({ k: "in", name: l.name });
+    }
     if (n) this.version++;
   }
 

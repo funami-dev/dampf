@@ -1,11 +1,14 @@
-import { Bars, guestMood, type Bar } from "./logic/mood.ts";
+import { Bars, guestMood, guestReasons, onIsland, type Bar } from "./logic/mood.ts";
+import { News, type NewsInput } from "./logic/news.ts";
+import { createNewspaper } from "./ui/newspaper.ts";
+import { DAYS_PER_MONTH } from "./logic/balance.ts";
 import Phaser from "phaser";
 import { mountGameShell } from "@dampf/game-kit/shell";
 import manifest from "../game.json";
 import { parseIsland, type IslandMeta } from "./logic/terrain.ts";
-import { NORDERNEY_RIFFGAT, waterLevel } from "./logic/tide.ts";
+import { NORDERNEY_RIFFGAT, extrema, waterLevel } from "./logic/tide.ts";
 import { Clock } from "./logic/clock.ts";
-import { calendar, formatClock, tideTime } from "./logic/calendar.ts";
+import { MINUTES_PER_DAY, calendar, formatClock, tideTime } from "./logic/calendar.ts";
 import { BASKETS } from "./logic/beach.ts";
 import { FIGURE, MapScene, figureScale } from "./render/MapScene.ts";
 import { Guests } from "./logic/guests.ts";
@@ -73,6 +76,9 @@ locals.context = () => ({
   char: character(world).value,
 });
 locals.guestsOnIsland = () => bars.localContext().guests;
+const news = new News(world, fleet);
+guests.onNews = (e) => news.note(e);
+locals.onNews = (e) => news.note(e);
 const bars = new Bars(world, guests, economy, locals);
 /** Balken nur neu rechnen, wenn sich etwas geändert hat (höchstens einmal je Spielminute) */
 let barCache: { key: string; value: Bar[] } = { key: "", value: [] };
@@ -202,7 +208,7 @@ function save(): boolean {
   guests.prune(clock.minute);
   return writeStore(
     localStorage,
-    snapshot(info, world, clock, fleet, guests, economy, bars, locals),
+    snapshot(info, world, clock, fleet, guests, economy, bars, locals, news),
     {
       auto: true,
       slot: info.slot,
@@ -237,6 +243,8 @@ const menu = createMenu({
     guests.book(START_MINUTE);
     locals.reset(START_MINUTE);
     locals.populate();
+    news.reset();
+    paper.close();
     clock.minute = START_MINUTE;
     clock.speed = 1;
     clock.paused = false;
@@ -250,7 +258,8 @@ const menu = createMenu({
     infoBox.close();
     money.close();
     money.closeReport();
-    info = applyState(s, world, clock, fleet, guests, economy, bars, locals);
+    paper.close();
+    info = applyState(s, world, clock, fleet, guests, economy, bars, locals, news);
     centerOnTown();
     lastSaveDay = Math.floor(clock.minute / SAVE_EVERY);
   },
@@ -264,9 +273,39 @@ let lastSaveDay = 0;
 
 const timetable = createTimetable({ layer: hud.layer, fleet, model, clock, guests, economy });
 const money = createMoney({ layer: hud.layer, economy });
-// Monatsbericht erscheint im Modus Wirtschaft von selbst
+const paper = createNewspaper({ layer: hud.layer, news });
+/** erstes Hoch- und Niedrigwasser der nächsten 3 Tage für die Zeitung */
+function tideLines(day: number): string[] {
+  return ["Heute", "Morgen", "Übermorgen"].map((label, k) => {
+    const start = (day + k) * MINUTES_PER_DAY;
+    const t0 = tideTime(start);
+    const ex = extrema(model, t0, t0 + MINUTES_PER_DAY * 60000);
+    const at = (kind: string) => {
+      const e = ex.find((x) => x.kind === kind);
+      return e ? formatClock(calendar(start + (e.ms - t0) / 60000)) : "–";
+    };
+    return `${label}: Hochwasser ${at("hoch")}, Niedrigwasser ${at("niedrig")}`;
+  });
+}
+function newsInput(day: number, result: number | null): NewsInput {
+  return {
+    day,
+    bars: bars.bars().map((b) => ({ id: b.id, value: b.value })),
+    guests: guests.list
+      .filter(onIsland)
+      .map((g) => ({ id: g.id, name: g.name, reasons: guestReasons(g) })),
+    locals: locals.list
+      .filter((l) => l.home !== null && l.state !== "norddeich")
+      .map((l) => ({ id: l.id, name: l.name, reasons: locals.mood(l).reasons })),
+    tides: tideLines(day),
+    result,
+  };
+}
+// Am Monatsende erscheint die Zeitung, danach (nur Wirtschaft) der Monatsbericht
 economy.onReport = (r) => {
-  if (economy.hasCash) money.openReport(r);
+  if (!info) return;
+  news.publish(newsInput(r.month * DAYS_PER_MONTH, economy.hasCash ? r.result : null));
+  paper.show(economy.hasCash ? () => money.openReport(r) : null);
 };
 const infoBox = createInfo({ layer: hud.layer, world, guests, clock, bars, locals });
 const bar = createBuildBar(
@@ -279,6 +318,11 @@ const bar = createBuildBar(
   () => {
     timetable.close();
     money.toggle();
+  },
+  () => {
+    timetable.close();
+    money.close();
+    paper.toggle();
   },
 );
 tool.onChange = () => {
@@ -343,7 +387,8 @@ window.addEventListener("keydown", (e) => {
     }
     return;
   } else if (e.key === "Escape") {
-    if (money.reportOpen) money.closeReport();
+    if (paper.isOpen) paper.close();
+    else if (money.reportOpen) money.closeReport();
     else if (money.isOpen) money.close();
     else if (timetable.isOpen) timetable.close();
     else if (infoBox.isOpen) infoBox.close();
@@ -434,6 +479,7 @@ if (debugEnabled) {
         })(),
         jobSlots: locals.totalSlots(),
         visibleLocals: locals.visible(clock.minute).map((v) => ({ id: v.l.id, x: v.x, y: v.y })),
+        news: { issues: news.issues.length, latest: news.latest, open: paper.isOpen },
         houseMoods: [...world.houses.values()].flatMap((h) => {
           const m = bars.houseMood(h);
           return m ? [{ x: h.x, y: h.y, mood: m.mood }] : [];

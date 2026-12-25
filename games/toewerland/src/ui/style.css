@@ -638,3 +638,111 @@ a.tw-menu-btn {
   text-align: center;
   text-decoration: none;
 }
+
+/* Inselzeitung „Töwer-Kurier“ */
+.tw-paper {
+  top: 60px;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(640px, calc(100% - 12px));
+  max-height: calc(100% - 140px);
+  background: #f3ecdc;
+  color: #1d1a16;
+  z-index: 17;
+}
+.tw-paper[hidden] {
+  display: none;
+}
+.tw-paper-nav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.tw-paper-empty {
+  margin: 8px 4px;
+}
+.tw-paper-page {
+  font-family: Georgia, "Times New Roman", serif;
+}
+.tw-paper-mast {
+  text-align: center;
+  border-bottom: 3px double #1d1a16;
+  padding-bottom: 4px;
+}
+.tw-paper-name {
+  margin: 0;
+  font-size: 30px;
+  letter-spacing: 1px;
+}
+.tw-paper-line {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-style: italic;
+}
+.tw-paper-title {
+  margin: 10px 0 2px;
+  font-size: 24px;
+  line-height: 1.15;
+}
+.tw-paper-sub {
+  margin: 0 0 8px;
+  font-style: italic;
+}
+.tw-paper-cols {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 12px;
+}
+.tw-paper-items {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.4;
+}
+.tw-paper-items li {
+  margin-bottom: 6px;
+}
+.tw-paper-money {
+  font-weight: bold;
+}
+.tw-paper-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tw-paper-box {
+  border: 1px solid #8a7f6c;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.tw-paper-box h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.tw-paper-box blockquote {
+  margin: 0 0 6px;
+  font-style: italic;
+}
+.tw-paper-box cite {
+  display: block;
+  font-size: 12px;
+  font-style: normal;
+}
+.tw-paper-bars {
+  margin: 0;
+  padding-left: 16px;
+}
+@media (max-width: 600px) {
+  .tw-paper-cols {
+    grid-template-columns: 1fr;
+  }
+  .tw-paper-name {
+    font-size: 24px;
+  }
+  .tw-paper-title {
+    font-size: 20px;
+  }
+}

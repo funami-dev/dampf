@@ -591,6 +591,13 @@ test("TW-AK-38/39: Regler, Monatsbericht und Speichern", async ({ page }) => {
     await page.evaluate(() => (window as unknown as Hooks).__dampf.skip(1440));
     await expect.poll(async () => (await state(page)).day).toBe(d + 2);
   }
+  // erst die Zeitung (mit Kassen-Meldung), nach dem Schließen der Bericht
+  await expect(page.getByTestId("zeitung")).toBeVisible();
+  await expect(page.getByTestId("zeitung-kasse")).toHaveText(
+    /^Kasse: Die Gemeinde macht [\d.]+ € Verlust\.$/,
+  );
+  await expect(page.getByTestId("bericht")).toBeHidden();
+  await page.keyboard.press("Escape");
   await expect(page.getByTestId("bericht")).toBeVisible();
   await expect(page.getByTestId("bericht")).toContainText("Monatsbericht – Monat 1");
   await expect(page.getByTestId("bericht-ergebnis")).toHaveText(/^−[\d.]+ €$/);
@@ -990,7 +997,7 @@ test("TW-AK-53: Handbuch als Webseite und PDF, verlinkt im Menü", async ({ page
     version: string;
   };
   await expect(page.getByTestId("handbuch-stand")).toContainText(`Version ${game.version}`);
-  await expect(page.locator("section")).toHaveCount(13);
+  await expect(page.locator("section")).toHaveCount(14);
   // Bilder laden, PDF lässt sich herunterladen
   for (const img of await page.locator("figure img").all()) {
     await img.scrollIntoViewIfNeeded();
@@ -1009,4 +1016,61 @@ test("TW-AK-53: Handbuch als Webseite und PDF, verlinkt im Menü", async ({ page
   expect(scroll).toBeLessThanOrEqual(width);
   await page.getByTestId("handbuch-zurueck").click();
   await expect(page).toHaveURL(/\/games\/toewerland\/$/);
+});
+
+test("TW-AK-54: Töwer-Kurier am Monatsende, Archiv und Speichern", async ({ page }) => {
+  const errors = trackErrors(page);
+  await open(page);
+  await press(page, "tempo-0");
+  // vor der ersten Ausgabe
+  await press(page, "zeitung-knopf");
+  await expect(page.getByTestId("zeitung-leer")).toHaveText(
+    "Die erste Ausgabe erscheint am Ende des Monats.",
+  );
+  await press(page, "zeitung-zu");
+  await expect(page.getByTestId("zeitung")).toBeHidden();
+
+  // eine Spielwoche vorspulen: die Zeitung erscheint von selbst (auch in Kreativ)
+  const s0 = await state(page);
+  await page.evaluate(
+    (m) => (window as unknown as { __dampf: DebugHooks }).__dampf.skip(m),
+    7 * 1440 - s0.minute + 1,
+  );
+  await expect(page.getByTestId("zeitung")).toBeVisible();
+  await expect(page.getByTestId("zeitung-ausgabe")).toHaveText(
+    "Nr. 1 · Tag 8 · Frühling · Jahr 1 · Inselzeitung für Juist",
+  );
+  const s1 = await state(page);
+  expect(s1.news.issues).toBe(1);
+  const issue = s1.news.latest!;
+  await expect(page.getByTestId("zeitung-schlagzeile")).toHaveText(issue.title);
+  expect(issue.items.length).toBeGreaterThanOrEqual(3);
+  expect(issue.items.length).toBeLessThanOrEqual(5);
+  await expect(page.getByTestId("zeitung-meldungen").locator("li")).toHaveCount(issue.items.length);
+  // ohne Fahrplan ist kein Gast auf der Insel: dann spricht nur eine Einheimische/ein Einheimischer
+  expect(issue.voices.length).toBeGreaterThanOrEqual(1);
+  await expect(page.getByTestId("zeitung-stimmen").locator("blockquote")).toHaveCount(
+    issue.voices.length,
+  );
+  const names = [...s1.guests.map((g) => g.name), ...s1.locals.map((l) => l.name)];
+  for (const v of issue.voices) expect(names).toContain(v.name);
+  await expect(page.getByTestId("zeitung-balken")).toContainText("Umwelt");
+  await expect(page.getByTestId("zeitung-gezeiten").locator("li")).toHaveCount(3);
+  await expect(page.getByTestId("zeitung-kasse")).toHaveCount(0);
+  await press(page, "zeitung-zu");
+  await expect(page.getByTestId("bericht")).toBeHidden();
+
+  // Knopf zeigt die Ausgabe wieder; gespeichert und nach dem Neuladen noch da
+  await press(page, "zeitung-knopf");
+  await expect(page.getByTestId("zeitung-schlagzeile")).toHaveText(issue.title);
+  await expect(page.getByTestId("zeitung-zurueck")).toBeDisabled();
+  await press(page, "zeitung-zu");
+  await press(page, "menu-knopf");
+  await press(page, "menu-speichern");
+  await expect(page.getByTestId("menu-meldung")).toHaveText("Gespeichert.");
+  await load(page);
+  await press(page, "start-weiterspielen");
+  const s2 = await state(page);
+  expect(s2.news.latest).toEqual(issue);
+  await expectNoErrors(errors);
 });

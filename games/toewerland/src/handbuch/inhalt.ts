@@ -3,6 +3,7 @@
  * auch das PDF gedruckt wird. Alle Zahlen kommen aus den Wertetabellen des Spiels, „Was ist neu“
  * aus dem Änderungsprotokoll in game.json. Reine Funktion ohne Dateizugriff (für den Test).
  */
+import { BAR_DROP, KEEP_ISSUES, LONG_WAIT } from "../logic/news.ts";
 import {
   BEACH_PRICE,
   BEACH_UPKEEP,
@@ -85,6 +86,7 @@ export const BILDER = {
   einheimisch: "Eine Einheimische auf dem Weg zur Arbeit",
   balken: "Ein Balken mit seinen Gründen",
   geld: "Das Geld-Fenster mit den Reglern",
+  zeitung: "Der Töwer-Kurier am Ende des Monats",
 } as const;
 export type Bild = keyof typeof BILDER;
 
@@ -393,6 +395,30 @@ function kapitel(game: GameManifest): [string, string, string][] {
           ],
         ],
       )}`,
+    ],
+    [
+      "zeitung",
+      "Die Inselzeitung",
+      `<p>Am Ende jedes Monats (also jede Spielwoche) erscheint der <strong>Töwer-Kurier</strong>,
+      die Zeitung von Juist – in Kreativ und in Wirtschaft. Alles darin ist in deinem Spiel
+      wirklich passiert.</p>
+      <ul>
+        <li><strong>Schlagzeile:</strong> das Wichtigste der Woche, zum Beispiel „Juist ist voll!“,
+        Wegzug von Einheimischen, ein abstürzender Balken (ab ${BAR_DROP} Punkte), Zuzug, ein großer
+        Bau oder ein Gäste-Rekord.</li>
+        <li><strong>Meldungen:</strong> was gebaut und abgerissen wurde, wer zu- und weggezogen
+        ist, wie viele Gäste kamen oder absagen mussten, lange Wartezeiten (ab
+        ${LONG_WAIT / 60} Stunde) und volle Strände.</li>
+        <li><strong>Stimmen von der Insel:</strong> Ein Gast und eine Einheimische oder ein
+        Einheimischer sagen, was sie gerade am meisten freut oder ärgert.</li>
+        <li><strong>Kästen:</strong> alle Balken mit Pfeil seit der letzten Ausgabe und die
+        Gezeiten der nächsten 3 Tage. In Wirtschaft steht dazu, ob die Gemeinde Gewinn oder Verlust
+        gemacht hat.</li>
+      </ul>
+      <p>Mit dem Knopf <strong>📰 Zeitung</strong> liest du die letzten ${KEEP_ISSUES} Ausgaben
+      noch einmal (◀ ▶ blättert).</p>
+      ${bild("zeitung")}
+      ${tip("Lies die Stimmen genau: Sie verraten, was Gäste und Einheimische stört, bevor die Balken fallen.")}`,
     ],
     [
       "tipps",

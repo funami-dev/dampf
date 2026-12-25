@@ -38,6 +38,8 @@ describe("TW-AK-53: Handbuch", () => {
       for (const [, , name] of g.tools) need(name);
     }
     need("Abriss");
+    need("Zeitung");
+    need("Töwer-Kurier");
     for (const id of BAR_IDS) need(BAR_NAME[id]);
     for (const id of SLIDER_IDS) need(SLIDERS[id].name);
     for (const i of INCOMES) need(INCOME_TEXT[i]);

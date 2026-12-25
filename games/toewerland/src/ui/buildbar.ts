@@ -61,6 +61,7 @@ export function createBuildBar(
   tool: BuildTool,
   onTimetable: () => void,
   onMoney: () => void,
+  onNews: () => void,
 ) {
   const wrap = document.createElement("div");
   wrap.className = "tw-build";
@@ -116,7 +117,11 @@ export function createBuildBar(
     tool.select(null);
     onMoney();
   });
-  bar.append(abriss, plan, money);
+  const paper = iconButton("📰", "Zeitung", "zeitung-knopf", () => {
+    tool.select(null);
+    onNews();
+  });
+  bar.append(abriss, plan, money, paper);
 
   wrap.append(hint, confirmRow, toolRow, bar);
   layer.append(wrap);

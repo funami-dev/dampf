@@ -4,6 +4,7 @@
  * Gerechnet wird in ganzen Spielminuten; die Lage beim Gehen wird für das Zeichnen zwischen den
  * Minuten berechnet. Reine Logik ohne Grafik.
  */
+import type { NewsEvent } from "./news.ts";
 import { MINUTES_PER_DAY, calendar, type Season } from "./calendar.ts";
 import {
   BEDS_PER_ROOM,
@@ -413,6 +414,8 @@ export class Guests {
   version = 0;
   /** Einheimische als Personen (ab Stufe 0.11); sonst aus den freien Zimmern gezählt */
   localCount: (() => number) | null = null;
+  /** Ereignisse für die Inselzeitung */
+  onNews: ((e: NewsEvent) => void) | null = null;
 
   constructor(
     private world: World,
@@ -522,6 +525,8 @@ export class Guests {
       this.basketsRented = 0;
       this.cancelWaiting();
       this.book(m);
+      const st = this.stats();
+      this.onNews?.({ k: "day", onIsland: st.onIsland, full: st.full });
     }
     this.ships(m);
     for (const g of this.list) if (g.state === "wartet") g.waited++;
@@ -594,7 +599,10 @@ export class Guests {
       .map((s) => ({ s, d: Math.hypot(s.tiles[0]!.x - home.x, s.tiles[0]!.y - home.y) }))
       .sort((a, b) => a.d - b.d || a.s.id - b.s.id);
     if (partner) options.sort((a, b) => +(b.s.id === partner.beach) - +(a.s.id === partner.beach));
-    if (all.length && !options.length) g.notes.voll = -10;
+    if (all.length && !options.length) {
+      g.notes.voll = -10;
+      this.onNews?.({ k: "beachFull" });
+    }
     for (const { s } of options) {
       const spot = s.tiles[this.pairOf(g) % s.tiles.length]!;
       const tiles = findRoute(this.world, home, spot);
@@ -706,6 +714,7 @@ export class Guests {
       if (this.list[i]!.state === "norddeich") this.list.splice(i, 1);
     }
     this.today.cancelled += before - this.list.length;
+    if (before > this.list.length) this.onNews?.({ k: "cancelled", n: before - this.list.length });
     if (before !== this.list.length) this.version++;
   }
 
@@ -798,6 +807,7 @@ export class Guests {
       const g = this.list[i]!;
       if (g.state !== "faehre" || g.ship !== uid) continue;
       if (from === "juist") {
+        this.onNews?.({ k: "left", waited: g.waited });
         this.list.splice(i, 1);
         this.today.left++;
         continue;
@@ -805,6 +815,7 @@ export class Guests {
       const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
       g.leaveDay = day + g.nights;
       this.today.arrived++;
+      this.onNews?.({ k: "arrived" });
       this.econ?.earn("fahrpreis", this.econ.prices.fahrpreis);
       if (!h) {
         // Unterkunft abgerissen: gleich wieder zum Hafen
@@ -863,6 +874,7 @@ export class Guests {
       if (g.state === "norddeich") {
         this.list.splice(i, 1);
         this.today.cancelled++;
+        this.onNews?.({ k: "cancelled", n: 1 });
       } else if (g.state === "faehre") g.house = null;
       else {
         const p = this.posAt(g, this.last);
