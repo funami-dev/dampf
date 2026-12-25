@@ -645,7 +645,7 @@ Vom Nutzer im Chat abgenommen am 25.12.2026, nach Spieler-Feedback `fb_bxug09ip`
 
 ### Läden und Wahrzeichen (Version 0.17)
 
-Entwurf (Stand 25.12.2026) nach Spieler-Feedback `fb_j5s4zunm` (Wunsch: Spielzeugladen,
+Vom Nutzer im Chat abgenommen am 25.12.2026, nach Spieler-Feedback `fb_j5s4zunm` (Wunsch: Spielzeugladen,
 Blumenladen, Restaurants, Apotheke, Leuchtturm und das Kurhaus). Wahrzeichen sind wie im Spec
 oben **angelehnt an die echten**, keine exakten Nachbauten.
 
