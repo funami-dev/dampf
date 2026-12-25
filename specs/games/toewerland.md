@@ -643,6 +643,50 @@ Vom Nutzer im Chat abgenommen am 25.12.2026, nach Spieler-Feedback `fb_bxug09ip`
   Spielstände starten ohne Ausgaben.
 - **Handbuch:** neues Kapitel „Die Inselzeitung“; die Prüfung „Alles erklärt“ verlangt es.
 
+### Läden und Wahrzeichen (Version 0.17)
+
+Entwurf (Stand 25.12.2026) nach Spieler-Feedback `fb_j5s4zunm` (Wunsch: Spielzeugladen,
+Blumenladen, Restaurants, Apotheke, Leuchtturm und das Kurhaus). Wahrzeichen sind wie im Spec
+oben **angelehnt an die echten**, keine exakten Nachbauten.
+
+- **Bauleiste:** neue Gruppe **Ort** mit Spielzeugladen, Blumenladen, Restaurant, Apotheke,
+  Leuchtturm und Kurhaus.
+- **Läden** (je 1 Kachel, Weg daneben, beliebig oft):
+
+  | Laden          | Preis     | Unterhalt | Stellen | Wirkung                                                                                              |
+  | -------------- | --------- | --------- | ------- | ---------------------------------------------------------------------------------------------------- |
+  | Spielzeugladen | 200.000 € | 800 €     | 2       | Ziel für Spaziergänge der Gäste: „Im Spielzeugladen gestöbert +3“                                    |
+  | Blumenladen    | 150.000 € | 600 €     | 2       | Ziel für Spaziergänge; Einheimische bis 5 Kacheln: „Blumen um die Ecke +3“                           |
+  | Restaurant     | 400.000 € | 1.500 €   | 4       | Gäste gehen abends (18–20 Uhr) essen: „Lecker gegessen +5“; höchstens 20 Gäste je Abend              |
+  | Apotheke       | 300.000 € | 1.000 €   | 2       | Einheimische: „Apotheke auf der Insel +5“ (mindestens eine auf der Insel), sonst „Keine Apotheke −5“ |
+  - Gäste wählen für ihren Spaziergang mit 50 % einen erreichbaren Laden (bis 30 Kacheln) statt
+    einer zufälligen Wegkachel; jeder Laden-Grund zählt je Aufenthalt einmal.
+  - **Einnahme „Gewerbesteuer“:** je Ladenbesuch eines Gasts 2 €, je Restaurantbesuch 4 €
+    (fest, ohne Regler).
+  - Läden zählen für die Nachbarn der Einheimischen nicht als Ferienhaus/Hotel und nicht für den
+    Charakter-Grund „Zu wenig Grün“.
+
+- **Wahrzeichen** (je **genau einmal** baubar, Weg daneben):
+
+  | Wahrzeichen | Fläche        | Preis      | Unterhalt | Stellen | Wirkung                                                                                                                   |
+  | ----------- | ------------- | ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+  | Leuchtturm  | 1 Kachel      | 1,5 Mio. € | 3.000 €   | 1       | rot-weißer Turm, nachts mit Lichtkegel; Charakter +5; Ziel für Spaziergänge: „Am Leuchtturm gewesen +5“                   |
+  | Kurhaus     | 3 × 2 Kacheln | 8 Mio. €   | 20.000 €  | 20      | großes weißes Hotel am Strand mit **50 Zimmern (100 Betten)**; Charakter +10; Buchungen × 1,1 („Das Kurhaus lockt Gäste“) |
+  - Das Kurhaus muss **direkt hinter einer Düne oder am Strandübergang** stehen (höchstens 3
+    Kacheln vom Strand). Es zählt nicht zu „Viele Hotels“ im Charakter.
+  - Nach dem Bau ist das Werkzeug ausgegraut („Steht schon“). Abriss geht wie bei anderen Bauten.
+
+- **Darstellung:** einfache Iso-Häuschen mit erkennbarem Schild bzw. Farbe (Spielzeug bunt,
+  Blumen grün mit Blumenkästen, Restaurant mit Terrasse, Apotheke mit rotem A). Leuchtturm rot-weiß
+  gestreift, Kurhaus weiß mit vielen Fenstern und flachem Dach.
+- **Zeitung:** Ein neues Wahrzeichen wird zur Schlagzeile („Das Kurhaus ist eröffnet!“, Rang
+  direkt nach „Zuzug“); neue Läden erscheinen in den Meldungen.
+- **Handbuch:** Die neuen Werkzeuge, die Gewerbesteuer und die Laune-Gründe erscheinen dort (die
+  Prüfung „Alles erklärt“ verlangt es).
+- **Gespeichert** werden Läden und Wahrzeichen wie andere Häuser; der Restaurantbesuch und die
+  Laden-Gründe der Gäste mit den Gästen.
+- **Später (nicht in 0.17):** Wasserturm, Seezeichen am Hafen, weitere Ladenarten.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -916,6 +960,10 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   Rangfolge, Meldungen, Stimmen, Balken- und Gezeiten-Kasten (Kasse nur in Wirtschaft);
   Knopf „📰 Zeitung“ mit den letzten 8 Ausgaben; gleicher Stand → gleiche Zeitung; Ausgaben werden
   gespeichert; Handbuch-Kapitel vorhanden.
+- **TW-AK-55** (Stufe 0.17) Gruppe „Ort“ mit vier Läden und zwei Wahrzeichen; Gäste besuchen
+  Läden und Restaurant mit Laune-Gründen, Gewerbesteuer als Einnahme; Apotheke und Blumenladen
+  wirken auf Einheimische; Leuchtturm und Kurhaus je einmal baubar mit Charakter-Bonus, Kurhaus
+  mit 100 Betten nahe am Strand und Buchungs-Bonus; Zeitung und Handbuch nennen sie.
 
 ## Offene Punkte
 
