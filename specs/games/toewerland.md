@@ -610,6 +610,83 @@ neuen Funktionen und Fehlerbehebungen mitändert.
 - **Im Spiel:** Im Menü (☰) gibt es „📖 Handbuch“; es öffnet die Webseite in einem neuen Tab.
   Auf der Webseite steht oben ein Knopf „Als PDF herunterladen“ und ein Link „Zurück zum Spiel“.
 
+### Inselzeitung (Version 0.16)
+
+Vom Nutzer im Chat abgenommen am 25.12.2026, nach Spieler-Feedback `fb_bxug09ip` (Wunsch: eine Zeitung im Spiel).
+
+- **Der Töwer-Kurier** erscheint einmal je Monat (= jede Spielwoche), am Monatsende zusammen mit
+  dem Monatsbericht, **in beiden Modi** (auch in Kreativ). Er öffnet sich als Fenster im
+  Zeitungslook (Papierfarbe, Titelzeile mit Ausgabe-Nummer und Datum, Spalten); die Zeit läuft
+  dabei weiter wie beim Monatsbericht. Erst der Kurier, nach dem Schließen der Monatsbericht.
+- **Knopf „📰 Zeitung“** in der Bauleiste zeigt die neueste Ausgabe wieder; mit „◀ ▶“ blättert
+  man in den letzten **8 Ausgaben**. Vor der ersten Ausgabe: „Die erste Ausgabe erscheint am Ende
+  des Monats.“
+- **Inhalt** – alles aus dem eigenen Spiel der vergangenen Woche, kein Zufallstext ohne Anlass:
+  - **Aufmacher** (große Schlagzeile mit Unterzeile): das wichtigste Ereignis der Woche nach
+    fester Rangfolge: Insel voll → Wegzug von Einheimischen → stärkster Balken-Absturz (ab −10)
+    → Zuzug → größter Bau der Woche (Anleger, neues Schiff, Strandabschnitt, Fahrradverleih,
+    mehrere Häuser) → Gäste-Rekord → sonst „Ruhige Woche auf Juist“.
+  - **Meldungen** (3–5 kurze Texte): neue Bauten (zusammengefasst, z. B. „3 neue Ferienhäuser“),
+    Abrisse, Zuzug und Wegzug mit Namen, angereiste Gäste der Woche, Gäste, die keinen Platz auf
+    der Fähre bekamen und abgesagt haben, die längste Wartezeit am Anleger, voller Strand.
+  - **Stimmen von der Insel:** ein Gast und eine Einheimische bzw. ein Einheimischer mit kurzem
+    Satz zum häufigsten Grund ihrer Laune (z. B. Strandkorb gemietet → „Der Strandkorb war
+    herrlich!“, Langes Warten → „Zwei Stunden am Anleger – nie wieder!“). Je Laune-Grund gibt
+    es einen festen Satz (Tabelle im Code); der Name ist die echte Spielfigur.
+  - **Kasten „So geht es der Insel“:** alle Balken mit Wert und Pfeil im Vergleich zur letzten
+    Ausgabe.
+  - **Kasten „Gezeiten“:** das erste Hoch- und Niedrigwasser der kommenden 3 Tage.
+  - **Nur Wirtschaft:** eine Meldung zur Kasse („Gemeinde macht 120.000 € Gewinn“ bzw. Verlust).
+- **Gleicher Spielstand → gleiche Zeitung:** Wahl von Figuren und Sätzen hängt nur vom
+  Spielstand ab (wie bei den Gästen).
+- **Gespeichert** werden die Ereignisse der laufenden Woche und die letzten 8 Ausgaben; ältere
+  Spielstände starten ohne Ausgaben.
+- **Handbuch:** neues Kapitel „Die Inselzeitung“; die Prüfung „Alles erklärt“ verlangt es.
+
+### Läden und Wahrzeichen (Version 0.17)
+
+Vom Nutzer im Chat abgenommen am 25.12.2026, nach Spieler-Feedback `fb_j5s4zunm` (Wunsch: Spielzeugladen,
+Blumenladen, Restaurants, Apotheke, Leuchtturm und das Kurhaus). Wahrzeichen sind wie im Spec
+oben **angelehnt an die echten**, keine exakten Nachbauten.
+
+- **Bauleiste:** neue Gruppe **Ort** mit Spielzeugladen, Blumenladen, Restaurant, Apotheke,
+  Leuchtturm und Kurhaus.
+- **Läden** (je 1 Kachel, Weg daneben, beliebig oft):
+
+  | Laden          | Preis     | Unterhalt | Stellen | Wirkung                                                                                              |
+  | -------------- | --------- | --------- | ------- | ---------------------------------------------------------------------------------------------------- |
+  | Spielzeugladen | 200.000 € | 800 €     | 2       | Ziel für Spaziergänge der Gäste: „Im Spielzeugladen gestöbert +3“                                    |
+  | Blumenladen    | 150.000 € | 600 €     | 2       | Ziel für Spaziergänge; Einheimische bis 5 Kacheln: „Blumen um die Ecke +3“                           |
+  | Restaurant     | 400.000 € | 1.500 €   | 4       | Gäste gehen abends (18–20 Uhr) essen: „Lecker gegessen +5“; höchstens 20 Gäste je Abend              |
+  | Apotheke       | 300.000 € | 1.000 €   | 2       | Einheimische: „Apotheke auf der Insel +5“ (mindestens eine auf der Insel), sonst „Keine Apotheke −5“ |
+  - Gäste wählen für ihren Spaziergang mit 50 % einen erreichbaren Laden (bis 30 Kacheln) statt
+    einer zufälligen Wegkachel; jeder Laden-Grund zählt je Aufenthalt einmal.
+  - **Einnahme „Gewerbesteuer“:** je Ladenbesuch eines Gasts 2 €, je Restaurantbesuch 4 €
+    (fest, ohne Regler).
+  - Läden zählen für die Nachbarn der Einheimischen nicht als Ferienhaus/Hotel und nicht für den
+    Charakter-Grund „Zu wenig Grün“.
+
+- **Wahrzeichen** (je **genau einmal** baubar, Weg daneben):
+
+  | Wahrzeichen | Fläche        | Preis      | Unterhalt | Stellen | Wirkung                                                                                                                   |
+  | ----------- | ------------- | ---------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+  | Leuchtturm  | 1 Kachel      | 1,5 Mio. € | 3.000 €   | 1       | rot-weißer Turm, nachts mit Lichtkegel; Charakter +5; Ziel für Spaziergänge: „Am Leuchtturm gewesen +5“                   |
+  | Kurhaus     | 3 × 2 Kacheln | 8 Mio. €   | 20.000 €  | 20      | großes weißes Hotel am Strand mit **50 Zimmern (100 Betten)**; Charakter +10; Buchungen × 1,1 („Das Kurhaus lockt Gäste“) |
+  - Das Kurhaus muss **direkt hinter einer Düne oder am Strandübergang** stehen (höchstens 3
+    Kacheln vom Strand). Es zählt nicht zu „Viele Hotels“ im Charakter.
+  - Nach dem Bau ist das Werkzeug ausgegraut („Steht schon“). Abriss geht wie bei anderen Bauten.
+
+- **Darstellung:** einfache Iso-Häuschen mit erkennbarem Schild bzw. Farbe (Spielzeug bunt,
+  Blumen grün mit Blumenkästen, Restaurant mit Terrasse, Apotheke mit rotem A). Leuchtturm rot-weiß
+  gestreift, Kurhaus weiß mit vielen Fenstern und flachem Dach.
+- **Zeitung:** Ein neues Wahrzeichen wird zur Schlagzeile („Das Kurhaus ist eröffnet!“, Rang
+  direkt nach „Zuzug“); neue Läden erscheinen in den Meldungen.
+- **Handbuch:** Die neuen Werkzeuge, die Gewerbesteuer und die Laune-Gründe erscheinen dort (die
+  Prüfung „Alles erklärt“ verlangt es).
+- **Gespeichert** werden Läden und Wahrzeichen wie andere Häuser; der Restaurantbesuch und die
+  Laden-Gründe der Gäste mit den Gästen.
+- **Später (nicht in 0.17):** Wasserturm, Seezeichen am Hafen, weitere Ladenarten.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -879,6 +956,14 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
 - **TW-AK-53** (Stufe 0.15) Handbuch als Webseite und PDF mit allen Kapiteln; Zahlen aus dem
   Code, „Was ist neu“ aus dem Änderungsprotokoll; Prüfungen „Handbuch aktuell“ und „Alles
   erklärt“; Menüpunkt im Spiel; Webseite auf dem Handy ohne seitliches Scrollen.
+- **TW-AK-54** (Stufe 0.16) Töwer-Kurier am Monatsende in beiden Modi mit Aufmacher nach
+  Rangfolge, Meldungen, Stimmen, Balken- und Gezeiten-Kasten (Kasse nur in Wirtschaft);
+  Knopf „📰 Zeitung“ mit den letzten 8 Ausgaben; gleicher Stand → gleiche Zeitung; Ausgaben werden
+  gespeichert; Handbuch-Kapitel vorhanden.
+- **TW-AK-55** (Stufe 0.17) Gruppe „Ort“ mit vier Läden und zwei Wahrzeichen; Gäste besuchen
+  Läden und Restaurant mit Laune-Gründen, Gewerbesteuer als Einnahme; Apotheke und Blumenladen
+  wirken auf Einheimische; Leuchtturm und Kurhaus je einmal baubar mit Charakter-Bonus, Kurhaus
+  mit 100 Betten nahe am Strand und Buchungs-Bonus; Zeitung und Handbuch nennen sie.
 
 ## Offene Punkte
 

@@ -1,3 +1,4 @@
+import type { Issue } from "./logic/news.ts";
 import type { SliderId } from "./logic/balance.ts";
 import type { Ledger } from "./logic/economy.ts";
 import type { GuestState, GuestStats } from "./logic/guests.ts";
@@ -48,6 +49,8 @@ export interface DebugHooks {
     }[];
     jobSlots: number;
     visibleLocals: { id: number; x: number; y: number }[];
+    /** Inselzeitung: Anzahl Ausgaben im Archiv, neueste Ausgabe, Fenster offen */
+    news: { issues: number; latest: Issue | null; open: boolean };
     houseMoods: { x: number; y: number; mood: number }[];
     /** IDs der Gäste, die gerade auf der Karte zu sehen sind */
     visibleGuests: number[];

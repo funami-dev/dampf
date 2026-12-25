@@ -149,21 +149,36 @@ async function aufnehmen(page: Page, url: string) {
   await testid("fahrplan-zu").click();
 
   // ein Gast auf der Insel
-  const pier = (await state()).piers[0]!;
-  await lookAt(pier.x, pier.y);
-  let g: { x: number; y: number } | null = null;
-  for (let i = 0; i < 300 && !g; i++) {
-    await call("skip", 5);
-    for (const id of (await state()).visibleGuests) {
-      const p = await call("guestClient", id);
-      if (p && p.x > 200 && p.x < 1080 && p.y > 150 && p.y < 600) g = p;
-    }
+  // ersten sichtbaren Gast suchen, Bildschirmpunkt in eine Kachel umrechnen, dorthin schauen
+  let id: number | undefined;
+  for (let i = 0; i < 900 && id === undefined; i++) {
+    await call("skip", 2);
+    id = (await state()).visibleGuests[0];
   }
-  if (!g) throw new Error("Handbuch-Bilder: kein Gast zu sehen");
+  if (id === undefined) throw new Error("Handbuch-Bilder: kein Gast zu sehen");
+  const { center } = await state();
+  const o = await call("tileToClient", center.x, center.y);
+  const ex = await call("tileToClient", center.x + 1, center.y);
+  const ey = await call("tileToClient", center.x, center.y + 1);
+  const p0 = (await call("guestClient", id))!;
+  const [ax, ay, bx, by] = [ex.x - o.x, ex.y - o.y, ey.x - o.x, ey.y - o.y];
+  const [dx, dy] = [p0.x - o.x, p0.y - o.y];
+  const det = ax * by - bx * ay;
+  await lookAt(
+    Math.round(center.x + (dx * by - bx * dy) / det),
+    Math.round(center.y + (ax * dy - dx * ay) / det),
+  );
+  const g = await call("guestClient", id);
   await click(g);
   await testid("info").waitFor();
   await shot("gast");
   await testid("info-zu").click();
+
+  // die Zeitung am Ende der ersten Woche
+  await call("skip", 7 * 1440 - (await state()).minute + 1);
+  await testid("zeitung").waitFor();
+  await shot("zeitung");
+  await testid("zeitung-zu").click();
 
   // der Ort mit Kopfzeile und Balken
   await lookAt(616, 82);
