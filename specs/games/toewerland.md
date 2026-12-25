@@ -610,6 +610,39 @@ neuen Funktionen und Fehlerbehebungen mitändert.
 - **Im Spiel:** Im Menü (☰) gibt es „📖 Handbuch“; es öffnet die Webseite in einem neuen Tab.
   Auf der Webseite steht oben ein Knopf „Als PDF herunterladen“ und ein Link „Zurück zum Spiel“.
 
+### Inselzeitung (Version 0.16)
+
+Entwurf (Stand 25.12.2026) nach Spieler-Feedback `fb_bxug09ip` (Wunsch: eine Zeitung im Spiel).
+
+- **Der Töwer-Kurier** erscheint einmal je Monat (= jede Spielwoche), am Monatsende zusammen mit
+  dem Monatsbericht, **in beiden Modi** (auch in Kreativ). Er öffnet sich als Fenster im
+  Zeitungslook (Papierfarbe, Titelzeile mit Ausgabe-Nummer und Datum, Spalten); die Zeit läuft
+  dabei weiter wie beim Monatsbericht. Erst der Kurier, nach dem Schließen der Monatsbericht.
+- **Knopf „📰 Zeitung“** in der Bauleiste zeigt die neueste Ausgabe wieder; mit „◀ ▶“ blättert
+  man in den letzten **8 Ausgaben**. Vor der ersten Ausgabe: „Die erste Ausgabe erscheint am Ende
+  des Monats.“
+- **Inhalt** – alles aus dem eigenen Spiel der vergangenen Woche, kein Zufallstext ohne Anlass:
+  - **Aufmacher** (große Schlagzeile mit Unterzeile): das wichtigste Ereignis der Woche nach
+    fester Rangfolge: Insel voll → Wegzug von Einheimischen → stärkster Balken-Absturz (ab −10)
+    → Zuzug → größter Bau der Woche (Anleger, neues Schiff, Strandabschnitt, Fahrradverleih,
+    mehrere Häuser) → Gäste-Rekord → sonst „Ruhige Woche auf Juist“.
+  - **Meldungen** (3–5 kurze Texte): neue Bauten (zusammengefasst, z. B. „3 neue Ferienhäuser“),
+    Abrisse, Zuzug und Wegzug mit Namen, angereiste Gäste der Woche, Gäste, die keinen Platz auf
+    der Fähre bekamen und abgesagt haben, die längste Wartezeit am Anleger, voller Strand.
+  - **Stimmen von der Insel:** ein Gast und eine Einheimische bzw. ein Einheimischer mit kurzem
+    Satz zum häufigsten Grund ihrer Laune (z. B. Strandkorb gemietet → „Der Strandkorb war
+    herrlich!“, Langes Warten → „Zwei Stunden am Anleger – nie wieder!“). Je Laune-Grund gibt
+    es einen festen Satz (Tabelle im Code); der Name ist die echte Spielfigur.
+  - **Kasten „So geht es der Insel“:** alle Balken mit Wert und Pfeil im Vergleich zur letzten
+    Ausgabe.
+  - **Kasten „Gezeiten“:** das erste Hoch- und Niedrigwasser der kommenden 3 Tage.
+  - **Nur Wirtschaft:** eine Meldung zur Kasse („Gemeinde macht 120.000 € Gewinn“ bzw. Verlust).
+- **Gleicher Spielstand → gleiche Zeitung:** Wahl von Figuren und Sätzen hängt nur vom
+  Spielstand ab (wie bei den Gästen).
+- **Gespeichert** werden die Ereignisse der laufenden Woche und die letzten 8 Ausgaben; ältere
+  Spielstände starten ohne Ausgaben.
+- **Handbuch:** neues Kapitel „Die Inselzeitung“; die Prüfung „Alles erklärt“ verlangt es.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -879,6 +912,10 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
 - **TW-AK-53** (Stufe 0.15) Handbuch als Webseite und PDF mit allen Kapiteln; Zahlen aus dem
   Code, „Was ist neu“ aus dem Änderungsprotokoll; Prüfungen „Handbuch aktuell“ und „Alles
   erklärt“; Menüpunkt im Spiel; Webseite auf dem Handy ohne seitliches Scrollen.
+- **TW-AK-54** (Stufe 0.16) Töwer-Kurier am Monatsende in beiden Modi mit Aufmacher nach
+  Rangfolge, Meldungen, Stimmen, Balken- und Gezeiten-Kasten (Kasse nur in Wirtschaft);
+  Knopf „📰 Zeitung“ mit den letzten 8 Ausgaben; gleicher Stand → gleiche Zeitung; Ausgaben werden
+  gespeichert; Handbuch-Kapitel vorhanden.
 
 ## Offene Punkte
 
