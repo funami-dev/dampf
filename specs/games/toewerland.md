@@ -787,7 +787,8 @@ dazu Infos zu Fährzeiten, Touristen und Güterverkehr per Schiff.
   Fahrten und Flüge ab Norddeich und die nächsten 6 Ankünfte aus Juist mit Uhrzeit, Schiff bzw.
   Flugzeug, freien Plätzen und Status („pünktlich“, „fährt gerade“, „liegt in Norddeich“), dazu
   das Ende des nächsten Tide-Fensters.
-- **Touristen-Kasten:** wartende Gäste, Einheimische und Tagesgäste (getrennt), wie viele heute
+- **Touristen-Kasten:** wartende Gäste und Einheimische (getrennt; Tagesgäste, sobald es sie im
+  Spiel gibt), wie viele heute
   noch einen Platz bekommen und wie viele heute schon abgesagt haben; Hinweis, wenn die Plätze
   nicht reichen („42 Gäste finden heute keinen Platz – plane mehr Fahrten“).
 - Antippen eines Schiffs oder Flugzeugs zeigt wie auf Juist sein Infofenster.
@@ -798,7 +799,8 @@ dazu Infos zu Fährzeiten, Touristen und Güterverkehr per Schiff.
 - **Waren:** Läden, Restaurants, Hotels und Kurhaus brauchen **Waren** (Lebensmittel und
   Ladengut, eine gemeinsame Menge in Tonnen). Verbrauch je Tag: Hotel 0,2 t, Restaurant 0,3 t,
   Laden 0,1 t, Kurhaus 1 t; Wohnhäuser 0,05 t.
-- **Güterhalle am Hafen Juist:** neues Werkzeug in der Gruppe Hafen (2 × 2 Kacheln am Anleger,
+- **Güterhalle am Hafen Juist:** neues Werkzeug in der Gruppe Hafen (2 × 2 Kacheln, höchstens
+  10 Kacheln vom Anleger entfernt und mit Weg daneben – der Startanleger liegt draußen im Wasser;
   einmal baubar, Lager 50 t). Ohne Güterhalle kommen die Waren „irgendwie“ an (wie bisher, keine
   Wirkung).
 - **Frachtschiffe:** „Schiff dazuholen“ bietet zusätzlich **Frisia VII** (Fracht, 300 t, Tiefgang
@@ -1111,7 +1113,7 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   Flugplatz Norddeich, nicht bebaubar; Umschalten per Knopf und Taste N; Schiffe kommen sichtbar
   an und legen ab, Flugzeuge landen und starten auf dem Flugplatz Norddeich; wartende Menschen als
   Figuren; Abfahrtstafel und Touristen-Kasten stimmen mit der Simulation überein; Quellenangabe.
-- **TW-AK-62** (Stufe 0.19) Güter: Güterhalle einmal baubar am Anleger; Frisia VII/VIII bringen
+- **TW-AK-62** (Stufe 0.19) Güter: Güterhalle einmal baubar nah am Anleger; Frisia VII/VIII bringen
   Waren nach Tide-Fahrplan bis zum Lagerlimit; Verteilung um 6 Uhr nach Verbrauchstabelle; ohne
   Waren die Laune-Gründe; Frachtgeld als Einnahme; Zeitung, Handbuch, Speichern.
 - **TW-AK-60** (E2E Desktop, Stufe 0.18) Flugplatz bauen, Flugzeug dazuholen, einen Flug in den

@@ -26,6 +26,7 @@ import {
   shipEcon,
 } from "../logic/balance.ts";
 import { BASKETS } from "../logic/beach.ts";
+import { EMPTY_MOOD, FREIGHT_FEE, GOODS_USE, HALL_STORE } from "../logic/goods.ts";
 import {
   BEDS_PER_ROOM,
   HOUSE_ROOMS,
@@ -120,7 +121,18 @@ export const BILDER = {
   geld: "Das Geld-Fenster mit den Reglern",
   zeitung: "Das Juister Klatschblatt am Ende des Monats",
   laeden: "Läden und Leuchtturm im Ort",
+  norddeich: "Die Ansicht Norddeich mit Abfahrtstafel",
 } as const;
+
+const HOUSE_LABEL: Record<string, string> = {
+  hotel: "Hotel",
+  restaurant: "Restaurant",
+  spielzeugladen: "Spielzeugladen",
+  blumenladen: "Blumenladen",
+  apotheke: "Apotheke",
+  kurhaus: "Kurhaus",
+  wohnhaus: "Wohnhaus",
+};
 export type Bild = keyof typeof BILDER;
 
 const esc = (s: string) =>
@@ -266,6 +278,45 @@ function kapitel(game: GameManifest): [string, string, string][] {
       <p>Der <strong>Flugpreis</strong> ist ${FLIGHT_FARE}× der Fahrpreis. Fluggäste freuen sich
       („Mit dem Inselflieger gekommen +${FLIGHT_MOOD}“).</p>
       ${tip("Kleine Schnellboote haben wenig Tiefgang und können auch bei halber Tide fahren. Große Fähren nehmen viele Gäste mit, brauchen aber viel Wasser.")}`,
+    ],
+    [
+      "norddeich",
+      "Norddeich und Güter",
+      `<p>Mit dem Knopf <strong>⚓ Norddeich</strong> (Taste N) schaust du auf das Festland: den
+      Fährhafen Norddeich mit Molen, Bahnhof Norddeich Mole, Parkplätzen und dem
+      <strong>Flugplatz Norddeich</strong>. Die Karte kommt wie Juist aus OpenStreetMap. Bauen kann
+      man dort nichts; mit <strong>🏝 Juist</strong> geht es zurück. Auch ein Tipp auf den Südrand
+      der Inselkarte, wo die Schiffe verschwinden, springt nach Norddeich.</p>
+      <p>Nach der Hälfte der Fahrzeit kommen die Schiffe in Norddeich herein und legen an,
+      Flugzeuge landen auf dem Flugplatz. Wer auf eine Fähre wartet, steht an der Wartehalle.</p>
+      <ul>
+        <li><strong>Abfahrtstafel:</strong> die nächsten Fahrten und Flüge ab Norddeich und die
+        Ankünfte aus Juist, dazu das Ende des Tide-Fensters. Antippen zeigt mehr Zeilen.</li>
+        <li><strong>Touristen:</strong> wer wartet, wie viele Plätze heute noch frei sind und wer
+        schon abgesagt hat.</li>
+        <li><strong>Güter:</strong> Lagerstand auf Juist, wie lange er reicht, und die nächsten
+        Frachtfahrten.</li>
+      </ul>
+      ${bild("norddeich")}
+      <h3>📦 Waren für Juist</h3>
+      <p>Läden, Restaurants, Hotels und das Kurhaus brauchen jeden Tag <strong>Waren</strong>:</p>
+      ${table(
+        ["Haus", "Waren je Tag"],
+        Object.entries(GOODS_USE).map(([k, v]) => [
+          HOUSE_LABEL[k] ?? k,
+          `${String(v).replace(".", ",")} t`,
+        ]),
+      )}
+      <p>Baust du eine <strong>Güterhalle</strong> (Gruppe Hafen, 2 × 2 Kacheln direkt am Anleger,
+      Lager ${HALL_STORE} t), bringen <strong>Frachtschiffe</strong> die Waren: die
+      <strong>Frisia VII</strong> (300 t) und die <strong>Frisia VIII</strong> (12 Plätze und 60 t).
+      Ihre Fahrten planst du im Fahrplan wie andere Fahrten, auch sie brauchen genug Wasser. Jede
+      Fahrt ab Norddeich bringt so viele Waren, wie ins Lager passen. Die Güterhalle verteilt sie
+      jeden Morgen um 6 Uhr. Für jede Tonne zahlen die Betriebe ${FREIGHT_FEE} € Frachtgeld.</p>
+      <p>Fehlen Waren, bekommen Gäste „Leere Regale −${EMPTY_MOOD}“ (Läden und Restaurant) oder
+      „Frühstück fehlt −${EMPTY_MOOD}“ (Hotel und Kurhaus), und die Zeitung berichtet. Ohne
+      Güterhalle kommen die Waren irgendwie an – dann passiert nichts.</p>
+      ${tip("Schau im Kasten „Güter“ nach, wie viele Tage das Lager noch reicht, und plane rechtzeitig die nächste Frachtfahrt.")}`,
     ],
     [
       "bauen",
@@ -551,6 +602,7 @@ const INCOME_INFO: Record<(typeof INCOMES)[number], string> = {
   hafen: "zahlt jeder Fahrgast bei jeder Fahrt.",
   strandkorb: "zahlt jedes Gäste-Paar, das einen Strandkorb mietet (je Tag).",
   radmiete: "zahlt jeder Gast, der ein Fahrrad leiht (je Tag).",
+  fracht: `zahlen die Betriebe für jede Tonne Waren aus der Güterhalle (${FREIGHT_FEE} € je Tonne).`,
   flug: `zahlt jeder Gast, der mit dem Inselflieger kommt (${FLIGHT_FARE}× der Fahrpreis).`,
   gewerbe: `zahlen die Läden: ${euro(SHOP_TAX)} je Gast im Laden, ${euro(DINNER_TAX)} je Gast im Restaurant.`,
 };

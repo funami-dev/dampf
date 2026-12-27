@@ -1,5 +1,6 @@
 """Lädt die OpenStreetMap-basierten Ebenen von Overture Maps (öffentlicher S3-Bucket) für Juist
-mit Watt und Küstensee. Aufruf: python3 -I overture.py <zielordner> [release]
+mit Watt und Küstensee bzw. für Norddeich.
+Aufruf: python3 -I overture.py <zielordner> [release] [juist|norddeich]
 
 Overture enthält dieselben OSM-Daten (Lizenz ODbL, „© OpenStreetMap-Mitwirkende“), lässt sich aber
 nach Ausschnitt filtern. Übernommen aus games/hilden/data-tools/overture.py.
@@ -13,7 +14,12 @@ import pyarrow.dataset as ds
 import pyarrow.fs as pf
 import pyarrow.parquet as pq
 
-W, E, S, N = 6.83, 7.13, 53.63, 53.72
+BOXES = {
+    # Juist mit Watt und Küstensee
+    "juist": (6.83, 7.13, 53.63, 53.72),
+    # Norddeich: Fährhafen, Ort und Flugplatz Norddeich (Version 0.19)
+    "norddeich": (7.12, 7.22, 53.60, 53.66),
+}
 TYPES = [
     "base/type=land",
     "base/type=land_use",
@@ -25,7 +31,8 @@ TYPES = [
 ]
 
 
-def main(out: str, release: str) -> None:
+def main(out: str, release: str, box: str = "juist") -> None:
+    W, E, S, N = BOXES[box]
     os.makedirs(out, exist_ok=True)
     kw = {"anonymous": True, "region": "us-west-2"}
     if os.environ.get("HTTPS_PROXY"):
@@ -48,4 +55,8 @@ def main(out: str, release: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "2026-12-16.0")
+    main(
+        sys.argv[1],
+        sys.argv[2] if len(sys.argv) > 2 else "2026-12-16.0",
+        sys.argv[3] if len(sys.argv) > 3 else "juist",
+    )

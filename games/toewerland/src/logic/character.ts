@@ -21,7 +21,7 @@ export const CHAR = {
 };
 /** Wahrzeichen heben den Charakter (höchstens bis 100) */
 /** Der Flugplatz zählt als einmaliger Bau, bringt aber keinen Charakter-Bonus */
-export type BonusKind = Exclude<LandmarkKind, "flugplatz">;
+export type BonusKind = Exclude<LandmarkKind, "flugplatz" | "gueterhalle">;
 export const CHAR_BONUS: Record<BonusKind, number> = { leuchtturm: 5, kurhaus: 10 };
 export const BONUS_TEXT: Record<BonusKind, string> = {
   leuchtturm: "Leuchtturm",

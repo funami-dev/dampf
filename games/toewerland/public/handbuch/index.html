@@ -2,7 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <meta name="handbuch-stand" content="a7c776d7" />
+    <meta name="handbuch-stand" content="b8d3bab0" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Handbuch – Töwerland</title>
     <style>
@@ -271,7 +271,7 @@
       </p>
       <h1>Töwerland</h1>
       <p class="unter">Bürgermeister von Juist – Das Handbuch</p>
-      <p class="stand" data-testid="handbuch-stand">Stand: Version 0.18.0 vom 27.12.2026</p>
+      <p class="stand" data-testid="handbuch-stand">Stand: Version 0.19.0 vom 27.12.2026</p>
     </header>
     <nav class="inhalt">
       <h2>Inhalt</h2>
@@ -281,6 +281,7 @@
         <li><a href="#bedienung">Bedienung</a></li>
         <li><a href="#tide">Die Insel und Ebbe und Flut</a></li>
         <li><a href="#hafen">Hafen, Schiffe und Fahrplan</a></li>
+        <li><a href="#norddeich">Norddeich und Güter</a></li>
         <li><a href="#bauen">Bauen</a></li>
         <li><a href="#gaeste">Gäste</a></li>
         <li><a href="#einheimische">Einheimische</a></li>
@@ -568,8 +569,103 @@
           Tide fahren. Große Fähren nehmen viele Gäste mit, brauchen aber viel Wasser.
         </aside>
       </section>
+      <section id="norddeich">
+        <h2><span>6</span> Norddeich und Güter</h2>
+        <p>
+          Mit dem Knopf <strong>⚓ Norddeich</strong> (Taste N) schaust du auf das Festland: den
+          Fährhafen Norddeich mit Molen, Bahnhof Norddeich Mole, Parkplätzen und dem
+          <strong>Flugplatz Norddeich</strong>. Die Karte kommt wie Juist aus OpenStreetMap. Bauen
+          kann man dort nichts; mit <strong>🏝 Juist</strong> geht es zurück. Auch ein Tipp auf den
+          Südrand der Inselkarte, wo die Schiffe verschwinden, springt nach Norddeich.
+        </p>
+        <p>
+          Nach der Hälfte der Fahrzeit kommen die Schiffe in Norddeich herein und legen an,
+          Flugzeuge landen auf dem Flugplatz. Wer auf eine Fähre wartet, steht an der Wartehalle.
+        </p>
+        <ul>
+          <li>
+            <strong>Abfahrtstafel:</strong> die nächsten Fahrten und Flüge ab Norddeich und die
+            Ankünfte aus Juist, dazu das Ende des Tide-Fensters. Antippen zeigt mehr Zeilen.
+          </li>
+          <li>
+            <strong>Touristen:</strong> wer wartet, wie viele Plätze heute noch frei sind und wer
+            schon abgesagt hat.
+          </li>
+          <li>
+            <strong>Güter:</strong> Lagerstand auf Juist, wie lange er reicht, und die nächsten
+            Frachtfahrten.
+          </li>
+        </ul>
+        <figure>
+          <img
+            src="bilder/norddeich.jpg"
+            alt="Die Ansicht Norddeich mit Abfahrtstafel"
+            loading="lazy"
+          />
+          <figcaption>Die Ansicht Norddeich mit Abfahrtstafel</figcaption>
+        </figure>
+        <h3>📦 Waren für Juist</h3>
+        <p>Läden, Restaurants, Hotels und das Kurhaus brauchen jeden Tag <strong>Waren</strong>:</p>
+        <div class="tabelle">
+          <table>
+            <thead>
+              <tr>
+                <th>Haus</th>
+                <th>Waren je Tag</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Hotel</td>
+                <td>0,2 t</td>
+              </tr>
+              <tr>
+                <td>Restaurant</td>
+                <td>0,3 t</td>
+              </tr>
+              <tr>
+                <td>Spielzeugladen</td>
+                <td>0,1 t</td>
+              </tr>
+              <tr>
+                <td>Blumenladen</td>
+                <td>0,1 t</td>
+              </tr>
+              <tr>
+                <td>Apotheke</td>
+                <td>0,1 t</td>
+              </tr>
+              <tr>
+                <td>Kurhaus</td>
+                <td>1 t</td>
+              </tr>
+              <tr>
+                <td>Wohnhaus</td>
+                <td>0,05 t</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Baust du eine <strong>Güterhalle</strong> (Gruppe Hafen, 2 × 2 Kacheln direkt am Anleger,
+          Lager 50 t), bringen <strong>Frachtschiffe</strong> die Waren: die
+          <strong>Frisia VII</strong> (300 t) und die <strong>Frisia VIII</strong> (12 Plätze und 60
+          t). Ihre Fahrten planst du im Fahrplan wie andere Fahrten, auch sie brauchen genug Wasser.
+          Jede Fahrt ab Norddeich bringt so viele Waren, wie ins Lager passen. Die Güterhalle
+          verteilt sie jeden Morgen um 6 Uhr. Für jede Tonne zahlen die Betriebe 40 € Frachtgeld.
+        </p>
+        <p>
+          Fehlen Waren, bekommen Gäste „Leere Regale −5“ (Läden und Restaurant) oder „Frühstück
+          fehlt −5“ (Hotel und Kurhaus), und die Zeitung berichtet. Ohne Güterhalle kommen die Waren
+          irgendwie an – dann passiert nichts.
+        </p>
+        <aside class="tipp">
+          <strong>Tipp:</strong> Schau im Kasten „Güter“ nach, wie viele Tage das Lager noch reicht,
+          und plane rechtzeitig die nächste Frachtfahrt.
+        </aside>
+      </section>
       <section id="bauen">
-        <h2><span>6</span> Bauen</h2>
+        <h2><span>7</span> Bauen</h2>
         <p>
           Unten ist die <strong>Bauleiste</strong>. Tippe eine Gruppe an, dann ein Werkzeug. Die
           Kachel unter dem Werkzeug leuchtet <strong>grün</strong> (geht) oder
@@ -718,6 +814,11 @@
                 <td>1,0 Mio. €</td>
                 <td>10.000 €</td>
               </tr>
+              <tr>
+                <td>📦 Güterhalle</td>
+                <td>600.000 €</td>
+                <td>3.000 €</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -802,7 +903,7 @@
         </aside>
       </section>
       <section id="gaeste">
-        <h2><span>7</span> Gäste</h2>
+        <h2><span>8</span> Gäste</h2>
         <p>
           Jede Nacht um 0 Uhr <strong>buchen</strong> neue Gäste freie Zimmer – immer zu zweit. Wie
           viele, hängt von der Jahreszeit ab (Sommer 100 %, Frühling und Herbst 50 %, Winter 10 %
@@ -895,7 +996,7 @@
         </div>
       </section>
       <section id="einheimische">
-        <h2><span>8</span> Einheimische</h2>
+        <h2><span>9</span> Einheimische</h2>
         <p>
           In jedem Wohnhaus wohnen Einheimische – in jedem Zimmer, das nicht an Gäste vermietet ist,
           eine Person. Jede hat einen Namen, eine Wohnung und (wenn es eine Stelle gibt) eine
@@ -1037,7 +1138,7 @@
         </div>
       </section>
       <section id="geld">
-        <h2><span>9</span> Geld</h2>
+        <h2><span>10</span> Geld</h2>
         <p>
           Im Modus Wirtschaft steht die Kasse oben (💰). Im Minus kannst du nichts Neues bauen, bis
           wieder Geld da ist – verlieren kannst du nicht. Am Ende jedes Monats wird der Unterhalt
@@ -1062,6 +1163,10 @@
           <li>
             <strong>Flugpreise:</strong> zahlt jeder Gast, der mit dem Inselflieger kommt (3× der
             Fahrpreis).
+          </li>
+          <li>
+            <strong>Frachtgeld:</strong> zahlen die Betriebe für jede Tonne Waren aus der Güterhalle
+            (40 € je Tonne).
           </li>
         </ul>
         <h3>Regler</h3>
@@ -1119,7 +1224,7 @@
         </figure>
       </section>
       <section id="balken">
-        <h2><span>10</span> Die fünf Balken</h2>
+        <h2><span>11</span> Die fünf Balken</h2>
         <p>
           Oben stehen die Balken von 0 bis 100. Der Pfeil zeigt, ob der Wert seit gestern steigt
           (↑), fällt (↓) oder gleich bleibt (→). Antippen zeigt die wichtigsten Gründe.
@@ -1234,7 +1339,7 @@
         </div>
       </section>
       <section id="zeitung">
-        <h2><span>11</span> Die Inselzeitung</h2>
+        <h2><span>12</span> Die Inselzeitung</h2>
         <p>
           Am Ende jedes Monats (also jede Spielwoche) erscheint das
           <strong>Juister Klatschblatt</strong>, die Zeitung von Juist – in Kreativ und in
@@ -1279,7 +1384,7 @@
         </aside>
       </section>
       <section id="tipps">
-        <h2><span>12</span> Tipps für Bürgermeisterinnen und Bürgermeister</h2>
+        <h2><span>13</span> Tipps für Bürgermeisterinnen und Bürgermeister</h2>
         <ol>
           <li>Plane zuerst den Fahrplan – ohne Fähre kommt kein Gast.</li>
           <li>Baue Strandkorbverleih und Badeaufsicht: Gäste lieben den Strand.</li>
@@ -1292,7 +1397,29 @@
         </ol>
       </section>
       <section id="neu">
-        <h2><span>13</span> Was ist neu?</h2>
+        <h2><span>14</span> Was ist neu?</h2>
+        <h3>Version 0.19.0 <span class="datum">27.12.2026, 14:45 Uhr</span></h3>
+        <ul>
+          <li>
+            Neu: Schau nach Norddeich! Mit dem Knopf ⚓ Norddeich oder der Taste N siehst du den
+            Fährhafen auf dem Festland.
+          </li>
+          <li>
+            Dort kommen deine Schiffe an, Flieger landen auf dem Flugplatz Norddeich und die Gäste
+            warten an der Wartehalle.
+          </li>
+          <li>
+            Eine Abfahrtstafel zeigt die nächsten Fahrten, ein Kasten zeigt, wie viele Gäste warten.
+          </li>
+          <li>
+            Neu: Waren für Läden, Hotels und Restaurants. Bau eine Güterhalle und hol die
+            Frachtschiffe Frisia VII und Frisia VIII.
+          </li>
+          <li>
+            Fehlen Waren, gibt es leere Regale und kein richtiges Frühstück – das merken die Gäste.
+          </li>
+          <li>Danke für die Ideen!</li>
+        </ul>
         <h3>Version 0.18.0 <span class="datum">27.12.2026, 14:00 Uhr</span></h3>
         <ul>
           <li>
@@ -1363,7 +1490,7 @@
         </ul>
       </section>
       <section id="quellen">
-        <h2><span>14</span> Quellen</h2>
+        <h2><span>15</span> Quellen</h2>
         <ul>
           <li>Karte: © OpenStreetMap-Mitwirkende (ODbL)</li>
           <li>
@@ -1374,6 +1501,6 @@
         <p>Töwerland ist ein Spiel auf Dampf – kostenlos, ohne Anmeldung und ohne Werbung.</p>
       </section>
     </main>
-    <footer>Töwerland 0.18.0 · dampf.vercel.app/games/toewerland/</footer>
+    <footer>Töwerland 0.19.0 · dampf.vercel.app/games/toewerland/</footer>
   </body>
 </html>

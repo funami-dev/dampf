@@ -51,6 +51,7 @@ export const GROUPS: Group[] = [
       ["anleger-klein", "⚓", "Anleger klein"],
       ["anleger-mittel", "⚓⚓", "Anleger mittel"],
       ["anleger-gross", "⚓⚓⚓", "Anleger groß"],
+      ["gueterhalle", "📦", "Güterhalle"],
     ],
   },
   {
@@ -95,6 +96,8 @@ export function createBuildBar(
   confirmRow.append(ok, no);
 
   let open: string | null = null;
+  /** Ansicht „Norddeich“: nichts bebaubar, Bauen und Abriss ausgeblendet */
+  let readOnly = false;
   const toolRow = document.createElement("div");
   toolRow.className = "tw-bar tw-tools";
   const toolButtons = new Map<Tool, HTMLButtonElement>();
@@ -155,7 +158,9 @@ export function createBuildBar(
       b.setAttribute("aria-expanded", String(open === id));
       b.setAttribute("aria-pressed", String(!!tool.tool && groupOf.get(tool.tool) === id));
     }
-    toolRow.hidden = open === null;
+    toolRow.hidden = open === null || readOnly;
+    for (const b of groupButtons.values()) b.hidden = readOnly;
+    abriss.hidden = readOnly;
     confirmRow.hidden = !tool.pending;
     turnRow.hidden = !tool.canRotate;
     turn.setAttribute("aria-pressed", String(tool.rot));
@@ -166,6 +171,11 @@ export function createBuildBar(
   update();
   return {
     update,
+    setReadOnly(on: boolean) {
+      readOnly = on;
+      if (on) open = null;
+      update();
+    },
     /** Gruppe aufklappen (z. B. wenn ein Werkzeug per Taste gewählt wird) */
     openGroupOf(t: Tool) {
       open = groupOf.get(t) ?? null;

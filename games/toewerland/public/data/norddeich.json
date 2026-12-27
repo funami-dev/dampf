@@ -1,0 +1,99 @@
+{
+  "w": 207,
+  "h": 134,
+  "tile": 15.0,
+  "angleDeg": 5.619,
+  "center": [7.15778, 53.623833],
+  "terrain": [
+    "See",
+    "Priel",
+    "Watt",
+    "Strand",
+    "Düne",
+    "Salzwiese",
+    "Wiese",
+    "Gebüsch",
+    "Süßwasser"
+  ],
+  "deco": ["", "Straße", "Bahn", "Landebahn", "Parkplatz", "Gebäude", "Mole"],
+  "heights": "geschätzt aus OSM-Flächen",
+  "attribution": "© OpenStreetMap-Mitwirkende (ODbL), über Overture Maps",
+  "pois": {
+    "hafen": [30, 90],
+    "anleger": [30, 90],
+    "bahnhof": [42, 110],
+    "piste": [
+      [175, 16],
+      [186, 63]
+    ],
+    "wartehalle": [31, 90],
+    "parkplatz": [33, 95]
+  },
+  "route": [
+    [30, 0],
+    [30, 2],
+    [30, 4],
+    [30, 6],
+    [30, 8],
+    [30, 9],
+    [30, 11],
+    [30, 13],
+    [30, 15],
+    [31, 17],
+    [31, 19],
+    [31, 21],
+    [31, 23],
+    [31, 25],
+    [31, 27],
+    [31, 29],
+    [31, 31],
+    [31, 33],
+    [32, 35],
+    [32, 37],
+    [32, 39],
+    [32, 41],
+    [32, 43],
+    [32, 45],
+    [32, 47],
+    [32, 49],
+    [32, 51],
+    [33, 53],
+    [33, 55],
+    [33, 57],
+    [33, 59],
+    [33, 61],
+    [32, 63],
+    [32, 65],
+    [32, 67],
+    [31, 69],
+    [31, 71],
+    [31, 72],
+    [30, 74],
+    [30, 76],
+    [30, 78],
+    [30, 80],
+    [30, 82],
+    [30, 84],
+    [30, 86],
+    [30, 88],
+    [30, 90]
+  ],
+  "labels": [
+    {
+      "name": "Hafen Norddeich",
+      "tile": [30, 90]
+    },
+    {
+      "name": "Bahnhof Norddeich Mole",
+      "tile": [42, 110]
+    },
+    {
+      "name": "Flugplatz Norddeich",
+      "tile": [180, 39]
+    },
+    {
+      "name": "Wattenmeer",
+      "tile": [51, 6]
+    }
+  ]
+}

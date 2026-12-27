@@ -21,6 +21,8 @@ export interface ShipType {
   air?: boolean;
   /** Flugzeit in Minuten (nur Flugzeuge) */
   flight?: number;
+  /** Laderaum für Waren in Tonnen (Stufe 0.19) */
+  cargo?: number;
 }
 
 export const SHIP_TYPES: ShipType[] = [
@@ -182,6 +184,34 @@ export const SHIP_TYPES: ShipType[] = [
   },
 ];
 
+/** Frachtschiffe (Stufe 0.19): bringen Waren für die Güterhalle */
+export const CARGO_TYPES: ShipType[] = [
+  {
+    id: "frisia-7",
+    name: "Frisia VII",
+    art: "Frachtschiff",
+    length: 57.5,
+    draft: 143,
+    pax: 0,
+    knots: 10,
+    fast: false,
+    estimated: true,
+    cargo: 300,
+  },
+  {
+    id: "frisia-8",
+    name: "Frisia VIII",
+    art: "Fähre für Fracht und Fahrgäste",
+    length: 61,
+    draft: 140,
+    pax: 12,
+    knots: 11,
+    fast: false,
+    estimated: true,
+    cargo: 60,
+  },
+];
+
 /** Inselflieger (Stufe 0.18): eigene Bilder, nur eine Nummer am Rumpf, keine Logos */
 export const PLANE_TYPES: ShipType[] = [
   {
@@ -223,7 +253,9 @@ export const PLANE_TYPES: ShipType[] = [
 ];
 
 /** Schiffe und Flugzeuge zusammen */
-export const VEHICLE_TYPES: ShipType[] = [...SHIP_TYPES, ...PLANE_TYPES];
+export const VEHICLE_TYPES: ShipType[] = [...SHIP_TYPES, ...CARGO_TYPES, ...PLANE_TYPES];
+/** alle Schiffe (ohne Flugzeuge), die man dazuholen kann */
+export const BOAT_TYPES: ShipType[] = [...SHIP_TYPES, ...CARGO_TYPES];
 
 export const isPlaneType = (id: string) => PLANE_TYPES.some((p) => p.id === id);
 

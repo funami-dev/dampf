@@ -746,3 +746,82 @@ a.tw-menu-btn {
     font-size: 20px;
   }
 }
+
+/* Ansicht „Norddeich“ (Version 0.19) */
+.tw-nd-toggle {
+  position: absolute;
+  right: 6px;
+  bottom: 136px;
+  font-weight: 600;
+}
+.tw-nd {
+  position: absolute;
+  top: 96px;
+  right: 6px;
+  width: min(300px, calc(100% - 12px));
+  max-height: calc(100% - 250px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tw-nd[hidden] {
+  display: none;
+}
+.tw-nd-box {
+  background: rgba(14, 33, 52, 0.9);
+  color: #fff;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.tw-nd-board {
+  cursor: pointer;
+  background: #10202f;
+  font-family: ui-monospace, monospace;
+}
+.tw-nd-title {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.tw-nd-head {
+  color: #ffd23f;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.tw-nd-row {
+  display: flex;
+  gap: 6px;
+  line-height: 1.4;
+}
+.tw-nd-time {
+  color: #ffd23f;
+  min-width: 3em;
+}
+.tw-nd-name {
+  flex: 1;
+}
+.tw-nd-status {
+  color: #9be29b;
+}
+.tw-nd-muted,
+.tw-nd-small {
+  color: #b8c6d4;
+  font-size: 12px;
+}
+.tw-nd-warn {
+  margin-top: 4px;
+  background: #a0241c;
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+@media (max-width: 640px) {
+  .tw-nd {
+    top: 132px;
+    max-height: 40%;
+  }
+  .tw-nd-box {
+    font-size: 12px;
+  }
+}

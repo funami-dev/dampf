@@ -27,6 +27,10 @@ export interface DebugHooks {
     ships: { uid: number; type: string; status: string; trips: { dep: number; from: string }[] }[];
     /** Namen der Schiffe, die gerade auf der Karte zu sehen sind */
     visibleShips: string[];
+    /** Stufe 0.19: welche Karte, Schiffe auf der Norddeich-Karte, Waren */
+    view: "juist" | "norddeich";
+    norddeichShips: string[];
+    goods: { hall: boolean; stock: number; waiting: number; empty: boolean; demand: number };
     people: GuestStats;
     guests: {
       id: number;
@@ -98,6 +102,10 @@ export interface DebugHooks {
   tileToClient(x: number, y: number): { x: number; y: number };
   /** Wegart auf einer Kachel (0 = keiner) */
   pathAt(x: number, y: number): number;
+  /** Stufe 0.19: Karte wechseln */
+  norddeich(on: boolean): void;
+  /** Bauplatz für die Güterhalle direkt am Anleger (vordere Ecke) */
+  hallSite(): { x: number; y: number } | null;
   /** Spielzeit vorspulen (Minuten) */
   skip(minutes: number): void;
 }

@@ -218,4 +218,10 @@ async function aufnehmen(page: Page, url: string) {
   await page.keyboard.press("Escape");
   await lookAt(first!.x, first!.y);
   await shot("laeden");
+
+  // die Ansicht Norddeich
+  await call("norddeich", true);
+  await page.waitForTimeout(800);
+  await shot("norddeich");
+  await call("norddeich", false);
 }

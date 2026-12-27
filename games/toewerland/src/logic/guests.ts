@@ -32,6 +32,7 @@ import { shipType, tripMinutes } from "./ships.ts";
 import { arrivalTile } from "./shipview.ts";
 import { DINNER_TAX, FLIGHT_FARE, SHOP_TAX, shipEcon } from "./balance.ts";
 import type { Economy } from "./economy.ts";
+import { DISTRIBUTE_MINUTE, EMPTY_MOOD } from "./goods.ts";
 
 export interface Tile {
   x: number;
@@ -475,6 +476,8 @@ export class Guests {
   localCount: (() => number) | null = null;
   /** Ereignisse für die Inselzeitung */
   onNews: ((e: NewsEvent) => void) | null = null;
+  /** fehlen heute Waren aus der Güterhalle? (Stufe 0.19) */
+  goodsEmpty: () => boolean = () => false;
 
   constructor(
     private world: World,
@@ -588,6 +591,7 @@ export class Guests {
       this.onNews?.({ k: "day", onIsland: st.onIsland, full: st.full });
     }
     this.ships(m);
+    if (tod === DISTRIBUTE_MINUTE && this.goodsEmpty()) this.noBreakfast();
     for (const g of this.list) if (g.state === "wartet") g.waited++;
     // Gehwege zu Ende?
     for (const g of this.list) {
@@ -829,6 +833,16 @@ export class Guests {
     if (rooms) this.version++;
   }
 
+  /** Stufe 0.19: fehlen um 6 Uhr Waren, gibt es in Hotel und Kurhaus kein richtiges Frühstück */
+  private noBreakfast() {
+    for (const g of this.list) {
+      const h = g.house !== null ? this.world.houses.get(g.house) : undefined;
+      if (h && (h.kind === "hotel" || h.kind === "kurhaus") && g.state !== "norddeich")
+        g.notes.fruehstueck = -EMPTY_MOOD;
+    }
+    this.version++;
+  }
+
   /** Ab- und Anlegen der Schiffe in Minute m */
   private ships(m: number) {
     this.fleet.ships.forEach((s) => {
@@ -983,7 +997,8 @@ export class Guests {
       const trip = goalStroll(this.world, h, () => this.random());
       if (trip) {
         const [note, value] = STROLL_GOALS[trip.goal.kind]!;
-        g.notes[note] = value;
+        if (trip.goal.kind !== "leuchtturm" && this.goodsEmpty()) g.notes.regale = -EMPTY_MOOD;
+        else g.notes[note] = value;
         if (trip.goal.kind !== "leuchtturm") this.econ?.earn("gewerbe", SHOP_TAX);
         g.state = "spaziert";
         this.rentBike(g, m);
@@ -1019,7 +1034,8 @@ export class Guests {
         const h = this.world.houses.get(g.house!)!;
         const route = findRoute(this.world, h, r);
         if (!route) continue;
-        g.notes.restaurant = DINNER_MOOD;
+        if (this.goodsEmpty()) g.notes.regale = -EMPTY_MOOD;
+        else g.notes.restaurant = DINNER_MOOD;
         this.econ?.earn("gewerbe", DINNER_TAX);
         g.state = "spaziert";
         g.walk = this.timed([...route, ...route.slice(0, -1).reverse()], m);
@@ -1239,6 +1255,7 @@ export const HOUSE_NAME: Record<House["kind"], string> = {
   leuchtturm: "Leuchtturm",
   kurhaus: "Kurhaus",
   flugplatz: "Flugplatz",
+  gueterhalle: "Güterhalle",
 };
 
 const roundTile = (t: Tile): Tile => ({ x: Math.round(t.x), y: Math.round(t.y) });
