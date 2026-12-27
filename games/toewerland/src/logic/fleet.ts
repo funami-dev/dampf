@@ -4,7 +4,15 @@
  */
 import { MINUTES_PER_DAY, tideTime } from "./calendar.ts";
 import { KEEL_CLEARANCE } from "./channel.ts";
-import { SHIP_TYPES, shipType, tripMinutes, type ShipType } from "./ships.ts";
+import {
+  FLIGHT_FROM,
+  FLIGHT_TO,
+  VEHICLE_TYPES,
+  shipType,
+  tripMinutes,
+  type ShipType,
+} from "./ships.ts";
+import { AIRFIELD_STANDS } from "./build.ts";
 import { extrema, waterLevel, type TideModel } from "./tide.ts";
 import type { World } from "./build.ts";
 
@@ -32,13 +40,14 @@ export const PLAN_DAYS = 3;
 const STEP = 5;
 
 export type TripProblem =
-  "ok" | "vergangen" | "zu-weit" | "wasser" | "vorher" | "nachher" | "unbekannt";
+  "ok" | "vergangen" | "zu-weit" | "wasser" | "flugzeit" | "vorher" | "nachher" | "unbekannt";
 
 export const TRIP_TEXT: Record<TripProblem, string> = {
   ok: "",
   vergangen: "Diese Zeit ist schon vorbei",
   "zu-weit": "So weit voraus geht der Fahrplan nicht",
   wasser: "Zu wenig Wasser – die Fahrt muss ganz im grünen Tide-Fenster liegen",
+  flugzeit: "Geflogen wird nur zwischen 8 und 20 Uhr – der Flug muss ganz im grünen Fenster liegen",
   vorher: "Das Schiff ist da noch unterwegs oder liegt woanders",
   nachher: "Passt nicht zur nächsten geplanten Fahrt",
   unbekannt: "Dieses Schiff gibt es nicht",
@@ -60,7 +69,7 @@ export class Fleet {
     private model: TideModel,
     /** Barre der Fahrrinne in cm über NHN */
     readonly sill: number,
-    private world: World,
+    readonly world: World,
   ) {}
 
   clear() {
@@ -70,8 +79,28 @@ export class Fleet {
   }
 
   private sync() {
-    this.world.berthsNeeded = this.ships.length;
+    this.world.berthsNeeded = this.boats().length;
+    this.world.planesNeeded = this.planes().length;
     this.version++;
+  }
+
+  /** nur die Schiffe (ohne Flugzeuge), in Flotten-Reihenfolge */
+  boats(): OwnedShip[] {
+    return this.ships.filter((s) => !shipType(s.type).air);
+  }
+
+  /** nur die Flugzeuge (Stufe 0.18) */
+  planes(): OwnedShip[] {
+    return this.ships.filter((s) => shipType(s.type).air);
+  }
+
+  isPlane(s: OwnedShip): boolean {
+    return !!shipType(s.type).air;
+  }
+
+  /** Nummer des Schiffs unter den Schiffen (für die Liegeplätze); −1 bei Flugzeugen */
+  berthIndex(s: OwnedShip): number {
+    return this.isPlane(s) ? -1 : this.boats().indexOf(s);
   }
 
   get(uid: number): OwnedShip | undefined {
@@ -88,12 +117,18 @@ export class Fleet {
   }
 
   canAddShip(): boolean {
-    return this.ships.length < this.world.berths();
+    return this.boats().length < this.world.berths();
+  }
+
+  /** Flugzeug dazuholen geht nur mit Flugplatz und freiem Abstellplatz */
+  canAddPlane(): boolean {
+    return !!this.world.airfield() && this.planes().length < AIRFIELD_STANDS;
   }
 
   addShip(type: string, trips: Trip[] = [], start: Place = "juist"): OwnedShip | null {
-    if (!SHIP_TYPES.some((s) => s.id === type)) return null;
-    if (!this.canAddShip()) return null;
+    const t = VEHICLE_TYPES.find((s) => s.id === type);
+    if (!t) return null;
+    if (t.air ? !this.canAddPlane() : !this.canAddShip()) return null;
     const s: OwnedShip = { uid: this.nextUid++, type, start, trips: [...trips] };
     this.ships.push(s);
     this.sync();
@@ -111,8 +146,15 @@ export class Fleet {
     return true;
   }
 
+  /** Liegt der ganze Flug im Flugfenster 8–20 Uhr? */
+  inFlightWindow(t: ShipType, dep: number): boolean {
+    const day = Math.floor(dep / MINUTES_PER_DAY) * MINUTES_PER_DAY;
+    return dep - day >= FLIGHT_FROM && dep + tripMinutes(t) - day <= FLIGHT_TO;
+  }
+
   /** Liegt die ganze Fahrt in einem Tide-Fenster? */
   enoughWater(t: ShipType, dep: number): boolean {
+    if (t.air) return this.inFlightWindow(t, dep);
     const min = this.minLevel(t);
     const end = dep + tripMinutes(t);
     for (let m = dep; m < end; m += STEP)
@@ -153,7 +195,7 @@ export class Fleet {
     const from = this.fromAt(s, dep, skip);
     if (skip && skip.from !== from) return "vorher";
     if (next && (next.dep < dep + dur + TURNAROUND || next.from !== other(from))) return "nachher";
-    if (!this.enoughWater(t, dep)) return "wasser";
+    if (!this.enoughWater(t, dep)) return t.air ? "flugzeit" : "wasser";
     return "ok";
   }
 
@@ -226,8 +268,10 @@ export class Fleet {
   copyYesterday(uid: number, day: number, now: number): number {
     const s = this.get(uid);
     if (!s) return 0;
-    const shift =
-      Math.round((this.firstHighWater(day) - this.firstHighWater(day - 1)) / STEP) * STEP;
+    // Flugzeuge: ohne Verschieben (die Tide spielt keine Rolle)
+    const shift = this.isPlane(s)
+      ? MINUTES_PER_DAY
+      : Math.round((this.firstHighWater(day) - this.firstHighWater(day - 1)) / STEP) * STEP;
     const y0 = (day - 1) * MINUTES_PER_DAY;
     const yesterday = s.trips.filter((t) => t.dep >= y0 && t.dep < y0 + MINUTES_PER_DAY);
     let n = 0;

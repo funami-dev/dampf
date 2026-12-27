@@ -37,6 +37,7 @@ export const HOUSE_PRICE: Record<HouseKind, number> = {
   apotheke: 300_000,
   leuchtturm: 1_500_000,
   kurhaus: 8_000_000,
+  flugplatz: 3_000_000,
 };
 export const HOUSE_UPKEEP: Record<HouseKind, number> = {
   wohnhaus: 500,
@@ -49,6 +50,7 @@ export const HOUSE_UPKEEP: Record<HouseKind, number> = {
   apotheke: 1000,
   leuchtturm: 3000,
   kurhaus: 20_000,
+  flugplatz: 10_000,
 };
 
 export const PIER_PRICE: Record<PierSize, number> = {
@@ -87,7 +89,17 @@ const SHIP_TIERS: ShipEcon[] = [
   { price: 9_000_000, upkeep: 50_000, trip: 600 },
 ];
 
+/** Inselflieger (Stufe 0.18); Kosten je Flug sind im Unterhalt enthalten */
+export const PLANE_ECON: Record<string, ShipEcon> = {
+  "flieger-4": { price: 300_000, upkeep: 2000, trip: 0 },
+  "flieger-9": { price: 800_000, upkeep: 5000, trip: 0 },
+  "flieger-16": { price: 1_500_000, upkeep: 9000, trip: 0 },
+};
+/** Flugpreis = so oft der Fahrpreis (fest, kein eigener Regler) */
+export const FLIGHT_FARE = 3;
+
 export function shipEcon(id: string): ShipEcon {
+  if (PLANE_ECON[id]) return PLANE_ECON[id];
   if (id.startsWith("toewi")) return SHIP_TIERS[0]!;
   if (id.startsWith("inselexpress")) return SHIP_TIERS[1]!;
   if (id === "frisia-e1" || id === "frisia-10" || id === "frisia-11") return SHIP_TIERS[2]!;

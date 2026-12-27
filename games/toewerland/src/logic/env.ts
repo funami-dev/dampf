@@ -21,6 +21,8 @@ export const PATH_IN_NATURE: Record<number, number> = {
 export const NEAR_RUHE_HOUSE = 3;
 export const NEAR_RUHE_PATH = 0.5;
 export const RUHE_RANGE = 3;
+/** Flugplatz (Stufe 0.18): Umwelt −5 */
+export const AIRFIELD_DAMAGE = 5;
 
 /** Häuser schaden auf Düne und Salzwiese, Wege zusätzlich im Gebüsch */
 const HOUSE_NATURE = new Set<number>([Terrain.Duene, Terrain.Salzwiese]);
@@ -30,6 +32,7 @@ export const ENV_TEXT = {
   haeuser: "Häuser in Dünen und Salzwiesen",
   wege: "Wege durch Dünen, Salzwiesen und Gebüsch",
   ruhe: "Bauten nahe Ruhezonen",
+  flug: "Flugplatz",
 } as const;
 export type EnvPart = keyof typeof ENV_TEXT;
 
@@ -92,7 +95,7 @@ export function environment(w: World): Environment {
   const c = cache.get(w);
   if (c && c.version === w.version) return c.env;
   const m = w.map;
-  const parts: Record<EnvPart, number> = { haeuser: 0, wege: 0, ruhe: 0 };
+  const parts: Record<EnvPart, number> = { haeuser: 0, wege: 0, ruhe: 0, flug: 0 };
   for (let i = 0; i < w.paths.length; i++) {
     const k = w.paths[i]!;
     if (!k) continue;
@@ -105,26 +108,32 @@ export function environment(w: World): Environment {
     const d = houseDamage(m, h.x, h.y);
     parts.haeuser += d.nature;
     parts.ruhe += d.ruhe;
+    if (h.kind === "flugplatz") parts.flug += AIRFIELD_DAMAGE;
   }
-  const total = parts.haeuser + parts.wege + parts.ruhe;
+  const total = parts.haeuser + parts.wege + parts.ruhe + parts.flug;
   const env = { value: Math.max(0, Math.round(100 - total)), parts };
   cache.set(w, { version: w.version, env });
   return env;
 }
 
 /** Umwelt-Schaden, den ein Bau mit `tool` auf diesen (erlaubten) Kacheln anrichtet */
-export function buildDamage(w: World, tool: Tool, tiles: { x: number; y: number }[]): number {
+export function buildDamage(
+  w: World,
+  tool: Tool,
+  tiles: { x: number; y: number }[],
+  rot = false,
+): number {
   const kind = TOOL_PATHS[tool];
   let n = 0;
   for (const t of tiles) {
-    if (w.check(tool, t.x, t.y) !== "ok") continue;
+    if (w.check(tool, t.x, t.y, rot) !== "ok") continue;
     if (kind !== undefined) {
       if (w.pathAt(t.x, t.y) !== Path.None) continue;
       const d = pathDamage(w.map, t.x, t.y, kind);
       n += d.nature + d.ruhe;
     } else if (HOUSE_KINDS.includes(tool as HouseKind)) {
       const d = houseDamage(w.map, t.x, t.y);
-      n += d.nature + d.ruhe;
+      n += d.nature + d.ruhe + (tool === "flugplatz" ? AIRFIELD_DAMAGE : 0);
     }
   }
   return n;

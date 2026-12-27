@@ -10,6 +10,8 @@ import {
   pierSizeOf,
   type HouseKind,
   HOUSE_ROOMS,
+  HOUSE_SIZE,
+  ROTATABLE,
   type Reason,
   type Tile,
   type Tool,
@@ -44,6 +46,8 @@ export class BuildTool {
   /** letzter Hinweis (Grund, warum etwas nicht ging) */
   hint = "";
   private dragging = false;
+  /** gedreht bauen (Taste R, nur Flugplatz) */
+  rot = false;
   onChange: () => void = () => {};
 
   constructor(
@@ -63,7 +67,7 @@ export class BuildTool {
     const w = this.world;
     let n = 0;
     for (const t of tiles) {
-      if (w.check(tool, t.x, t.y) !== "ok") continue;
+      if (w.check(tool, t.x, t.y, this.rot) !== "ok") continue;
       const path = TOOL_PATH[tool];
       const pier = pierSizeOf(tool);
       if (path !== undefined) n += pathPrice(path);
@@ -87,7 +91,7 @@ export class BuildTool {
   /** Kosten-Hinweis, wenn es eine Kasse gibt und die Aktion geht */
   costHint(): string {
     if (this.hint || !this.tool) return "";
-    const dmg = buildDamage(this.world, this.tool, this.tiles());
+    const dmg = buildDamage(this.world, this.tool, this.tiles(), this.rot);
     const env = dmg > 0 ? envText(dmg) : "";
     let ch = "";
     const t = this.tool;
@@ -118,6 +122,19 @@ export class BuildTool {
     this.reset();
   }
 
+  /** Kann das Werkzeug gedreht werden? */
+  get canRotate(): boolean {
+    return this.tool !== null && ROTATABLE.includes(this.tool as HouseKind);
+  }
+
+  /** Drehen (Taste R bzw. Knopf „Drehen“) */
+  rotate() {
+    if (!this.canRotate) return;
+    this.rot = !this.rot;
+    if (this.pending) this.hint = this.firstProblem();
+    this.onChange();
+  }
+
   reset() {
     this.anchor = null;
     this.cursor = null;
@@ -140,11 +157,12 @@ export class BuildTool {
       const all = this.world.sectionTiles(c.x, c.y) ?? [c];
       return all.map((t) => ({ ...t, ok }));
     }
-    if (this.tool === "kurhaus") {
-      // ganze Fläche (3 × 2 Kacheln) hinter der Kachel unter der Maus
+    const kind = this.tool as HouseKind;
+    if (HOUSE_SIZE[kind]) {
+      // ganze Fläche (Kurhaus 3 × 2, Flugplatz 16 × 2) hinter der Kachel unter der Maus
       const c = this.cursor;
-      const ok = money && this.world.check("kurhaus", c.x, c.y) === "ok";
-      return this.world.footprint(c.x, c.y, "kurhaus").map((t) => ({ ...t, ok }));
+      const ok = money && this.world.check(kind, c.x, c.y, this.rot) === "ok";
+      return this.world.footprint(c.x, c.y, kind, this.rot).map((t) => ({ ...t, ok }));
     }
     return tiles.map((t) => ({
       ...t,
@@ -223,7 +241,7 @@ export class BuildTool {
     if (!this.tool || !this.cursor) return "";
     const tiles =
       this.isPathTool() && this.anchor ? pathLine(this.anchor, this.cursor) : [this.cursor];
-    const reasons = tiles.map((t) => this.world.check(this.tool!, t.x, t.y));
+    const reasons = tiles.map((t) => this.world.check(this.tool!, t.x, t.y, this.rot));
     if (reasons.some((r) => r === "ok")) return this.affordable() ? "" : NO_MONEY;
     const r = reasons.find((x) => x !== "gleich") ?? reasons[0]!;
     return REASON_TEXT[r];
@@ -257,8 +275,8 @@ export class BuildTool {
       reason = w.check(tool, c.x, c.y);
       if (reason === "ok" && placeBeach(w, tool as BeachPart, c)) this.econ?.spend("bau", cost);
     } else {
-      reason = w.check(tool, c.x, c.y);
-      if (reason === "ok" && w.placeHouse(c.x, c.y, tool as HouseKind)) {
+      reason = w.check(tool, c.x, c.y, this.rot);
+      if (reason === "ok" && w.placeHouse(c.x, c.y, tool as HouseKind, this.rot)) {
         this.econ?.spend("bau", cost);
       }
     }

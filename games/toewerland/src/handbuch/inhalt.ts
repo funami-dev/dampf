@@ -21,6 +21,7 @@ import {
   START_CAPITAL,
   SHOP_TAX,
   DINNER_TAX,
+  FLIGHT_FARE,
   euro,
   shipEcon,
 } from "../logic/balance.ts";
@@ -29,6 +30,7 @@ import {
   BEDS_PER_ROOM,
   HOUSE_ROOMS,
   KURHAUS_BEACH,
+  AIRFIELD_STANDS,
   sizeOf,
   PIER_BERTHS,
   Path,
@@ -46,6 +48,7 @@ import {
   NEAR_RUHE_PATH,
   PATH_IN_NATURE,
   RUHE_RANGE,
+  AIRFIELD_DAMAGE,
 } from "../logic/env.ts";
 import { PLAN_DAYS } from "../logic/fleet.ts";
 import {
@@ -56,6 +59,7 @@ import {
   DINNER_GUESTS,
   DINNER_MINUTE,
   DINNER_MOOD,
+  FLIGHT_MOOD,
   KURHAUS_BOOST,
   LIGHTHOUSE_MOOD,
   SHOP_MOOD,
@@ -83,8 +87,18 @@ import {
   BLUMEN_MOOD,
   BLUMEN_RANGE,
   MOOD_START,
+  NOISE_MOOD,
+  NOISE_RANGE,
 } from "../logic/mood.ts";
-import { SHIP_TYPES, START_SHIP, shipType, tripMinutes } from "../logic/ships.ts";
+import {
+  FLIGHT_FROM,
+  FLIGHT_TO,
+  PLANE_TYPES,
+  SHIP_TYPES,
+  START_SHIP,
+  shipType,
+  tripMinutes,
+} from "../logic/ships.ts";
 import { START_HOUSES } from "../logic/start.ts";
 import { GROUPS } from "../ui/buildbar.ts";
 
@@ -104,7 +118,7 @@ export const BILDER = {
   einheimisch: "Eine Einheimische auf dem Weg zur Arbeit",
   balken: "Ein Balken mit seinen Gründen",
   geld: "Das Geld-Fenster mit den Reglern",
-  zeitung: "Der Töwer-Kurier am Ende des Monats",
+  zeitung: "Das Juister Klatschblatt am Ende des Monats",
   laeden: "Läden und Leuchtturm im Ort",
 } as const;
 export type Bild = keyof typeof BILDER;
@@ -182,6 +196,7 @@ function kapitel(game: GameManifest): [string, string, string][] {
           ["Pause", "Leertaste", "Knopf ▮▮"],
           ["Tempo", "1, 2, 3", "Knöpfe 1×, 2×, 4×"],
           ["Fahrplan", "Taste F", "Knopf Fahrplan"],
+          ["Flugplatz drehen", "Taste R", "Knopf ↻"],
           ["Menü / Werkzeug weglegen", "Esc", "Knopf ☰"],
           ["Haus oder Figur ansehen", "Anklicken", "Antippen"],
         ],
@@ -232,6 +247,24 @@ function kapitel(game: GameManifest): [string, string, string][] {
         }),
       )}
       <p>„Schiff abgeben“ bringt ${pct(SELL_SHARE)} des Preises zurück.</p>
+      <h3>✈️ Flugplatz und Inselflieger</h3>
+      <p>Hast du einen <strong>Flugplatz</strong> gebaut (Gruppe Ort), kannst du im Fahrplan auch
+      <strong>Flugzeuge dazuholen</strong> – höchstens ${AIRFIELD_STANDS}. Flugzeuge fliegen
+      unabhängig von der Tide, aber nur zwischen ${FLIGHT_FROM / 60} und ${FLIGHT_TO / 60} Uhr: Das
+      ist ihr grünes <strong>Flugfenster</strong>. Fahrgäste nehmen erst die Fähren, dann die
+      Flüge – wer zuerst abfährt, nimmt zuerst mit.</p>
+      ${table(
+        ["Flugzeug", "Plätze", "Flugzeit", "Preis", "Unterhalt"],
+        PLANE_TYPES.map((t) => [
+          `✈ ${esc(t.name)}`,
+          t.pax,
+          `${tripMinutes(t)} min`,
+          euro(shipEcon(t.id).price),
+          euro(shipEcon(t.id).upkeep),
+        ]),
+      )}
+      <p>Der <strong>Flugpreis</strong> ist ${FLIGHT_FARE}× der Fahrpreis. Fluggäste freuen sich
+      („Mit dem Inselflieger gekommen +${FLIGHT_MOOD}“).</p>
       ${tip("Kleine Schnellboote haben wenig Tiefgang und können auch bei halber Tide fahren. Große Fähren nehmen viele Gäste mit, brauchen aber viel Wasser.")}`,
     ],
     [
@@ -273,6 +306,11 @@ function kapitel(game: GameManifest): [string, string, string][] {
         ${HOUSE_ROOMS.kurhaus} Zimmern über ${sizeOf("kurhaus").join(" × ")} Kacheln; es muss höchstens
         ${KURHAUS_BEACH} Kacheln vom Strand stehen und bringt ${pct(KURHAUS_BOOST - 1)} mehr
         Buchungen.</li>
+        <li><strong>✈️ Flugplatz</strong> gibt es nur einmal: eine Landebahn über
+        ${sizeOf("flugplatz").join(" × ")} Kacheln auf Wiese oder Salzwiese mit dem Gebäude an
+        einem Ende (Taste R oder ↻ dreht sie). Er kostet Umwelt −${AIRFIELD_DAMAGE}, und wer bis
+        ${NOISE_RANGE} Kacheln entfernt wohnt, hört den <strong>Fluglärm</strong>. Abreißen geht
+        erst, wenn alle Flugzeuge abgegeben sind.</li>
         <li><strong>🚧 Abriss</strong> kostet ${pct(DEMOLISH_SHARE)} des Baupreises.</li>
       </ul>
       ${bild("laeden")}
@@ -304,6 +342,7 @@ function kapitel(game: GameManifest): [string, string, string][] {
           ["Im Spielzeugladen oder Blumenladen gewesen", `+${SHOP_MOOD}`],
           ["Am Leuchtturm gewesen", `+${LIGHTHOUSE_MOOD}`],
           ["Im Restaurant gegessen", `+${DINNER_MOOD}`],
+          ["Mit dem Inselflieger gekommen", `+${FLIGHT_MOOD}`],
           ["Strand war voll", "−10"],
           ["Kurzer Weg vom Anleger (bis 20 Kacheln)", "+5"],
           ["Langer Weg vom Anleger (über 40 / über 60 Kacheln)", "−5 / −10"],
@@ -346,6 +385,7 @@ function kapitel(game: GameManifest): [string, string, string][] {
             `${JOB_SLOTS.spielzeugladen} / ${JOB_SLOTS.blumenladen} / ${JOB_SLOTS.restaurant} / ${JOB_SLOTS.apotheke}`,
           ],
           ["Leuchtturm / Kurhaus", `${JOB_SLOTS.leuchtturm} / ${JOB_SLOTS.kurhaus}`],
+          ["Flugplatz / je Flugzeug", `${JOB_SLOTS.flugplatz} / ${shipSlots("flieger-9")}`],
         ],
       )}
       <ul>
@@ -370,6 +410,7 @@ function kapitel(game: GameManifest): [string, string, string][] {
           ["Insel verliert ihren Charakter (unter 70 / 50)", "−5 / −10"],
           ["Apotheke auf der Insel / keine Apotheke", `+${APOTHEKE_MOOD} / −${APOTHEKE_MOOD}`],
           [`Blumenladen bis ${BLUMEN_RANGE} Kacheln entfernt`, `+${BLUMEN_MOOD}`],
+          [`Fluglärm (Landebahn bis ${NOISE_RANGE} Kacheln entfernt)`, `−${NOISE_MOOD}`],
           [JOB_REASON.text, signed(JOB_REASON.value)],
           [NO_JOB_REASON.text, signed(NO_JOB_REASON.value)],
         ],
@@ -442,7 +483,7 @@ function kapitel(game: GameManifest): [string, string, string][] {
     [
       "zeitung",
       "Die Inselzeitung",
-      `<p>Am Ende jedes Monats (also jede Spielwoche) erscheint der <strong>Töwer-Kurier</strong>,
+      `<p>Am Ende jedes Monats (also jede Spielwoche) erscheint das <strong>Juister Klatschblatt</strong>,
       die Zeitung von Juist – in Kreativ und in Wirtschaft. Alles darin ist in deinem Spiel
       wirklich passiert.</p>
       <ul>
@@ -510,6 +551,7 @@ const INCOME_INFO: Record<(typeof INCOMES)[number], string> = {
   hafen: "zahlt jeder Fahrgast bei jeder Fahrt.",
   strandkorb: "zahlt jedes Gäste-Paar, das einen Strandkorb mietet (je Tag).",
   radmiete: "zahlt jeder Gast, der ein Fahrrad leiht (je Tag).",
+  flug: `zahlt jeder Gast, der mit dem Inselflieger kommt (${FLIGHT_FARE}× der Fahrpreis).`,
   gewerbe: `zahlen die Läden: ${euro(SHOP_TAX)} je Gast im Laden, ${euro(DINNER_TAX)} je Gast im Restaurant.`,
 };
 

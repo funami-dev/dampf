@@ -12,15 +12,26 @@ export type HouseKind =
 /** Läden (Stufe 0.17) */
 export type ShopKind = "spielzeugladen" | "blumenladen" | "restaurant" | "apotheke";
 /** Wahrzeichen: je genau einmal baubar */
-export type LandmarkKind = "leuchtturm" | "kurhaus";
+export type LandmarkKind = "leuchtturm" | "kurhaus" | "flugplatz";
 export const SHOP_KINDS: ShopKind[] = ["spielzeugladen", "blumenladen", "restaurant", "apotheke"];
-export const LANDMARK_KINDS: LandmarkKind[] = ["leuchtturm", "kurhaus"];
+export const LANDMARK_KINDS: LandmarkKind[] = ["leuchtturm", "kurhaus", "flugplatz"];
 export const isShop = (k: HouseKind): k is ShopKind => (SHOP_KINDS as string[]).includes(k);
 export const isLandmark = (k: HouseKind): k is LandmarkKind =>
   (LANDMARK_KINDS as string[]).includes(k);
 /** Fläche in Kacheln [breit (x), tief (y)]; sonst 1 × 1 */
-export const HOUSE_SIZE: Partial<Record<HouseKind, [number, number]>> = { kurhaus: [3, 2] };
-export const sizeOf = (k: HouseKind): [number, number] => HOUSE_SIZE[k] ?? [1, 1];
+export const HOUSE_SIZE: Partial<Record<HouseKind, [number, number]>> = {
+  kurhaus: [3, 2],
+  flugplatz: [16, 2],
+};
+/** gedreht (Stufe 0.18, nur der Flugplatz): Breite und Tiefe getauscht */
+export const sizeOf = (k: HouseKind, rot = false): [number, number] => {
+  const [w, d] = HOUSE_SIZE[k] ?? [1, 1];
+  return rot ? [d, w] : [w, d];
+};
+/** Bauten, die man drehen kann (Taste R) */
+export const ROTATABLE: HouseKind[] = ["flugplatz"];
+/** Flugplatz (Stufe 0.18): nur auf Wiese oder Salzwiese, höchstens so viele Flugzeuge */
+export const AIRFIELD_STANDS = 3;
 /** so nah (Kacheln) muss das Kurhaus am Strand stehen */
 export const KURHAUS_BEACH = 3;
 export type PierSize = "klein" | "mittel" | "gross";
@@ -80,6 +91,7 @@ export const HOUSE_ROOMS: Record<HouseKind, number> = {
   apotheke: 0,
   leuchtturm: 0,
   kurhaus: 50,
+  flugplatz: 0,
 };
 /** vermietete Zimmer eines neuen Wohnhauses */
 export const WOHNHAUS_RENTED = 1;
@@ -93,6 +105,8 @@ export interface House {
   rooms: number;
   /** an Gäste vermietete Zimmer (Wohnhaus; Ferienhaus: alle) */
   rented: number;
+  /** gedreht (nur Flugplatz): Landebahn quer statt längs */
+  rot?: boolean;
 }
 
 /** Warum etwas nicht geht – als kurzer Hinweis für Kinder lesbar. */
@@ -121,7 +135,9 @@ export type Reason =
   | "ausstattung"
   | "nur-strand"
   | "steht-schon"
-  | "kein-strand-nah";
+  | "kein-strand-nah"
+  | "nur-wiese"
+  | "flugzeuge";
 
 export const REASON_TEXT: Record<Reason, string> = {
   ok: "",
@@ -149,6 +165,8 @@ export const REASON_TEXT: Record<Reason, string> = {
   "nur-strand": "Ein Strandabschnitt gehört auf den Strand",
   "steht-schon": "Steht schon – das gibt es nur einmal",
   "kein-strand-nah": "Das Kurhaus gehört nahe an den Strand (höchstens 3 Kacheln)",
+  "nur-wiese": "Der Flugplatz braucht Wiese oder Salzwiese",
+  flugzeuge: "Erst die Flugzeuge abgeben",
 };
 
 const N4 = [
@@ -159,6 +177,7 @@ const N4 = [
 ] as const;
 
 const LAND = new Set<number>([Terrain.Wiese, Terrain.Salzwiese, Terrain.Gebuesch, Terrain.Duene]);
+const AIRFIELD_GROUND = new Set<number>([Terrain.Wiese, Terrain.Salzwiese]);
 
 export class World {
   readonly paths: Uint8Array;
@@ -174,6 +193,8 @@ export class World {
   readonly sectionOf: Int32Array;
   /** so viele Liegeplätze brauchen die Schiffe mindestens (setzt die Flotte) */
   berthsNeeded = 0;
+  /** so viele Flugzeuge hat die Flotte (Flugplatz lässt sich dann nicht abreißen) */
+  planesNeeded = 0;
   private nextId = 1;
   /** zählt jede Änderung hoch (zum Neuzeichnen) */
   version = 0;
@@ -225,13 +246,15 @@ export class World {
   }
 
   /** Haus an (x, y): bei großen Häusern ist (x, y) die vordere Ecke mit dem Eingang am Weg */
-  canHouse(x: number, y: number, kind: HouseKind = "wohnhaus"): Reason {
+  canHouse(x: number, y: number, kind: HouseKind = "wohnhaus", rot = false): Reason {
     if (isLandmark(kind) && [...this.houses.values()].some((h) => h.kind === kind))
       return "steht-schon";
-    for (const t of this.footprint(x, y, kind)) {
+    for (const t of this.footprint(x, y, kind, rot)) {
       const g = this.ground(t.x, t.y);
       if (g !== "ok") return g;
       if (this.pathAt(t.x, t.y) !== Path.None) return "weg";
+      if (kind === "flugplatz" && !AIRFIELD_GROUND.has(this.map.terrain[idx(this.map, t.x, t.y)]!))
+        return "nur-wiese";
     }
     if (!this.hasRoadAccess(x, y)) return "kein-weg";
     if (kind === "kurhaus" && !this.nearBeach(x, y, kind)) return "kein-strand-nah";
@@ -239,8 +262,8 @@ export class World {
   }
 
   /** Kacheln eines Hauses: von (x, y) nach hinten (−x, −y) */
-  footprint(x: number, y: number, kind: HouseKind): Tile[] {
-    const [w, d] = sizeOf(kind);
+  footprint(x: number, y: number, kind: HouseKind, rot = false): Tile[] {
+    const [w, d] = sizeOf(kind, rot);
     const out: Tile[] = [];
     for (let dy = 0; dy < d; dy++)
       for (let dx = 0; dx < w; dx++) out.push({ x: x - dx, y: y - dy });
@@ -271,7 +294,9 @@ export class World {
       if (isAt(sec.rental, x, y) || isAt(sec.guard, x, y)) return "ok";
       return sec.rental || sec.guard ? "ausstattung" : "ok";
     }
-    if (this.houseAt(x, y) || this.pathAt(x, y) !== Path.None) return "ok";
+    const h = this.houseAt(x, y);
+    if (h?.kind === "flugplatz" && this.planesNeeded > 0) return "flugzeuge";
+    if (h || this.pathAt(x, y) !== Path.None) return "ok";
     if (this.crossingAt(x, y)) return "ok";
     return "leer";
   }
@@ -408,8 +433,8 @@ export class World {
     return n;
   }
 
-  placeHouse(x: number, y: number, kind: HouseKind): House | null {
-    if (this.canHouse(x, y, kind) !== "ok") return null;
+  placeHouse(x: number, y: number, kind: HouseKind, rot = false): House | null {
+    if (this.canHouse(x, y, kind, rot) !== "ok") return null;
     const rooms = HOUSE_ROOMS[kind];
     const h: House = {
       id: this.nextId++,
@@ -419,9 +444,10 @@ export class World {
       rooms,
       // Wohnhaus: 1 Zimmer vermietet (Spec „Vierte Stufe“), sonst alle
       rented: kind === "wohnhaus" ? WOHNHAUS_RENTED : rooms,
+      ...(rot ? { rot: true } : {}),
     };
     this.houses.set(h.id, h);
-    for (const t of this.footprint(x, y, kind)) this.occ[idx(this.map, t.x, t.y)] = h.id;
+    for (const t of this.footprint(x, y, kind, rot)) this.occ[idx(this.map, t.x, t.y)] = h.id;
     this.version++;
     return h;
   }
@@ -492,8 +518,10 @@ export class World {
     }
     const h = this.houseAt(x, y);
     if (h) {
+      if (h.kind === "flugplatz" && this.planesNeeded > 0) return null;
       this.houses.delete(h.id);
-      for (const t of this.footprint(h.x, h.y, h.kind)) this.occ[idx(this.map, t.x, t.y)] = 0;
+      for (const t of this.footprint(h.x, h.y, h.kind, h.rot))
+        this.occ[idx(this.map, t.x, t.y)] = 0;
       this.version++;
       return "haus";
     }
@@ -506,7 +534,7 @@ export class World {
   }
 
   /** Prüft ein Werkzeug auf einer Kachel */
-  check(tool: Tool, x: number, y: number): Reason {
+  check(tool: Tool, x: number, y: number, rot = false): Reason {
     const p = TOOL_PATH[tool];
     if (p !== undefined) return this.canPath(x, y, p);
     if (tool === "abriss") return this.canDemolish(x, y);
@@ -515,7 +543,13 @@ export class World {
     if (tool === "strandabschnitt") return this.canSection(x, y);
     if (tool === "korbverleih") return this.canEquip(x, y, "rental");
     if (tool === "badeaufsicht") return this.canEquip(x, y, "guard");
-    return this.canHouse(x, y, tool as HouseKind);
+    return this.canHouse(x, y, tool as HouseKind, rot);
+  }
+
+  /** Der Flugplatz, falls gebaut */
+  airfield(): House | undefined {
+    for (const h of this.houses.values()) if (h.kind === "flugplatz") return h;
+    return undefined;
   }
 
   /** Alles abräumen (neues Spiel, Laden) */
@@ -545,7 +579,7 @@ export class World {
   /** Haus aus einem Spielstand übernehmen (ohne Weg-Prüfung, aber nur auf freiem Land) */
   restoreHouse(h: Omit<House, "id">): boolean {
     const m = this.map;
-    const tiles = this.footprint(h.x, h.y, h.kind);
+    const tiles = this.footprint(h.x, h.y, h.kind, h.rot);
     if (tiles.some((t) => !inBounds(m, t.x, t.y) || this.occ[idx(m, t.x, t.y)])) return false;
     if (isLandmark(h.kind) && [...this.houses.values()].some((o) => o.kind === h.kind))
       return false;

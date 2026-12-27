@@ -29,8 +29,8 @@ import {
 import { idx, inBounds } from "./terrain.ts";
 import type { Fleet } from "./fleet.ts";
 import { shipType, tripMinutes } from "./ships.ts";
-import { berthOf } from "./shipview.ts";
-import { DINNER_TAX, SHOP_TAX, shipEcon } from "./balance.ts";
+import { arrivalTile } from "./shipview.ts";
+import { DINNER_TAX, FLIGHT_FARE, SHOP_TAX, shipEcon } from "./balance.ts";
 import type { Economy } from "./economy.ts";
 
 export interface Tile {
@@ -54,6 +54,8 @@ export const DINNER_MOOD = 5;
 export const DINNER_GUESTS = 20;
 export const DINNER_MINUTE = 18 * 60;
 export const KURHAUS_BOOST = 1.1;
+/** Laune-Grund „Mit dem Inselflieger gekommen“ (Stufe 0.18) */
+export const FLIGHT_MOOD = 5;
 /** Ziele für Spaziergänge und ihr Laune-Grund */
 const STROLL_GOALS: Partial<Record<House["kind"], [GuestNote, number]>> = {
   spielzeugladen: ["spielzeug", SHOP_MOOD],
@@ -829,15 +831,16 @@ export class Guests {
 
   /** Ab- und Anlegen der Schiffe in Minute m */
   private ships(m: number) {
-    this.fleet.ships.forEach((s, k) => {
+    this.fleet.ships.forEach((s) => {
       const t = shipType(s.type);
       const dur = tripMinutes(t);
       for (const trip of s.trips) {
         if (trip.dep === m) {
-          this.econ?.spend("fahrten", shipEcon(s.type).trip);
+          const cost = shipEcon(s.type).trip;
+          if (cost) this.econ?.spend("fahrten", cost);
           this.board(s.uid, trip.from, t.pax, `${s.uid}:${trip.dep}`);
         }
-        if (trip.dep + dur === m) this.land(s.uid, trip.from, k, m);
+        if (trip.dep + dur === m) this.land(s.uid, trip.from, !!t.air, m);
       }
     });
   }
@@ -859,9 +862,9 @@ export class Guests {
     if (n) this.version++;
   }
 
-  private land(uid: number, from: "juist" | "norddeich", k: number, m: number) {
+  private land(uid: number, from: "juist" | "norddeich", air: boolean, m: number) {
     const day = Math.floor(m / MINUTES_PER_DAY);
-    const berth = berthOf(this.world, k);
+    const arrive = arrivalTile(this.world, this.fleet, uid);
     for (let i = this.list.length - 1; i >= 0; i--) {
       const g = this.list[i]!;
       if (g.state !== "faehre" || g.ship !== uid) continue;
@@ -875,15 +878,19 @@ export class Guests {
       g.leaveDay = day + g.nights;
       this.today.arrived++;
       this.onNews?.({ k: "arrived" });
-      this.econ?.earn("fahrpreis", this.econ.prices.fahrpreis);
+      if (air) {
+        // Inselflieger (Stufe 0.18): Flugpreis = 3 × Fahrpreis
+        this.econ?.earn("flug", FLIGHT_FARE * this.econ.prices.fahrpreis);
+        g.notes.flug = FLIGHT_MOOD;
+      } else this.econ?.earn("fahrpreis", this.econ.prices.fahrpreis);
       if (!h) {
         // Unterkunft abgerissen: gleich wieder zum Hafen
         g.house = null;
         g.state = "wartet";
-        g.at = berth?.pier ?? null;
+        g.at = this.harbor() ?? arrive;
         continue;
       }
-      const start = berth ? { x: berth.pier.x, y: berth.pier.y } : { x: h.x, y: h.y };
+      const start = arrive ?? { x: h.x, y: h.y };
       g.state = "kommt";
       g.walk = this.walkBetween(start, h, m);
       g.notes.weg = wayValue(g.walk.tiles.length - 1);
@@ -1231,6 +1238,7 @@ export const HOUSE_NAME: Record<House["kind"], string> = {
   apotheke: "Apotheke",
   leuchtturm: "Leuchtturm",
   kurhaus: "Kurhaus",
+  flugplatz: "Flugplatz",
 };
 
 const roundTile = (t: Tile): Tile => ({ x: Math.round(t.x), y: Math.round(t.y) });

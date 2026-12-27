@@ -69,7 +69,14 @@ const now = (o: Partial<{ counts: Record<string, number>; ships: string[] }> = {
   ...o,
 });
 
-describe("TW-AK-54: Töwer-Kurier", () => {
+describe("TW-AK-54: Juister Klatschblatt", () => {
+  it("TW-AK-59: Schlagzeile, wenn der Flugplatz neu ist", () => {
+    const n = now({ counts: { ...base().counts, flugplatz: 1 } });
+    expect(writeIssue(1, input(), week({}), base(), n).title).toBe(
+      "Juist hebt ab: Der Flugplatz ist eröffnet!",
+    );
+  });
+
   it("Schlagzeile nach Rangfolge: voll → Wegzug → Balken-Absturz → Zuzug → Bau → Rekord → ruhig", () => {
     const title = (w: Partial<WeekLog>, i: Partial<NewsInput> = {}, n = now()) =>
       writeIssue(1, input(i), week(w), base(), n).title;

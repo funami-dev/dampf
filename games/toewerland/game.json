@@ -10,8 +10,20 @@
   "status": "published",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "changelog": [
+    {
+      "version": "0.18.0",
+      "date": "2026-12-27",
+      "time": "14:00",
+      "items": [
+        "Neu: ein Flugplatz für Juist! Du findest ihn in der Gruppe Ort und kannst ihn mit R drehen.",
+        "Kauf bis zu 3 Inselflieger und plane Flüge zwischen 8 und 20 Uhr – ganz ohne Tide.",
+        "Gäste fliegen gern: Der Flug kostet mehr, macht aber gute Laune. Nachbarn hören den Fluglärm.",
+        "Die Inselzeitung heißt jetzt „Juister Klatschblatt“.",
+        "Danke für die Ideen per Feedback!"
+      ]
+    },
     {
       "version": "0.17.0",
       "date": "2026-12-25",
@@ -29,7 +41,7 @@
       "date": "2026-12-25",
       "time": "10:30",
       "items": [
-        "Neu: Der Töwer-Kurier! Am Ende jedes Monats erscheint die Inselzeitung von Juist.",
+        "Neu: Die Inselzeitung! Am Ende jedes Monats erscheint eine Zeitung für Juist.",
         "Die Schlagzeile zeigt, was diese Woche auf deiner Insel los war.",
         "Gäste und Einheimische sagen in der Zeitung, was sie freut oder ärgert.",
         "Mit dem Knopf 📰 kannst du die letzten 8 Ausgaben nachlesen.",

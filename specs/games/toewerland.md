@@ -689,7 +689,7 @@ oben **angelehnt an die echten**, keine exakten Nachbauten.
 
 ### Flugplatz und Zeitungsname (Version 0.18)
 
-**Entwurf** nach Spieler-Feedback `fb_nirikxx2` (Wunsch: in der Gruppe „Ort“ einen Flughafen bauen
+Vom Nutzer im Chat abgenommen am 27.12.2026, nach Spieler-Feedback `fb_nirikxx2` (Wunsch: in der Gruppe „Ort“ einen Flughafen bauen
 und im Fahrplan Flugzeuge holen) und `fb_om00sygg` (Wunsch: die Zeitung soll „Juister
 Klatschblatt“ heißen; Umbenennung vom Nutzer im Chat entschieden am 27.12.2026). Juist hat
 wirklich einen kleinen Inselflugplatz; er ist **angelehnt an den echten**, kein genauer Nachbau.
@@ -757,7 +757,7 @@ wirklich einen kleinen Inselflugplatz; er ist **angelehnt an den echten**, kein 
 
 ### Hafen Norddeich (Version 0.19)
 
-**Entwurf** nach Wunsch des Nutzers im Chat (27.12.2026): Norddeich soll mit dabei sein – der
+Vom Nutzer im Chat abgenommen am 27.12.2026 (Güterverkehr wie beschrieben, mit Wirkung). Wunsch des Nutzers: Norddeich soll mit dabei sein – der
 Hafen bzw. das Festland mit Norddeich und dem **Flugplatz Norddeich** sollen **zu sehen** sein,
 dazu Infos zu Fährzeiten, Touristen und Güterverkehr per Schiff.
 

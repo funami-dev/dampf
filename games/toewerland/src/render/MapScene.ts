@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { TILE_H, TILE_W, tileToScreen, screenToTile, visibleRange } from "../logic/iso.ts";
 import { FLAG_HAFEN, FLAG_RUHEZONE, Terrain, idx, type IslandMap } from "../logic/terrain.ts";
-import { Path, type House, type World } from "../logic/build.ts";
+import { Path, sizeOf, type House, type World } from "../logic/build.ts";
+import { runway } from "../logic/shipview.ts";
 import type { BuildTool } from "../logic/tool.ts";
 import { basketSpots } from "../logic/beach.ts";
 
@@ -84,6 +85,9 @@ export interface ShipView {
   dy: number;
   /** Länge in Kacheln */
   length: number;
+  /** Flugzeug (Stufe 0.18) mit Flughöhe in Bildpunkten */
+  air?: boolean;
+  alt?: number;
 }
 
 /** Platzhalter-Farben der Wege */
@@ -105,6 +109,7 @@ const HOUSE_LOOK: Record<House["kind"], [number, number, number, number, number]
   apotheke: [0xf6f6f2, 0xdcdcd6, 0xc8333a, 0xa52a30, 30],
   leuchtturm: [0xf6f6f2, 0xdcdcd6, 0xc8333a, 0xa52a30, 120],
   kurhaus: [0xfbfaf5, 0xe1ded4, 0xcfd8dc, 0xb0bec5, 70],
+  flugplatz: [0xeef1f3, 0xd3d9de, 0x5a6b78, 0x4a5a66, 30],
 };
 
 /** Schildfarbe der Läden */
@@ -376,6 +381,11 @@ export class MapScene extends Phaser.Scene {
     const seen = new Set<number>();
     for (const s of this.data_.ships()) {
       seen.add(s.uid);
+      if (s.air) {
+        this.drawPlane(g, s);
+        this.shipLabel(s, 34 + (s.alt ?? 0));
+        continue;
+      }
       const half = s.length / 2;
       const w = Math.max(0.35, s.length * 0.16);
       const px = -s.dy;
@@ -414,6 +424,14 @@ export class MapScene extends Phaser.Scene {
         top.map((p) => lift(p, 24)),
         0xf2f2ee,
       );
+      this.shipLabel(s, 34);
+    }
+    for (const [uid, l] of this.shipLabels) if (!seen.has(uid)) l.setVisible(false);
+  }
+
+  /** Name über dem Schiff bzw. Flugzeug */
+  private shipLabel(s: ShipView, lift: number) {
+    {
       let label = this.shipLabels.get(s.uid);
       if (!label) {
         label = this.add
@@ -432,11 +450,60 @@ export class MapScene extends Phaser.Scene {
       const c = tileToScreen(s.x, s.y);
       label
         .setText(s.name)
-        .setPosition(c.sx, c.sy - 34)
+        .setPosition(c.sx, c.sy - lift)
         .setScale(0.6 / this.cameras.main.zoom)
         .setVisible(true);
     }
-    for (const [uid, l] of this.shipLabels) if (!seen.has(uid)) l.setVisible(false);
+  }
+
+  /** Inselflieger: weißer Rumpf, Flügel, Schatten am Boden, wenn er fliegt */
+  private drawPlane(g: Phaser.GameObjects.Graphics, s: ShipView) {
+    const alt = s.alt ?? 0;
+    const half = s.length / 2;
+    const span = s.length * 0.55;
+    const px = -s.dy;
+    const py = s.dx;
+    const pt = (along: number, side: number, lift: number) => {
+      const p = tileToScreen(s.x + s.dx * along + px * side, s.y + s.dy * along + py * side);
+      return { sx: p.sx, sy: p.sy - lift };
+    };
+    const poly = (pts: { sx: number; sy: number }[], color: number, alpha = 1) => {
+      g.fillStyle(color, alpha);
+      g.beginPath();
+      g.moveTo(pts[0]!.sx, pts[0]!.sy);
+      for (const p of pts.slice(1)) g.lineTo(p.sx, p.sy);
+      g.closePath();
+      g.fillPath();
+    };
+    const shape = (lift: number) => ({
+      body: [
+        pt(half, 0, lift),
+        pt(half * 0.7, 0.18, lift),
+        pt(-half, 0.12, lift),
+        pt(-half, -0.12, lift),
+        pt(half * 0.7, -0.18, lift),
+      ],
+      wing: [
+        pt(0.2, span, lift),
+        pt(-0.25, span, lift),
+        pt(-0.25, -span, lift),
+        pt(0.2, -span, lift),
+      ],
+      tail: [
+        pt(-half * 0.8, span * 0.4, lift),
+        pt(-half, span * 0.4, lift),
+        pt(-half, -span * 0.4, lift),
+        pt(-half * 0.8, -span * 0.4, lift),
+      ],
+    });
+    if (alt > 0) {
+      const sh = shape(0);
+      for (const part of [sh.body, sh.wing, sh.tail]) poly(part, 0x000000, 0.18);
+    }
+    const p = shape(alt + 6);
+    poly(p.wing, 0xc8333a);
+    poly(p.tail, 0xc8333a);
+    poly(p.body, 0xfafafa);
   }
 
   private redraw(force: boolean) {
@@ -615,6 +682,10 @@ export class MapScene extends Phaser.Scene {
         this.drawLighthouse(g, sx, sy);
         continue;
       }
+      if (h.kind === "flugplatz") {
+        this.drawAirfield(g, h);
+        continue;
+      }
       // Wände
       quad([sx - hw, sy, sx, sy + hh, sx, sy + hh - H, sx - hw, sy - H], wl);
       quad([sx, sy + hh, sx + hw, sy, sx + hw, sy - H, sx, sy + hh - H], wr);
@@ -750,6 +821,74 @@ export class MapScene extends Phaser.Scene {
     g.fillRect(up(B).x, up(B).y - 30, 2, 30);
     g.fillStyle(0x2f6fb5, 1);
     g.fillRect(up(B).x + 2, up(B).y - 30, 14, 9);
+  }
+
+  /** Flugplatz (Stufe 0.18): graue Landebahn mit Mittellinie, kleines Gebäude mit Turm am Anfang */
+  private drawAirfield(g: Phaser.GameObjects.Graphics, h: House) {
+    const [w, d] = sizeOf("flugplatz", h.rot);
+    const hw = TILE_W / 2;
+    const hh = TILE_H / 2;
+    const c = (tx: number, ty: number) => tileToScreen(tx, ty);
+    const back = c(h.x - w + 1, h.y - d + 1);
+    const right = c(h.x, h.y - d + 1);
+    const front = c(h.x, h.y);
+    const left = c(h.x - w + 1, h.y);
+    const pts = [
+      { x: left.sx - hw, y: left.sy },
+      { x: front.sx, y: front.sy + hh },
+      { x: right.sx + hw, y: right.sy },
+      { x: back.sx, y: back.sy - hh },
+    ];
+    g.fillStyle(0x6d7378, 1);
+    g.beginPath();
+    g.moveTo(pts[0]!.x, pts[0]!.y);
+    for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
+    g.closePath();
+    g.fillPath();
+    g.lineStyle(3, 0xf2f2ee, 1);
+    g.strokePath();
+    // Mittellinie gestrichelt
+    const rw = runway(h);
+    const n = Math.round(Math.hypot(rw.end.x - rw.start.x, rw.end.y - rw.start.y));
+    g.lineStyle(4, 0xffffff, 1);
+    for (let k = 1; k < n; k += 2) {
+      const a = c(
+        rw.start.x + ((rw.end.x - rw.start.x) * k) / n,
+        rw.start.y + ((rw.end.y - rw.start.y) * k) / n,
+      );
+      const b = c(
+        rw.start.x + ((rw.end.x - rw.start.x) * (k + 0.6)) / n,
+        rw.start.y + ((rw.end.y - rw.start.y) * (k + 0.6)) / n,
+      );
+      g.lineBetween(a.sx, a.sy, b.sx, b.sy);
+    }
+    // Abfertigungsgebäude mit kleinem Turm auf der Eingangskachel
+    const { sx, sy } = front;
+    const bw = hw * 0.6;
+    const bh = hh * 0.6;
+    const H = 26;
+    const quad = (q: number[], col: number) => {
+      g.fillStyle(col, 1);
+      g.beginPath();
+      g.moveTo(q[0]!, q[1]!);
+      for (let i = 2; i < q.length; i += 2) g.lineTo(q[i]!, q[i + 1]!);
+      g.closePath();
+      g.fillPath();
+    };
+    quad([sx - bw, sy, sx, sy + bh, sx, sy + bh - H, sx - bw, sy - H], 0xeef1f3);
+    quad([sx, sy + bh, sx + bw, sy, sx + bw, sy - H, sx, sy + bh - H], 0xd3d9de);
+    quad([sx - bw, sy - H, sx, sy + bh - H, sx + bw, sy - H, sx, sy - bh - H], 0x5a6b78);
+    g.fillStyle(0xd3d9de, 1);
+    g.fillRect(sx - 5, sy - H - 30, 10, 30);
+    g.fillStyle(0x7fb3d5, 1);
+    g.fillRect(sx - 9, sy - H - 40, 18, 10);
+    g.fillStyle(0x5a6b78, 1);
+    g.fillRect(sx - 10, sy - H - 43, 20, 3);
+    // Windsack
+    g.fillStyle(0x555555, 1);
+    g.fillRect(sx + bw + 6, sy - 34, 2, 34);
+    g.fillStyle(0xff7a1a, 1);
+    g.fillTriangle(sx + bw + 8, sy - 34, sx + bw + 8, sy - 26, sx + bw + 24, sy - 31);
   }
 
   /** Leuchtturm: rot-weiß gestreifter Turm mit Laterne und Leuchtfeuer */

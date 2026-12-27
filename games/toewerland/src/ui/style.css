@@ -639,7 +639,7 @@ a.tw-menu-btn {
   text-decoration: none;
 }
 
-/* Inselzeitung „Töwer-Kurier“ */
+/* Inselzeitung „Juister Klatschblatt“ */
 .tw-paper {
   top: 60px;
   bottom: auto;
@@ -740,7 +740,7 @@ a.tw-menu-btn {
     grid-template-columns: 1fr;
   }
   .tw-paper-name {
-    font-size: 24px;
+    font-size: 20px;
   }
   .tw-paper-title {
     font-size: 20px;

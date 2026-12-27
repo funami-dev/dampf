@@ -17,6 +17,10 @@ export interface ShipType {
   fast: boolean;
   /** Werte teilweise geschätzt */
   estimated?: boolean;
+  /** Flugzeug (Stufe 0.18): fliegt unabhängig von der Tide im Flugfenster */
+  air?: boolean;
+  /** Flugzeit in Minuten (nur Flugzeuge) */
+  flight?: number;
 }
 
 export const SHIP_TYPES: ShipType[] = [
@@ -178,16 +182,66 @@ export const SHIP_TYPES: ShipType[] = [
   },
 ];
 
+/** Inselflieger (Stufe 0.18): eigene Bilder, nur eine Nummer am Rumpf, keine Logos */
+export const PLANE_TYPES: ShipType[] = [
+  {
+    id: "flieger-4",
+    name: "Kleiner Inselflieger",
+    art: "Flugzeug",
+    length: 8,
+    draft: 0,
+    pax: 4,
+    knots: 100,
+    fast: true,
+    air: true,
+    flight: 10,
+  },
+  {
+    id: "flieger-9",
+    name: "Inselflieger",
+    art: "Flugzeug",
+    length: 11,
+    draft: 0,
+    pax: 9,
+    knots: 120,
+    fast: true,
+    air: true,
+    flight: 10,
+  },
+  {
+    id: "flieger-16",
+    name: "Großer Inselflieger",
+    art: "Flugzeug",
+    length: 15,
+    draft: 0,
+    pax: 16,
+    knots: 120,
+    fast: true,
+    air: true,
+    flight: 12,
+  },
+];
+
+/** Schiffe und Flugzeuge zusammen */
+export const VEHICLE_TYPES: ShipType[] = [...SHIP_TYPES, ...PLANE_TYPES];
+
+export const isPlaneType = (id: string) => PLANE_TYPES.some((p) => p.id === id);
+
+/** Flugfenster (Stufe 0.18): Flüge nur zwischen 8 und 20 Uhr */
+export const FLIGHT_FROM = 8 * 60;
+export const FLIGHT_TO = 20 * 60;
+
 export const START_SHIP = "inselexpress-1";
 
 export function shipType(id: string): ShipType {
-  const t = SHIP_TYPES.find((s) => s.id === id);
+  const t = VEHICLE_TYPES.find((s) => s.id === id);
   if (!t) throw new Error(`unbekanntes Schiff ${id}`);
   return t;
 }
 
 /** Fahrzeit Juist ↔ Norddeich in Spielminuten (Spec: 90 min bei 12 kn, Schnellboote 45 min) */
 export function tripMinutes(t: ShipType): number {
+  if (t.air) return t.flight ?? 10;
   if (t.fast) return 45;
   return Math.round((90 * 12) / t.knots);
 }

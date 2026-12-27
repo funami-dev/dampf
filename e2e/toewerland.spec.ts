@@ -1020,7 +1020,7 @@ test("TW-AK-53: Handbuch als Webseite und PDF, verlinkt im Menü", async ({ page
   await expect(page).toHaveURL(/\/games\/toewerland\/$/);
 });
 
-test("TW-AK-54: Töwer-Kurier am Monatsende, Archiv und Speichern", async ({ page }) => {
+test("TW-AK-54: Juister Klatschblatt am Monatsende, Archiv und Speichern", async ({ page }) => {
   const errors = trackErrors(page);
   await open(page);
   await press(page, "tempo-0");
@@ -1128,5 +1128,75 @@ test("TW-AK-55: Läden und Wahrzeichen bauen, Leuchtturm nur einmal", async ({ p
   await page.keyboard.press("Escape");
   await page.getByTestId("balken-charakter").click();
   await expect(page.getByTestId("balken-gruende")).toContainText("Leuchtturm +5");
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-60: Flugplatz bauen, Flugzeug holen, Flug planen, Gäste kommen mit dem Flieger", async ({
+  page,
+}) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId("tempo-0").click();
+  // Flugplatz in der Gruppe Ort: Vorschau, Drehen mit R, zurückdrehen, bauen
+  const site = (await page.evaluate(() => (window as unknown as Hooks).__dampf.airfieldSite()))!;
+  expect(site).not.toBeNull();
+  await lookAt(page, site.x, site.y);
+  await page.getByTestId("gruppe-ort").click();
+  await page.getByTestId("bau-flugplatz").click();
+  await expect(page.getByTestId("bau-drehen")).toBeVisible();
+  await page.keyboard.press("r");
+  await expect(page.getByTestId("bau-drehen")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("bau-drehen").click();
+  await expect(page.getByTestId("bau-drehen")).toHaveAttribute("aria-pressed", "false");
+  const c = await dampf(page).tile(site.x, site.y);
+  await page.mouse.click(c.x, c.y);
+  await page.keyboard.press("Escape");
+  await expect
+    .poll(async () => (await state(page)).houses.some((h) => h.kind === "flugplatz"))
+    .toBe(true);
+
+  // Flugzeug dazuholen
+  await page.keyboard.press("f");
+  await page.getByTestId("flotte-dazu").click();
+  await page.getByTestId("flotte-flieger-16").click();
+  const plane = (await state(page)).ships.find((s) => s.type === "flieger-16")!;
+  expect(plane).toBeTruthy();
+  await expect(page.getByTestId(`fahrplan-schiff-${plane.uid}`)).toContainText("✈");
+  await page.getByTestId(`fahrplan-schiff-${plane.uid}`).click();
+  // Flug vor 8 Uhr geht nicht, ab 8 Uhr schon (Tide egal)
+  const s0 = await state(page);
+  const d0 = Math.floor(s0.minute / 1440) * 1440;
+  const bar = (await page.getByTestId("fahrplan-leiste").boundingBox())!;
+  const at = (min: number) => bar.x + (min / 1440) * bar.width;
+  await page.mouse.click(at(7 * 60 + 20), bar.y + bar.height - 10);
+  await expect(page.getByTestId("fahrplan-hinweis")).toHaveText(/8 und 20 Uhr/);
+  await page.getByTestId("fahrplan-vorschlag").click();
+  await expect
+    .poll(async () => (await state(page)).ships.find((s) => s.uid === plane.uid)!.trips.length)
+    .toBeGreaterThan(1);
+  const trips = (await state(page)).ships.find((s) => s.uid === plane.uid)!.trips;
+  for (const t of trips) {
+    expect(t.dep - d0).toBeGreaterThanOrEqual(8 * 60);
+    expect(t.dep - d0).toBeLessThan(20 * 60);
+  }
+
+  // vorspulen: das Flugzeug startet sichtbar
+  await page.evaluate(
+    (m) => (window as unknown as Hooks).__dampf.skip(m),
+    trips[0]!.dep - (await state(page)).minute + 1,
+  );
+  await expect(page.getByTestId(`schiff-status-${plane.uid}`)).toHaveText(/fliegt nach Norddeich/);
+  expect((await state(page)).visibleShips).toContain("Großer Inselflieger");
+
+  // nach dem Rückflug sind Gäste mit dem Inselflieger gekommen
+  await page.evaluate(
+    (m) => (window as unknown as Hooks).__dampf.skip(m),
+    trips[1]!.dep + 13 - (await state(page)).minute,
+  );
+  await expect
+    .poll(async () => (await state(page)).guests.filter((g) => g.notes.flug === 5).length)
+    .toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
   await expectNoErrors(errors);
 });

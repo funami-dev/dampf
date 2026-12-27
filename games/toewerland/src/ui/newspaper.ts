@@ -1,5 +1,5 @@
 /**
- * Fenster „Töwer-Kurier“ (Spec Töwerland, „Inselzeitung (Version 0.16)“): zeigt eine Ausgabe im
+ * Fenster „Juister Klatschblatt“ (Spec Töwerland, „Inselzeitung (Version 0.16)“): zeigt eine Ausgabe im
  * Zeitungslook; mit ◀ ▶ blättert man im Archiv der letzten Ausgaben.
  */
 import type { Issue, News } from "../logic/news.ts";
@@ -24,7 +24,7 @@ export function createNewspaper(o: { layer: HTMLElement; news: News }) {
   panel.dataset.testid = "zeitung";
   panel.hidden = true;
   panel.setAttribute("role", "dialog");
-  panel.setAttribute("aria-label", "Töwer-Kurier");
+  panel.setAttribute("aria-label", "Juister Klatschblatt");
   o.layer.append(panel);
 
   /** Index im Archiv; -1 = neueste */
@@ -36,7 +36,7 @@ export function createNewspaper(o: { layer: HTMLElement; news: News }) {
     const close = btn("✕", "Schließen", "zeitung-zu", hide);
     if (!list.length) {
       const head = el("div", "tw-plan-head");
-      head.append(el("strong", "", "Töwer-Kurier"), close);
+      head.append(el("strong", "", "Juister Klatschblatt"), close);
       const p = el("p", "tw-paper-empty", "Die erste Ausgabe erscheint am Ende des Monats.");
       p.dataset.testid = "zeitung-leer";
       panel.replaceChildren(head, p);
@@ -61,7 +61,7 @@ export function createNewspaper(o: { layer: HTMLElement; news: News }) {
   function page(issue: Issue): HTMLElement {
     const art = el("article", "tw-paper-page");
     const mast = el("header", "tw-paper-mast");
-    const name = el("h2", "tw-paper-name", "Töwer-Kurier");
+    const name = el("h2", "tw-paper-name", "Juister Klatschblatt");
     const line = el(
       "p",
       "tw-paper-line",

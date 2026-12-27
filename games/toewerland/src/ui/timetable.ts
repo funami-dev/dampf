@@ -1,6 +1,14 @@
 import { MINUTES_PER_DAY, calendar, formatClock, tideTime } from "../logic/calendar.ts";
 import { TRIP_TEXT, PLAN_DAYS, type Fleet, type OwnedShip, type Trip } from "../logic/fleet.ts";
-import { SHIP_TYPES, shipType, tripMinutes } from "../logic/ships.ts";
+import {
+  FLIGHT_FROM,
+  FLIGHT_TO,
+  PLANE_TYPES,
+  SHIP_TYPES,
+  shipType,
+  tripMinutes,
+  type ShipType,
+} from "../logic/ships.ts";
 import { waterLevel, windows, type TideModel } from "../logic/tide.ts";
 import type { Clock } from "../logic/clock.ts";
 import type { Guests } from "../logic/guests.ts";
@@ -31,13 +39,17 @@ const clockAt = (m: number) => formatClock(calendar(m));
 /** Text für den Zustand eines Schiffs */
 export function shipStatus(fleet: Fleet, s: OwnedShip, now: number, aboard = 0): string {
   const st = fleet.state(s, now);
-  if (st.kind === "juist") return "liegt in Juist";
-  if (st.kind === "norddeich") return "liegt in Norddeich";
+  const air = fleet.isPlane(s);
+  if (st.kind === "juist") return air ? "steht in Juist" : "liegt in Juist";
+  if (st.kind === "norddeich") return air ? "steht in Norddeich" : "liegt in Norddeich";
   const to = st.trip.from === "juist" ? "Norddeich" : "Juist";
   const left = Math.ceil(st.minutes * (1 - st.progress));
   const pax = aboard ? `, ${aboard} ${aboard === 1 ? "Gast" : "Gäste"} an Bord` : "";
-  return `unterwegs nach ${to} (noch ${left} min${pax})`;
+  return `${air ? "fliegt" : "unterwegs"} nach ${to} (noch ${left} min${pax})`;
 }
+
+/** Zeichen vor dem Namen im Fahrplan */
+const mark = (t: ShipType) => (t.air ? "✈ " : "⛴ ");
 
 /**
  * Fahrplan (Spec Töwerland, „Dritte Stufe: Hafen und Fahrplan“): Zeitleiste eines Tages mit
@@ -117,7 +129,8 @@ export function createTimetable(o: TimetableOptions) {
 
     const tabs = el("div", "tw-plan-tabs");
     for (const sh of fleet.ships) {
-      const b = btn(shipType(sh.type).name, `fahrplan-schiff-${sh.uid}`, () => {
+      const sty = shipType(sh.type);
+      const b = btn(mark(sty) + sty.name, `fahrplan-schiff-${sh.uid}`, () => {
         uid = sh.uid;
         selected = null;
         say("");
@@ -133,7 +146,7 @@ export function createTimetable(o: TimetableOptions) {
       tabs.append(b);
     }
     tabs.append(
-      btn("+ Schiff", "flotte-dazu", () => {
+      btn(fleet.world.airfield() ? "+ Schiff / Flugzeug" : "+ Schiff", "flotte-dazu", () => {
         showFleet = !showFleet;
         render(true);
       }),
@@ -186,6 +199,42 @@ export function createTimetable(o: TimetableOptions) {
       b.disabled = !free || (!!econ && !econ.canPay(shipEcon(t.id).price));
       box.append(b);
     }
+    // Inselflieger (Stufe 0.18): nur mit Flugplatz
+    if (fleet.world.airfield()) {
+      const freeAir = fleet.canAddPlane();
+      box.append(
+        el(
+          "p",
+          "tw-plan-small",
+          freeAir
+            ? "Flugzeug dazuholen (fliegt zwischen 8 und 20 Uhr, egal wie die Tide steht):"
+            : "Kein Abstellplatz mehr – am Flugplatz stehen höchstens 3 Flugzeuge.",
+        ),
+      );
+      for (const t of PLANE_TYPES) {
+        const price = shipEcon(t.id).price;
+        const b = btn(
+          `✈ ${t.name} · ${t.pax} Plätze · Flug ${tripMinutes(t)} min${econ?.hasCash ? ` · ${euro(price)}` : ""}`,
+          `flotte-${t.id}`,
+          () => {
+            if (econ && !econ.canPay(price)) {
+              say("Zu wenig Geld in der Kasse.");
+              return;
+            }
+            const added = fleet.addShip(t.id);
+            if (added) {
+              econ?.spend("schiffe", econ.hasCash ? price : 0);
+              uid = added.uid;
+              showFleet = false;
+              say(`${t.name} gehört jetzt zur Flotte.`);
+            }
+          },
+          "tw-plan-shipbtn",
+        );
+        b.disabled = !freeAir || (!!econ && !econ.canPay(price));
+        box.append(b);
+      }
+    }
     return box;
   }
 
@@ -196,7 +245,9 @@ export function createTimetable(o: TimetableOptions) {
     const info = el(
       "p",
       "tw-plan-small",
-      `${t.pax} Plätze · Tiefgang ${fmtM(t.draft)} · ${t.knots} kn · Fahrt ${dur} min · fährt ab Pegel ${fmtCm(min)}`,
+      t.air
+        ? `${t.pax} Plätze · Flug ${dur} min · fliegt zwischen 8 und 20 Uhr (die Tide spielt keine Rolle)`
+        : `${t.pax} Plätze · Tiefgang ${fmtM(t.draft)} · ${t.knots} kn · Fahrt ${dur} min · fährt ab Pegel ${fmtCm(min)}`,
     );
     const d0 = day() * MINUTES_PER_DAY;
     const svg = svgEl("svg", {
@@ -210,9 +261,13 @@ export function createTimetable(o: TimetableOptions) {
     const yOf = (cm: number) => ((LEVEL_TOP - cm) / (LEVEL_TOP - LEVEL_BOTTOM)) * (BAR_Y - 6);
 
     svg.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, class: "tw-plan-bg" }));
-    for (const w of windows(model, tideTime(d0), tideTime(d0 + MINUTES_PER_DAY), min)) {
-      const a = (w.start - tideTime(d0)) / 60000;
-      const b = (w.end - tideTime(d0)) / 60000;
+    const greens = t.air
+      ? [{ a: FLIGHT_FROM, b: FLIGHT_TO }]
+      : windows(model, tideTime(d0), tideTime(d0 + MINUTES_PER_DAY), min).map((w) => ({
+          a: (w.start - tideTime(d0)) / 60000,
+          b: (w.end - tideTime(d0)) / 60000,
+        }));
+    for (const { a, b } of greens) {
       svg.append(
         svgEl("rect", {
           x: (a / 1440) * W,
@@ -235,7 +290,8 @@ export function createTimetable(o: TimetableOptions) {
       pts += `${(m / 1440) * W},${yOf(waterLevel(model, tideTime(d0 + m)))} `;
     }
     svg.append(svgEl("polyline", { points: pts, class: "tw-plan-curve" }));
-    svg.append(svgEl("line", { x1: 0, x2: W, y1: yOf(min), y2: yOf(min), class: "tw-plan-min" }));
+    if (!t.air)
+      svg.append(svgEl("line", { x1: 0, x2: W, y1: yOf(min), y2: yOf(min), class: "tw-plan-min" }));
     if (dayOffset === 0) {
       const x = xOf(clock.minute);
       svg.append(svgEl("line", { x1: x, x2: x, y1: 0, y2: H, class: "tw-plan-now" }));
@@ -264,7 +320,13 @@ export function createTimetable(o: TimetableOptions) {
       list.append(li);
     });
     if (!trips.length)
-      list.append(el("li", "tw-plan-small", "Noch keine Fahrten – tippe in ein grünes Fenster."));
+      list.append(
+        el(
+          "li",
+          "tw-plan-small",
+          `Noch keine ${t.air ? "Flüge" : "Fahrten"} – tippe in ein grünes Fenster.`,
+        ),
+      );
 
     const actions = el("div", "tw-plan-actions");
     actions.append(
@@ -298,9 +360,10 @@ export function createTimetable(o: TimetableOptions) {
         ),
       );
     }
-    if (!s.trips.some((tr) => tr.dep + dur > clock.minute) && fleet.ships.length > 1) {
+    const canGive = t.air || fleet.boats().length > 1;
+    if (!s.trips.some((tr) => tr.dep + dur > clock.minute) && canGive) {
       actions.append(
-        btn("Schiff abgeben", "flotte-abgeben", () => {
+        btn(t.air ? "Flugzeug abgeben" : "Schiff abgeben", "flotte-abgeben", () => {
           if (fleet.removeShip(s.uid, clock.minute)) {
             uid = fleet.ships[0]?.uid ?? 0;
             const back = o.economy?.hasCash ? shipEcon(s.type).price * SELL_SHARE : 0;
