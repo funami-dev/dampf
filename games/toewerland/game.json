@@ -10,8 +10,18 @@
   "status": "published",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.19.0",
+  "version": "0.19.1",
   "changelog": [
+    {
+      "version": "0.19.1",
+      "date": "2026-12-27",
+      "time": "15:45",
+      "items": [
+        "In Norddeich kannst du jetzt weiter herauszoomen und siehst die ganze Karte.",
+        "Mit „📋 Tafel ausblenden“ verschwinden die Kästen, damit du Hafen und Schiffe besser siehst.",
+        "Norddeich startet mit Blick auf Fahrwasser, Hafen und Ort."
+      ]
+    },
     {
       "version": "0.19.0",
       "date": "2026-12-27",

@@ -186,6 +186,14 @@ const ndData = {
   pick: () => infoBox.close(),
   baskets: () => false,
   deco: ndMap.deco,
+  // weiter herauszoomen als auf Juist: die ganze Norddeich-Karte passt aufs Bild
+  zooms: [0.07, 0.12, 0.25, 0.5, 1],
+  // Start: Fahrwasser, Hafen, Bahnhof und Ort auf einen Blick (zum Flugplatz weiter rechts schieben)
+  start: {
+    x: ndMap.meta.route[Math.floor(ndMap.meta.route.length * 0.6)]![0],
+    y: ndMap.meta.route[Math.floor(ndMap.meta.route.length * 0.6)]![1],
+    zoomIndex: 1,
+  },
   crates: () => {
     if (!goods.hasHall()) return null;
     const [x, y] = ndMap.meta.pois.anleger;
@@ -564,7 +572,7 @@ if (debugEnabled) {
         speed: clock.speed,
         paused: clock.paused,
         level: levelAt(0),
-        zoom: game.scene.isActive("map") ? scene.cameras.main.zoom : 0,
+        zoom: activeScene().cameras?.main?.zoom ?? 0,
         center: game.scene.isActive("map") ? scene.centerTile() : { x: 0, y: 0 },
         tool: tool.tool,
         menuOpen: menu.open,
@@ -662,10 +670,10 @@ if (debugEnabled) {
       return findFreeLand(world, w, h, { x: ox, y: oy });
     },
     view: (x, y, zoomIndex) => {
-      scene.setZoomIndex(zoomIndex);
-      scene.centerOn(x, y);
+      activeScene().setZoomIndex(zoomIndex);
+      activeScene().centerOn(x, y);
     },
-    tileToClient: (x, y) => scene.tileToClient(x, y),
+    tileToClient: (x, y) => activeScene().tileToClient(x, y),
     guestClient: (id) => {
       const v = guests.visible(clock.minute).find((x) => x.g.id === id);
       if (!v) return null;

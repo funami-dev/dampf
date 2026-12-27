@@ -787,6 +787,9 @@ dazu Infos zu Fährzeiten, Touristen und Güterverkehr per Schiff.
   Fahrten und Flüge ab Norddeich und die nächsten 6 Ankünfte aus Juist mit Uhrzeit, Schiff bzw.
   Flugzeug, freien Plätzen und Status („pünktlich“, „fährt gerade“, „liegt in Norddeich“), dazu
   das Ende des nächsten Tide-Fensters.
+- **Ansicht (0.19.1):** Start mit Fahrwasser, Hafen und Ort; weiter herauszoomen als auf Juist,
+  bis die ganze Norddeich-Karte zu sehen ist. Die Kästen lassen sich mit „📋 Tafel ausblenden“
+  einklappen (auf schmalen Bildschirmen erst eingeklappt), damit Hafen und Fahrwasser frei sind.
 - **Touristen-Kasten:** wartende Gäste und Einheimische (getrennt; Tagesgäste, sobald es sie im
   Spiel gibt), wie viele heute
   noch einen Platz bekommen und wie viele heute schon abgesagt haben; Hinweis, wenn die Plätze

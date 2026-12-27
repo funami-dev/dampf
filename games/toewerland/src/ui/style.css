@@ -765,8 +765,13 @@ a.tw-menu-btn {
   flex-direction: column;
   gap: 6px;
 }
-.tw-nd[hidden] {
+.tw-nd[hidden],
+.tw-nd-box[hidden] {
   display: none;
+}
+.tw-nd-fold {
+  align-self: flex-end;
+  font-weight: 600;
 }
 .tw-nd-box {
   background: rgba(14, 33, 52, 0.9);
@@ -819,7 +824,7 @@ a.tw-menu-btn {
 @media (max-width: 640px) {
   .tw-nd {
     top: 132px;
-    max-height: 40%;
+    max-height: 45%;
   }
   .tw-nd-box {
     font-size: 12px;
