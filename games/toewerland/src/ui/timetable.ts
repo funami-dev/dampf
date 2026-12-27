@@ -4,7 +4,7 @@ import {
   FLIGHT_FROM,
   FLIGHT_TO,
   PLANE_TYPES,
-  SHIP_TYPES,
+  BOAT_TYPES,
   shipType,
   tripMinutes,
   type ShipType,
@@ -176,7 +176,7 @@ export function createTimetable(o: TimetableOptions) {
             : "Schiff dazuholen (im Kreativ-Modus kostenlos):",
       ),
     );
-    for (const t of SHIP_TYPES) {
+    for (const t of BOAT_TYPES) {
       const b = btn(
         `${t.name} · ${t.pax} Plätze · Tiefgang ${fmtM(t.draft)} · ${t.knots} kn${t.estimated ? " (geschätzt)" : ""}${econ?.hasCash ? ` · ${euro(shipEcon(t.id).price)}` : ""}`,
         `flotte-${t.id}`,

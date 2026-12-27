@@ -90,6 +90,7 @@ export const JOB_SLOTS = {
   leuchtturm: 1,
   kurhaus: 20,
   flugplatz: 3,
+  gueterhalle: 2,
   vermieten: 1,
   korbverleih: 3,
   badeaufsicht: 2,
@@ -212,6 +213,13 @@ export class Locals {
   }
 
   /** Einheimische auf der Insel (ohne Zuziehende in Norddeich und ohne Wegziehende) */
+  /** Stufe 0.19: Zuziehende, die in Norddeich auf die Fähre warten */
+  waitingInNorddeich(): number {
+    let n = 0;
+    for (const l of this.list) if (l.state === "norddeich") n++;
+    return n;
+  }
+
   get count(): number {
     let n = 0;
     for (const l of this.list) if (l.state !== "norddeich" && l.home !== null) n++;

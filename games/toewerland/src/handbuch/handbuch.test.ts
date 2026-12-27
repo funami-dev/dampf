@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SLIDERS, SLIDER_IDS, euro, HOUSE_PRICE } from "../logic/balance.ts";
 import { INCOMES, INCOME_TEXT } from "../logic/economy.ts";
 import { BAR_IDS, BAR_NAME } from "../logic/mood.ts";
-import { PLANE_TYPES, SHIP_TYPES } from "../logic/ships.ts";
+import { CARGO_TYPES, PLANE_TYPES, SHIP_TYPES } from "../logic/ships.ts";
 import { GROUPS } from "../ui/buildbar.ts";
 import { BILDER, STAMP, handbuch, type GameManifest } from "./inhalt.ts";
 
@@ -43,11 +43,18 @@ describe("TW-AK-53: Handbuch", () => {
     need("Flugplatz");
     need("Fluglärm");
     need("8 und 20 Uhr");
+    // TW-AK-62: Kapitel „Norddeich und Güter“
+    need("Norddeich und Güter");
+    need("Güterhalle");
+    need("Leere Regale");
+    need("Frühstück fehlt");
+    need("Flugplatz Norddeich");
     for (const id of BAR_IDS) need(BAR_NAME[id]);
     for (const id of SLIDER_IDS) need(SLIDERS[id].name);
     for (const i of INCOMES) need(INCOME_TEXT[i]);
     for (const t of SHIP_TYPES) need(t.name);
     for (const t of PLANE_TYPES) need(t.name);
+    for (const t of CARGO_TYPES) need(t.name);
     expect(missing).toEqual([]);
     // TW-AK-56: der alte Zeitungsname kommt nicht mehr vor
     expect(text).not.toContain("Töwer-Kurier");

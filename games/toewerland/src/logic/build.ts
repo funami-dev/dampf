@@ -12,9 +12,9 @@ export type HouseKind =
 /** Läden (Stufe 0.17) */
 export type ShopKind = "spielzeugladen" | "blumenladen" | "restaurant" | "apotheke";
 /** Wahrzeichen: je genau einmal baubar */
-export type LandmarkKind = "leuchtturm" | "kurhaus" | "flugplatz";
+export type LandmarkKind = "leuchtturm" | "kurhaus" | "flugplatz" | "gueterhalle";
 export const SHOP_KINDS: ShopKind[] = ["spielzeugladen", "blumenladen", "restaurant", "apotheke"];
-export const LANDMARK_KINDS: LandmarkKind[] = ["leuchtturm", "kurhaus", "flugplatz"];
+export const LANDMARK_KINDS: LandmarkKind[] = ["leuchtturm", "kurhaus", "flugplatz", "gueterhalle"];
 export const isShop = (k: HouseKind): k is ShopKind => (SHOP_KINDS as string[]).includes(k);
 export const isLandmark = (k: HouseKind): k is LandmarkKind =>
   (LANDMARK_KINDS as string[]).includes(k);
@@ -22,6 +22,7 @@ export const isLandmark = (k: HouseKind): k is LandmarkKind =>
 export const HOUSE_SIZE: Partial<Record<HouseKind, [number, number]>> = {
   kurhaus: [3, 2],
   flugplatz: [16, 2],
+  gueterhalle: [2, 2],
 };
 /** gedreht (Stufe 0.18, nur der Flugplatz): Breite und Tiefe getauscht */
 export const sizeOf = (k: HouseKind, rot = false): [number, number] => {
@@ -32,6 +33,8 @@ export const sizeOf = (k: HouseKind, rot = false): [number, number] => {
 export const ROTATABLE: HouseKind[] = ["flugplatz"];
 /** Flugplatz (Stufe 0.18): nur auf Wiese oder Salzwiese, höchstens so viele Flugzeuge */
 export const AIRFIELD_STANDS = 3;
+/** so nah (Kacheln) muss die Güterhalle am Anleger stehen (Stufe 0.19) */
+export const HALL_RANGE = 10;
 /** so nah (Kacheln) muss das Kurhaus am Strand stehen */
 export const KURHAUS_BEACH = 3;
 export type PierSize = "klein" | "mittel" | "gross";
@@ -92,6 +95,7 @@ export const HOUSE_ROOMS: Record<HouseKind, number> = {
   leuchtturm: 0,
   kurhaus: 50,
   flugplatz: 0,
+  gueterhalle: 0,
 };
 /** vermietete Zimmer eines neuen Wohnhauses */
 export const WOHNHAUS_RENTED = 1;
@@ -137,10 +141,12 @@ export type Reason =
   | "steht-schon"
   | "kein-strand-nah"
   | "nur-wiese"
-  | "flugzeuge";
+  | "flugzeuge"
+  | "kein-anleger";
 
 export const REASON_TEXT: Record<Reason, string> = {
   ok: "",
+  "kein-anleger": "Die Güterhalle muss nah am Anleger stehen (höchstens 10 Kacheln)",
   rand: "Hier ist die Karte zu Ende",
   ruhezone: "Ruhezone im Nationalpark – hier wird nicht gebaut",
   wasser: "Hier ist Wasser oder Watt",
@@ -255,6 +261,15 @@ export class World {
       if (this.pathAt(t.x, t.y) !== Path.None) return "weg";
       if (kind === "flugplatz" && !AIRFIELD_GROUND.has(this.map.terrain[idx(this.map, t.x, t.y)]!))
         return "nur-wiese";
+    }
+    if (kind === "gueterhalle") {
+      // Stufe 0.19: nah am Anleger (höchstens HALL_RANGE Kacheln)
+      const near = [...this.piers.values()].some((p) =>
+        this.footprint(x, y, kind).some(
+          (t) => Math.max(Math.abs(t.x - p.x), Math.abs(t.y - p.y)) <= HALL_RANGE,
+        ),
+      );
+      if (!near) return "kein-anleger";
     }
     if (!this.hasRoadAccess(x, y)) return "kein-weg";
     if (kind === "kurhaus" && !this.nearBeach(x, y, kind)) return "kein-strand-nah";

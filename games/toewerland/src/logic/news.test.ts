@@ -37,6 +37,9 @@ const week = (o: Partial<WeekLog> = {}): WeekLog => ({
   peak: 30,
   movedIn: [],
   movedOut: [],
+  empty: 0,
+  freight: 0,
+  firstFreight: false,
   ...o,
 });
 const base = (o: Partial<NewsBase> = {}): NewsBase => ({
@@ -70,6 +73,21 @@ const now = (o: Partial<{ counts: Record<string, number>; ships: string[] }> = {
 });
 
 describe("TW-AK-54: Juister Klatschblatt", () => {
+  it("TW-AK-62: Meldungen zu leeren Regalen und zur ersten Frachtfahrt", () => {
+    expect(writeIssue(1, input(), week({ empty: 2 }), base(), now()).title).toBe(
+      "Leere Regale auf Juist!",
+    );
+    const first = writeIssue(
+      1,
+      input(),
+      week({ firstFreight: true, freight: 12.5 }),
+      base(),
+      now(),
+    );
+    expect(first.title).toBe("Die erste Frachtfahrt ist da!");
+    expect(JSON.stringify(first)).toContain("12,5 t Waren");
+  });
+
   it("TW-AK-59: Schlagzeile, wenn der Flugplatz neu ist", () => {
     const n = now({ counts: { ...base().counts, flugplatz: 1 } });
     expect(writeIssue(1, input(), week({}), base(), n).title).toBe(

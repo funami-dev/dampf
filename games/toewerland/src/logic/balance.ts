@@ -38,6 +38,7 @@ export const HOUSE_PRICE: Record<HouseKind, number> = {
   leuchtturm: 1_500_000,
   kurhaus: 8_000_000,
   flugplatz: 3_000_000,
+  gueterhalle: 600_000,
 };
 export const HOUSE_UPKEEP: Record<HouseKind, number> = {
   wohnhaus: 500,
@@ -51,6 +52,7 @@ export const HOUSE_UPKEEP: Record<HouseKind, number> = {
   leuchtturm: 3000,
   kurhaus: 20_000,
   flugplatz: 10_000,
+  gueterhalle: 3000,
 };
 
 export const PIER_PRICE: Record<PierSize, number> = {
@@ -103,6 +105,8 @@ export function shipEcon(id: string): ShipEcon {
   if (id.startsWith("toewi")) return SHIP_TIERS[0]!;
   if (id.startsWith("inselexpress")) return SHIP_TIERS[1]!;
   if (id === "frisia-e1" || id === "frisia-10" || id === "frisia-11") return SHIP_TIERS[2]!;
+  // Frachtschiffe (Stufe 0.19)
+  if (id === "frisia-7" || id === "frisia-8") return SHIP_TIERS[2]!;
   return SHIP_TIERS[3]!;
 }
 

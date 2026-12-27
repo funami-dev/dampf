@@ -56,6 +56,10 @@ export interface MapSceneData {
   pick: (wx: number, wy: number, tile: { x: number; y: number }) => void;
   /** Strandkörbe stehen draußen (Frühling bis Herbst) */
   baskets: () => boolean;
+  /** Stufe 0.19, Karte „Norddeich“: Deko-Schicht (Straßen, Bahn, Gebäude …), nichts bebaubar */
+  deco?: Uint8Array;
+  /** Stufe 0.19: Kisten mit Waren auf dem Kai (Kachel und Anzahl) */
+  crates?: () => { x: number; y: number; n: number } | null;
 }
 
 export interface PersonView {
@@ -88,6 +92,8 @@ export interface ShipView {
   /** Flugzeug (Stufe 0.18) mit Flughöhe in Bildpunkten */
   air?: boolean;
   alt?: number;
+  /** Frachtschiff mit Kisten an Deck (Stufe 0.19) */
+  cargo?: boolean;
 }
 
 /** Platzhalter-Farben der Wege */
@@ -110,6 +116,7 @@ const HOUSE_LOOK: Record<House["kind"], [number, number, number, number, number]
   leuchtturm: [0xf6f6f2, 0xdcdcd6, 0xc8333a, 0xa52a30, 120],
   kurhaus: [0xfbfaf5, 0xe1ded4, 0xcfd8dc, 0xb0bec5, 70],
   flugplatz: [0xeef1f3, 0xd3d9de, 0x5a6b78, 0x4a5a66, 30],
+  gueterhalle: [0x9a6b43, 0x7d5535, 0x6f7b85, 0x5b6670, 40],
 };
 
 /** Schildfarbe der Läden */
@@ -157,8 +164,8 @@ export class MapScene extends Phaser.Scene {
   private pinch: { dist: number; zoomIndex: number } | null = null;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
 
-  constructor() {
-    super("map");
+  constructor(key = "map") {
+    super(key);
   }
 
   init(d: MapSceneData) {
@@ -424,9 +431,30 @@ export class MapScene extends Phaser.Scene {
         top.map((p) => lift(p, 24)),
         0xf2f2ee,
       );
+      if (s.cargo) {
+        // Stufe 0.19: Kisten an Deck (hinten)
+        for (const k of [0, 1, 2]) {
+          const c = lift(pt(-half * 0.55 + k * 0.35, (k % 2 ? -0.3 : 0.3) * w), 12);
+          g.fillStyle(k % 2 ? 0xb38a4e : 0xc8a060, 1);
+          g.fillRect(c.sx - 6, c.sy - 10, 12, 10);
+        }
+      }
       this.shipLabel(s, 34);
     }
     for (const [uid, l] of this.shipLabels) if (!seen.has(uid)) l.setVisible(false);
+    // Stufe 0.19: Kisten mit Waren auf dem Kai in Norddeich
+    const cr = this.data_.crates?.();
+    if (cr && cr.n > 0) {
+      const { sx, sy } = tileToScreen(cr.x, cr.y);
+      for (let k = 0; k < Math.min(cr.n, 12); k++) {
+        const bx = sx - 24 + (k % 4) * 12;
+        const by = sy + 6 - Math.floor(k / 4) * 9 + (k % 4) * 3;
+        g.fillStyle(k % 2 ? 0xb38a4e : 0xc8a060, 1);
+        g.fillRect(bx, by - 9, 11, 9);
+        g.lineStyle(1, 0x6e4a2a, 1);
+        g.strokeRect(bx, by - 9, 11, 9);
+      }
+    }
   }
 
   /** Name über dem Schiff bzw. Flugzeug */
@@ -589,7 +617,47 @@ export class MapScene extends Phaser.Scene {
         g.fillPath();
         const path = world.paths[i]!;
         if (path) this.drawPath(x, y, path);
+        const deco = this.data_.deco?.[i];
+        if (deco) this.drawDeco(sx, sy, deco, (x + y) & 1);
       }
+    }
+  }
+
+  /** Stufe 0.19, Norddeich: Straße, Bahn, Landebahn, Parkplatz, Mole als flache Raute */
+  private drawDeco(sx: number, sy: number, deco: number, odd: number) {
+    const g = this.gfx;
+    const hw = TILE_W / 2;
+    const hh = TILE_H / 2;
+    const diamond = (f: number, col: number) => {
+      g.fillStyle(col, 1);
+      g.beginPath();
+      g.moveTo(sx, sy - hh * f);
+      g.lineTo(sx + hw * f, sy);
+      g.lineTo(sx, sy + hh * f);
+      g.lineTo(sx - hw * f, sy);
+      g.closePath();
+      g.fillPath();
+    };
+    switch (deco) {
+      case 1: // Straße
+        diamond(1, odd ? 0x77797c : 0x7d7f82);
+        break;
+      case 2: // Bahn: Schotter mit Schwellen
+        diamond(1, 0x8c7f72);
+        g.fillStyle(0x5b4636, 1);
+        for (const k of [-0.5, 0, 0.5]) g.fillRect(sx - 10 + k * 20, sy - 2 + k * 10, 20, 3);
+        break;
+      case 3: // Landebahn, Rollweg, Vorfeld
+        diamond(1, odd ? 0x5f6468 : 0x666b70);
+        break;
+      case 4: // Parkplatz
+        diamond(1, odd ? 0xa9abad : 0xb1b3b5);
+        g.fillStyle(0xffffff, 0.7);
+        g.fillRect(sx - 1, sy - hh * 0.6, 2, hh * 1.2);
+        break;
+      case 6: // Mole, Steg
+        diamond(0.9, odd ? 0x9c9488 : 0xa49c90);
+        break;
     }
   }
 
@@ -630,6 +698,7 @@ export class MapScene extends Phaser.Scene {
     const g = this.objects;
     g.clear();
     this.drawBeach(g, r, baskets);
+    if (this.data_.deco) this.drawBlocks(g, r, this.data_.deco);
     const list = [...this.data_.world.houses.values()]
       .filter((h) => h.x >= r.x0 && h.x <= r.x1 && h.y >= r.y0 && h.y <= r.y1)
       .sort((a, b) => a.x + a.y - (b.x + b.y) || a.x - b.x);
@@ -684,6 +753,10 @@ export class MapScene extends Phaser.Scene {
       }
       if (h.kind === "flugplatz") {
         this.drawAirfield(g, h);
+        continue;
+      }
+      if (h.kind === "gueterhalle") {
+        this.drawHall(g, h.x, h.y);
         continue;
       }
       // Wände
@@ -821,6 +894,99 @@ export class MapScene extends Phaser.Scene {
     g.fillRect(up(B).x, up(B).y - 30, 2, 30);
     g.fillStyle(0x2f6fb5, 1);
     g.fillRect(up(B).x + 2, up(B).y - 30, 14, 9);
+  }
+
+  /** Stufe 0.19, Norddeich: Gebäude als einfache Iso-Blöcke (kein genauer Nachbau) */
+  private drawBlocks(
+    g: Phaser.GameObjects.Graphics,
+    r: { x0: number; x1: number; y0: number; y1: number },
+    deco: Uint8Array,
+  ) {
+    const { map } = this.data_;
+    const hw = (TILE_W / 2) * 0.8;
+    const hh = (TILE_H / 2) * 0.8;
+    for (let s = r.x0 + r.y0; s <= r.x1 + r.y1; s++) {
+      for (let x = Math.max(r.x0, s - r.y1); x <= Math.min(r.x1, s - r.y0); x++) {
+        const y = s - x;
+        if (deco[idx(map, x, y)] !== 5) continue;
+        const { sx, sy } = tileToScreen(x, y);
+        const hash = (x * 73856093) ^ (y * 19349663);
+        const H = 22 + (Math.abs(hash) % 3) * 8;
+        const roof = [0xa8503c, 0x6f7b85, 0x8a3e2e][Math.abs(hash >> 3) % 3]!;
+        const quad = (pts: number[], c: number) => {
+          g.fillStyle(c, 1);
+          g.beginPath();
+          g.moveTo(pts[0]!, pts[1]!);
+          for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i]!, pts[i + 1]!);
+          g.closePath();
+          g.fillPath();
+        };
+        quad([sx - hw, sy, sx, sy + hh, sx, sy + hh - H, sx - hw, sy - H], 0xe8e2d4);
+        quad([sx, sy + hh, sx + hw, sy, sx + hw, sy - H, sx, sy + hh - H], 0xcdc6b6);
+        quad([sx - hw, sy - H, sx, sy + hh - H, sx + hw, sy - H, sx, sy - hh - H], roof);
+      }
+    }
+  }
+
+  /** Güterhalle (Stufe 0.19): Holzschuppen über 2 × 2 Kacheln mit Satteldach und Kisten davor */
+  private drawHall(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+    const hw = TILE_W / 2;
+    const hh = TILE_H / 2;
+    const f = 0.9;
+    const c = (tx: number, ty: number) => tileToScreen(tx, ty);
+    const back = c(x - 1, y - 1);
+    const right = c(x, y - 1);
+    const front = c(x, y);
+    const left = c(x - 1, y);
+    const L = { x: left.sx - hw * f, y: left.sy };
+    const F = { x: front.sx, y: front.sy + hh * f };
+    const R = { x: right.sx + hw * f, y: right.sy };
+    const B = { x: back.sx, y: back.sy - hh * f };
+    const H = 40;
+    const poly = (pts: { x: number; y: number }[], col: number) => {
+      g.fillStyle(col, 1);
+      g.beginPath();
+      g.moveTo(pts[0]!.x, pts[0]!.y);
+      for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
+      g.closePath();
+      g.fillPath();
+    };
+    const up = (p: { x: number; y: number }, d = H) => ({ x: p.x, y: p.y - d });
+    const mid = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+    });
+    poly([L, F, up(F), up(L)], 0x9a6b43);
+    poly([F, R, up(R), up(F)], 0x7d5535);
+    // Satteldach: First von der Mitte links-hinten zur Mitte vorne-rechts
+    const r1 = up(mid(L, B), H + 26);
+    const r2 = up(mid(F, R), H + 26);
+    poly([up(L), up(F), r2, r1], 0x6f7b85);
+    poly([up(F), up(R), r2], 0x5b6670);
+    // großes Tor
+    const d = mid(F, R);
+    poly(
+      [
+        { x: d.x - 14, y: d.y + 6 },
+        { x: d.x + 14, y: d.y - 6 },
+        { x: d.x + 14, y: d.y - 34 },
+        { x: d.x - 14, y: d.y - 22 },
+      ],
+      0x4a3322,
+    );
+    // Kisten
+    for (const [k, col] of [
+      [0, 0xc8a060],
+      [1, 0xb38a4e],
+      [2, 0xc8a060],
+    ] as const) {
+      const bx = F.x - 30 + k * 12;
+      const by = F.y - 4 - k * 2;
+      g.fillStyle(col, 1);
+      g.fillRect(bx, by - 10, 10, 10);
+      g.lineStyle(1, 0x6e4a2a, 1);
+      g.strokeRect(bx, by - 10, 10, 10);
+    }
   }
 
   /** Flugplatz (Stufe 0.18): graue Landebahn mit Mittellinie, kleines Gebäude mit Turm am Anfang */

@@ -18,6 +18,7 @@ import { validEconomy, type Economy, type SavedEconomy } from "./economy.ts";
 import { validBars, type Bars, type SavedBars } from "./mood.ts";
 import { validLocals, type Locals, type SavedLocals } from "./locals.ts";
 import { validNews, type News, type SavedNews } from "./news.ts";
+import { validGoods, type Goods, type SavedGoods } from "./goods.ts";
 
 export const STORAGE_KEY = "dampf.toewerland.v1";
 export const SLOT_COUNT = 3;
@@ -58,6 +59,8 @@ export interface GameState {
   bars?: SavedBars;
   locals?: SavedLocals;
   news?: SavedNews;
+  /** Stufe 0.19: Lager, Waren in Norddeich, Waren an Bord */
+  goods?: SavedGoods;
   sections?: {
     tiles: [number, number][];
     rental: [number, number] | null;
@@ -90,6 +93,7 @@ export function snapshot(
   bars?: Bars,
   locals?: Locals,
   news?: News,
+  goods?: Goods,
 ): GameState {
   const paths: number[] = [];
   world.paths.forEach((k, i) => {
@@ -127,6 +131,7 @@ export function snapshot(
     ...(bars ? { bars: bars.save() } : {}),
     ...(locals ? { locals: locals.save() } : {}),
     ...(news ? { news: news.save() } : {}),
+    ...(goods ? { goods: goods.save() } : {}),
     savedAt: Date.now(),
   };
 }
@@ -142,6 +147,7 @@ export function applyState(
   bars?: Bars,
   locals?: Locals,
   news?: News,
+  goods?: Goods,
 ): GameInfo {
   fleet?.clear();
   world.clear();
@@ -193,6 +199,7 @@ export function applyState(
     }
   }
   news?.load(s.news);
+  goods?.load(s.goods, s.minute);
   clock.minute = s.minute;
   clock.speed = s.speed;
   clock.paused = false;
@@ -258,6 +265,7 @@ export function validate(x: unknown): GameState | null {
   if (s.bars !== undefined && !validBars(s.bars)) return null;
   if (s.locals !== undefined && !validLocals(s.locals)) return null;
   if (s.news !== undefined && !validNews(s.news)) return null;
+  if (s.goods !== undefined && !validGoods(s.goods)) return null;
   if (typeof s.savedAt !== "number") return null;
   return s as unknown as GameState;
 }

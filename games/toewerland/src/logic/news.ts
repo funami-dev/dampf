@@ -26,7 +26,9 @@ export type NewsEvent =
   | { k: "beachFull" }
   | { k: "day"; onIsland: number; full: boolean }
   | { k: "in"; name: string }
-  | { k: "out"; name: string };
+  | { k: "out"; name: string }
+  | { k: "empty" }
+  | { k: "freight"; t: number; first: boolean };
 
 export interface WeekLog {
   arrived: number;
@@ -37,6 +39,10 @@ export interface WeekLog {
   peak: number;
   movedIn: string[];
   movedOut: string[];
+  /** Stufe 0.19: Tage mit leeren Regalen, gelieferte Waren (t), erste Frachtfahrt */
+  empty: number;
+  freight: number;
+  firstFreight: boolean;
 }
 
 /** Stand bei der letzten Ausgabe (zum Vergleichen) */
@@ -92,6 +98,9 @@ const emptyWeek = (): WeekLog => ({
   peak: 0,
   movedIn: [],
   movedOut: [],
+  empty: 0,
+  freight: 0,
+  firstFreight: false,
 });
 
 /** Sätze der Stimmen je Laune-Grund: [gut, schlecht] */
@@ -109,6 +118,8 @@ export const GUEST_SAYS: Record<string, [string, string]> = {
   blumen: ["Ich habe Blumen fürs Zimmer gekauft.", "Keine Blumen mehr da."],
   leuchtturm: ["Vom Leuchtturm sieht man bis zum Festland!", "Der Leuchtturm war zu."],
   restaurant: ["Das Essen im Restaurant war köstlich!", "Das Restaurant war zu voll."],
+  regale: ["Die Läden sind gut gefüllt.", "Die Regale im Laden waren leer!"],
+  fruehstueck: ["Das Frühstück war super.", "Kein Frühstück im Hotel – es fehlten die Waren!"],
   flug: [
     "Mit dem Inselflieger über das Watt – was für ein Blick!",
     "Der Flug war ganz schön wackelig.",
@@ -178,6 +189,7 @@ const BUILD_NAME: Record<string, [string, string]> = {
   leuchtturm: ["Leuchtturm", "Leuchttürme"],
   kurhaus: ["Kurhaus", "Kurhäuser"],
   flugplatz: ["Flugplatz", "Flugplätze"],
+  gueterhalle: ["Güterhalle", "Güterhallen"],
 };
 
 const plural = (n: number, k: string) => `${n} ${BUILD_NAME[k]![n === 1 ? 0 : 1]}`;
@@ -261,6 +273,13 @@ export class News {
         break;
       case "out":
         w.movedOut.push(e.name);
+        break;
+      case "empty":
+        w.empty++;
+        break;
+      case "freight":
+        w.freight = Math.round((w.freight + e.t) * 10) / 10;
+        if (e.first) w.firstFreight = true;
         break;
     }
   }
@@ -346,6 +365,10 @@ export function writeIssue(
     title = n === 1 ? `${week.movedOut[0]} zieht weg` : `${n} Einheimische ziehen weg`;
     sub = `Tschüss, ${names(week.movedOut)}! Wer lange unzufrieden ist, verlässt die Insel.`;
     topic = "weg";
+  } else if (week.empty) {
+    title = "Leere Regale auf Juist!";
+    sub = `An ${week.empty === 1 ? "einem Tag" : `${week.empty} Tagen`} fehlten Waren in Läden und Hotels – mehr Frachtfahrten planen!`;
+    topic = "waren";
   } else if (drops.length) {
     const d = drops[0]!;
     title = `${BAR_NAME[d.b.id]} im Sinkflug`;
@@ -367,6 +390,12 @@ export function writeIssue(
       "Juist hebt ab: Der Flugplatz ist eröffnet!",
       "Jetzt kommen Gäste auch mit dem Inselflieger auf die Insel.",
       "bau",
+    ];
+  } else if (week.firstFreight) {
+    [title, sub, topic] = [
+      "Die erste Frachtfahrt ist da!",
+      "Kisten voller Waren für Läden, Hotels und Restaurants sind in der Güterhalle angekommen.",
+      "fracht",
     ];
   } else if (count("leuchtturm")) {
     [title, sub, topic] = [
@@ -413,6 +442,8 @@ export function writeIssue(
   if (week.movedOut.length && topic !== "weg") items.push(`Weggezogen: ${names(week.movedOut)}.`);
   if (newShips.length && topic !== "schiff")
     items.push(`Neu in der Flotte: ${newShips.join(", ")}.`);
+  if (week.freight > 0)
+    items.push(`${String(week.freight).replace(".", ",")} t Waren kamen mit dem Frachtschiff.`);
   items.push(
     week.arrived
       ? `${week.arrived} Gäste sind diese Woche angereist.`

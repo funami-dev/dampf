@@ -39,6 +39,8 @@ export const GUEST_NOTES = {
   leuchtturm: "Am Leuchtturm gewesen",
   restaurant: "Lecker gegessen",
   flug: "Mit dem Inselflieger gekommen",
+  regale: "Leere Regale",
+  fruehstueck: "Frühstück fehlt",
 } as const;
 export type GuestNote = keyof typeof GUEST_NOTES;
 export const GUEST_NOTE_KEYS = Object.keys(GUEST_NOTES) as GuestNote[];

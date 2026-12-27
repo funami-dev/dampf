@@ -999,7 +999,7 @@ test("TW-AK-53: Handbuch als Webseite und PDF, verlinkt im Menü", async ({ page
     version: string;
   };
   await expect(page.getByTestId("handbuch-stand")).toContainText(`Version ${game.version}`);
-  await expect(page.locator("section")).toHaveCount(14);
+  await expect(page.locator("section")).toHaveCount(15);
   // Bilder laden, PDF lässt sich herunterladen
   for (const img of await page.locator("figure img").all()) {
     await img.scrollIntoViewIfNeeded();
@@ -1198,5 +1198,59 @@ test("TW-AK-60: Flugplatz bauen, Flugzeug holen, Flug planen, Gäste kommen mit 
     .poll(async () => (await state(page)).guests.filter((g) => g.notes.flug === 5).length)
     .toBeGreaterThan(0);
   await page.keyboard.press("Escape");
+  await expectNoErrors(errors);
+});
+
+test("TW-AK-61/62: Ansicht Norddeich mit Abfahrtstafel, Güterhalle und Frachtschiff", async ({
+  page,
+}) => {
+  test.skip(isMobile(page), "nur Desktop");
+  const errors = trackErrors(page);
+  await open(page);
+  await page.getByTestId("tempo-0").click();
+  // Fahrplan füllen, dann nach Norddeich wechseln (Taste N)
+  await page.keyboard.press("f");
+  await page.getByTestId("fahrplan-vorschlag").click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("n");
+  await expect.poll(async () => (await state(page)).view).toBe("norddeich");
+  await expect(page.getByTestId("norddeich")).toBeVisible();
+  await expect(page.getByTestId("nd-tafel")).toContainText("Ab Norddeich");
+  await expect(page.getByTestId("nd-tafel")).toContainText("Inselexpress 1");
+  await expect(page.getByTestId("nd-touristen")).toContainText("Wartende Gäste");
+  await expect(page.getByTestId("nd-gueter")).toContainText("Noch keine Güterhalle");
+  // nichts bebaubar: Bau-Gruppen und Abriss sind weg, der Fahrplan bleibt
+  await expect(page.getByTestId("gruppe-haeuser")).toBeHidden();
+  await expect(page.getByTestId("bau-abriss")).toBeHidden();
+  await expect(page.getByTestId("fahrplan-knopf")).toBeVisible();
+  // das Schiff kommt in Norddeich an
+  const s = await state(page);
+  const t = s.ships[0]!.trips[0]!;
+  await page.evaluate((m) => (window as unknown as Hooks).__dampf.skip(m), t.dep - s.minute + 40);
+  await expect.poll(async () => (await state(page)).norddeichShips).toContain("Inselexpress 1");
+  // zurück nach Juist mit dem Knopf
+  await page.getByTestId("norddeich-knopf").click();
+  await expect.poll(async () => (await state(page)).view).toBe("juist");
+  await expect(page.getByTestId("norddeich")).toBeHidden();
+
+  // Güterhalle in der Gruppe Hafen bauen
+  const site = (await page.evaluate(() => (window as unknown as Hooks).__dampf.hallSite()))!;
+  expect(site).not.toBeNull();
+  await lookAt(page, site.x, site.y);
+  await page.getByTestId("gruppe-hafen").click();
+  await page.getByTestId("bau-gueterhalle").click();
+  const c = await dampf(page).tile(site.x, site.y);
+  await page.mouse.click(c.x, c.y);
+  await page.keyboard.press("Escape");
+  await expect.poll(async () => (await state(page)).goods.hall).toBe(true);
+  // Frachtschiffe stehen in der Schiffsliste
+  await page.keyboard.press("f");
+  await page.getByTestId("flotte-dazu").click();
+  await expect(page.getByTestId("flotte-frisia-7")).toBeVisible();
+  await expect(page.getByTestId("flotte-frisia-8")).toBeVisible();
+  await page.keyboard.press("Escape");
+  // Norddeich zeigt jetzt den Güter-Kasten mit Lager
+  await page.keyboard.press("n");
+  await expect(page.getByTestId("nd-gueter")).toContainText("Lager Juist");
   await expectNoErrors(errors);
 });

@@ -1,4 +1,16 @@
 import { Bars, guestMood, guestReasons, onIsland, type Bar } from "./logic/mood.ts";
+import { Goods } from "./logic/goods.ts";
+import {
+  arrivingFigures,
+  board,
+  goodsBox,
+  norddeichShips,
+  parseNorddeich,
+  tourists,
+  waitingFigures,
+  type NorddeichMeta,
+} from "./logic/norddeich.ts";
+import { createNorddeich } from "./ui/norddeich.ts";
 import { News, type NewsInput } from "./logic/news.ts";
 import { createNewspaper } from "./ui/newspaper.ts";
 import { DAYS_PER_MONTH } from "./logic/balance.ts";
@@ -6,7 +18,7 @@ import Phaser from "phaser";
 import { mountGameShell } from "@dampf/game-kit/shell";
 import manifest from "../game.json";
 import { parseIsland, type IslandMeta } from "./logic/terrain.ts";
-import { NORDERNEY_RIFFGAT, extrema, waterLevel } from "./logic/tide.ts";
+import { NORDERNEY_RIFFGAT, extrema, waterLevel, windows } from "./logic/tide.ts";
 import { Clock } from "./logic/clock.ts";
 import { MINUTES_PER_DAY, calendar, formatClock, tideTime } from "./logic/calendar.ts";
 import { BASKETS } from "./logic/beach.ts";
@@ -50,11 +62,15 @@ const stage = mountGameShell({
 stage.style.background = "#3a6f99";
 
 const base = import.meta.env.BASE_URL;
-const [meta, bin] = await Promise.all([
+const [meta, bin, ndMeta, ndBin] = await Promise.all([
   fetch(`${base}data/insel.json`).then((r) => r.json() as Promise<IslandMeta>),
   fetch(`${base}data/insel.bin`).then((r) => r.arrayBuffer()),
+  fetch(`${base}data/norddeich.json`).then((r) => r.json() as Promise<NorddeichMeta>),
+  fetch(`${base}data/norddeich.bin`).then((r) => r.arrayBuffer()),
 ]);
 const map = parseIsland(meta, bin);
+/** Stufe 0.19: Ansichtskarte Norddeich (nicht bebaubar) */
+const ndMap = parseNorddeich(ndMeta, ndBin);
 const model = NORDERNEY_RIFFGAT;
 const clock = new Clock();
 const levelAt = (offset: number) => waterLevel(model, tideTime(clock.minute + offset));
@@ -78,6 +94,9 @@ locals.context = () => ({
 locals.guestsOnIsland = () => bars.localContext().guests;
 const news = new News(world, fleet);
 guests.onNews = (e) => news.note(e);
+const goods = new Goods(world, fleet, economy);
+goods.onEvent = (e) => news.note(e);
+guests.goodsEmpty = () => goods.empty;
 locals.onNews = (e) => news.note(e);
 const bars = new Bars(world, guests, economy, locals);
 /** Balken nur neu rechnen, wenn sich etwas geändert hat (höchstens einmal je Spielminute) */
@@ -136,6 +155,97 @@ game.scene.add("map", scene, true, {
   baskets: () => calendar(clock.minute).season !== "Winter",
 });
 
+/** Stufe 0.19: zweite Karte „Norddeich“ (nur ansehen); die Simulation läuft weiter */
+const ndWorld = new World(ndMap);
+const ndScene = new MapScene("norddeich");
+let inNorddeich = false;
+let ndStarted = false;
+const ndData = {
+  map: ndMap,
+  level: () => levelAt(0),
+  world: ndWorld,
+  tool: new BuildTool(ndWorld),
+  frozen: () => menu.open,
+  ships: () => norddeichShips(ndMap, fleet, clock.minute),
+  people: () => {
+    if (!info) return [];
+    const waiting =
+      guests.list.filter((g) => g.state === "norddeich").length + locals.waitingInNorddeich();
+    return [
+      ...waitingFigures(ndMap, waiting),
+      ...arrivingFigures(ndMap, fleet, guests.loads, clock.minute),
+    ].map((p, k) => ({
+      id: 2_000_000 + k,
+      x: p.x,
+      y: p.y,
+      color: COLORS[k % COLORS.length]!,
+      selected: false,
+      bike: false,
+    }));
+  },
+  pick: () => infoBox.close(),
+  baskets: () => false,
+  deco: ndMap.deco,
+  crates: () => {
+    if (!goods.hasHall()) return null;
+    const [x, y] = ndMap.meta.pois.anleger;
+    return { x: x + 1, y: y + 1, n: Math.ceil(goods.waiting / 25) };
+  },
+};
+game.scene.add("norddeich", ndScene, false);
+
+/** aktive Kartenszene (Juist oder Norddeich) */
+const activeScene = () => (inNorddeich ? ndScene : scene);
+
+function showNorddeich(on: boolean) {
+  if (on === inNorddeich) return;
+  inNorddeich = on;
+  tool.select(null);
+  infoBox.close();
+  if (on) {
+    game.scene.sleep("map");
+    if (!ndStarted) {
+      ndStarted = true;
+      game.scene.start("norddeich", ndData);
+    } else game.scene.wake("norddeich");
+  } else {
+    game.scene.sleep("norddeich");
+    game.scene.wake("map");
+  }
+  bar.setReadOnly(on);
+  ndUi.setActive(on);
+}
+
+/** Inhalt der Kästen in der Norddeich-Ansicht */
+function norddeichInfo() {
+  const now = clock.minute;
+  const b = board(fleet, now);
+  // Ende des nächsten Tide-Fensters für das erste Schiff
+  const boat = fleet.boats()[0];
+  let tideEnd: string | null = null;
+  if (boat) {
+    const t0 = tideTime(0);
+    const w = windows(
+      model,
+      tideTime(now),
+      tideTime(now + MINUTES_PER_DAY),
+      fleet.minLevel(fleet.typeOf(boat.uid)),
+    )[0];
+    if (w) tideEnd = formatClock(calendar((w.end - t0) / 60000));
+  }
+  const st = guests.stats();
+  return {
+    ...b,
+    tideEnd,
+    tourists: tourists(fleet, now, {
+      guests: st.norddeich,
+      locals: locals.waitingInNorddeich(),
+      cancelled: st.cancelledToday,
+    }),
+    goods: goodsBox(goods, fleet, now),
+  };
+}
+
 /** Antippen ohne Werkzeug: Gast (Figur) vor Haus, sonst Fenster zu */
 function pick(wx: number, wy: number, tile: { x: number; y: number }) {
   if (!info) return;
@@ -160,7 +270,10 @@ function pick(wx: number, wy: number, tile: { x: number; y: number }) {
   }
   const h = world.houseAt(tile.x, tile.y);
   if (h) infoBox.showHouse(h);
-  else infoBox.close();
+  else if (tile.y >= map.h - 4 && tile.y < map.h + 2) {
+    // Stufe 0.19: am Südrand (Richtung Norddeich, wo die Schiffe verschwinden) zur Norddeich-Karte
+    showNorddeich(true);
+  } else infoBox.close();
 }
 
 /** laufendes Spiel (null = noch keins gestartet) */
@@ -172,7 +285,7 @@ const hud = createHud({
   model,
   attribution: `${meta.attribution.split(" (")[0]!} · Pegeldaten: WSV, PEGELONLINE`,
   levelAt,
-  zoom: (step) => scene.setZoomIndex(scene.zoomIndex + step),
+  zoom: (step) => activeScene().setZoomIndex(activeScene().zoomIndex + step),
   onMenu: () => {
     tool.select(null);
     menu.openMenu();
@@ -208,7 +321,7 @@ function save(): boolean {
   guests.prune(clock.minute);
   return writeStore(
     localStorage,
-    snapshot(info, world, clock, fleet, guests, economy, bars, locals, news),
+    snapshot(info, world, clock, fleet, guests, economy, bars, locals, news, goods),
     {
       auto: true,
       slot: info.slot,
@@ -227,6 +340,7 @@ const menu = createMenu({
   store: () => readStore(localStorage),
   onNew: (i) => {
     info = i;
+    showNorddeich(false);
     tool.select(null);
     timetable.close();
     infoBox.close();
@@ -244,6 +358,7 @@ const menu = createMenu({
     locals.reset(START_MINUTE);
     locals.populate();
     news.reset();
+    goods.reset(START_MINUTE);
     paper.close();
     clock.minute = START_MINUTE;
     clock.speed = 1;
@@ -253,13 +368,14 @@ const menu = createMenu({
     lastSaveDay = 0;
   },
   onLoad: (s) => {
+    showNorddeich(false);
     tool.select(null);
     timetable.close();
     infoBox.close();
     money.close();
     money.closeReport();
     paper.close();
-    info = applyState(s, world, clock, fleet, guests, economy, bars, locals, news);
+    info = applyState(s, world, clock, fleet, guests, economy, bars, locals, news, goods);
     centerOnTown();
     lastSaveDay = Math.floor(clock.minute / SAVE_EVERY);
   },
@@ -325,6 +441,12 @@ const bar = createBuildBar(
     paper.toggle();
   },
 );
+const ndUi = createNorddeich({
+  layer: hud.layer,
+  onToggle: () => {
+    if (info) showNorddeich(!inNorddeich);
+  },
+});
 tool.onChange = () => {
   if (tool.active) infoBox.close();
   bar.update();
@@ -336,6 +458,8 @@ function loop(now: number) {
   if (!menu.open) clock.tick(now - last);
   last = now;
   if (info && !menu.open) {
+    // Waren zuerst: um 6 Uhr wissen die Gäste dann schon, ob etwas fehlt
+    goods.advance(clock.minute);
     guests.advance(clock.minute);
     locals.advance(clock.minute);
     bars.tick(clock.minute);
@@ -347,6 +471,7 @@ function loop(now: number) {
   }
   hud.update();
   timetable.update();
+  if (inNorddeich) ndUi.update(norddeichInfo());
   infoBox.update();
   money.update();
   requestAnimationFrame(loop);
@@ -385,6 +510,9 @@ window.addEventListener("keydown", (e) => {
       money.close();
       timetable.toggle();
     }
+    return;
+  } else if ((e.key === "n" || e.key === "N") && info) {
+    showNorddeich(!inNorddeich);
     return;
   } else if ((e.key === "r" || e.key === "R") && tool.canRotate) {
     tool.rotate();
@@ -451,6 +579,15 @@ if (debugEnabled) {
           trips: s.trips.map((t) => ({ dep: t.dep, from: t.from })),
         })),
         visibleShips: placer.positions(fleet, clock.minute).map((p) => p.name),
+        view: inNorddeich ? "norddeich" : "juist",
+        norddeichShips: norddeichShips(ndMap, fleet, clock.minute).map((p) => p.name),
+        goods: {
+          hall: goods.hasHall(),
+          stock: goods.stock,
+          waiting: goods.waiting,
+          empty: goods.empty,
+          demand: goods.demand(),
+        },
         people: guests.stats(),
         guests: guests.list.map((g) => {
           const h = g.house !== null ? world.houses.get(g.house) : undefined;
@@ -549,6 +686,16 @@ if (debugEnabled) {
     },
     pathAt: (x, y) => world.pathAt(x, y),
     enoughWater: (uid, dep) => fleet.enoughWater(fleet.typeOf(uid), dep),
+    norddeich: (on) => showNorddeich(on),
+    hallSite: () => {
+      for (const p of world.piers.values()) {
+        for (let dy = -11; dy <= 11; dy++)
+          for (let dx = -11; dx <= 11; dx++)
+            if (world.canHouse(p.x + dx, p.y + dy, "gueterhalle") === "ok")
+              return { x: p.x + dx, y: p.y + dy };
+      }
+      return null;
+    },
     skip: (minutes) => {
       clock.minute += minutes;
       hud.update();

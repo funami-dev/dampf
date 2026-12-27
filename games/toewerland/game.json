@@ -10,8 +10,21 @@
   "status": "published",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "changelog": [
+    {
+      "version": "0.19.0",
+      "date": "2026-12-27",
+      "time": "14:45",
+      "items": [
+        "Neu: Schau nach Norddeich! Mit dem Knopf ⚓ Norddeich oder der Taste N siehst du den Fährhafen auf dem Festland.",
+        "Dort kommen deine Schiffe an, Flieger landen auf dem Flugplatz Norddeich und die Gäste warten an der Wartehalle.",
+        "Eine Abfahrtstafel zeigt die nächsten Fahrten, ein Kasten zeigt, wie viele Gäste warten.",
+        "Neu: Waren für Läden, Hotels und Restaurants. Bau eine Güterhalle und hol die Frachtschiffe Frisia VII und Frisia VIII.",
+        "Fehlen Waren, gibt es leere Regale und kein richtiges Frühstück – das merken die Gäste.",
+        "Danke für die Ideen!"
+      ]
+    },
     {
       "version": "0.18.0",
       "date": "2026-12-27",

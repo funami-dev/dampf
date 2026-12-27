@@ -24,6 +24,8 @@ export interface ShipPos {
   air?: boolean;
   /** Flughöhe in Bildpunkten (0 = am Boden) */
   alt?: number;
+  /** Frachtschiff mit Kisten an Deck (Stufe 0.19) */
+  cargo?: boolean;
 }
 
 /** Anteil des Flugs auf der Karte, der auf das Rollen auf der Landebahn fällt */
@@ -212,6 +214,7 @@ export class ShipPlacer {
         dx: p.dx / len,
         dy: p.dy / len,
         length,
+        ...(t.cargo ? { cargo: true } : {}),
       });
     });
     return out;
