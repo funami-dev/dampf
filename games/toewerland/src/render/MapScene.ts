@@ -61,7 +61,15 @@ export interface MapSceneData {
   /** eigene Zoomstufen (Norddeich: weiter heraus, damit die ganze Karte aufs Bild passt) */
   zooms?: readonly number[];
   /** Startansicht: Kachel und Zoomstufe (sonst Hafen, weiteste Stufe) */
-  start?: { x: number; y: number; zoomIndex: number };
+  start?: {
+    x: number;
+    y: number;
+    zoomIndex: number;
+    /** Breite (Bildschirm-Pixel), die rechts von Kästen belegt ist */
+    rightInset?: () => number;
+    /** diese Kacheln sollen links neben den Kästen zu sehen sein (z. B. das Fahrwasser) */
+    keepVisible?: readonly (readonly [number, number])[];
+  };
   /** Stufe 0.19: Kisten mit Waren auf dem Kai (Kachel und Anzahl) */
   crates?: () => { x: number; y: number; n: number } | null;
 }
@@ -193,7 +201,7 @@ export class MapScene extends Phaser.Scene {
     // Start: weit genug heraus, dass Ort, Hafen und Watt zu sehen sind
     this.setZoomIndex(this.data_.start?.zoomIndex ?? 0);
     const [hx, hy] = map.meta.pois.hafen;
-    if (this.data_.start) this.centerOn(this.data_.start.x, this.data_.start.y);
+    if (this.data_.start) this.startView(this.data_.start);
     else this.centerOn(hx - 10, hy - 15);
 
     for (const l of map.meta.labels) {
@@ -310,6 +318,34 @@ export class MapScene extends Phaser.Scene {
   private pinchDistance(): number {
     const [a, b] = this.input.manager.pointers.filter((q) => q.isDown);
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) || 1 : 1;
+  }
+
+  /**
+   * Startansicht mit Platz für Kästen am rechten Rand: so weit nach rechts rücken, dass die
+   * gewünschten Kacheln (z. B. das Fahrwasser) links davon liegen. Passt das nicht, ohne dass
+   * die letzte dieser Kacheln (z. B. der Anleger) links aus dem Bild fällt, eine Stufe weiter
+   * herauszoomen.
+   */
+  private startView(st: NonNullable<MapSceneData["start"]>) {
+    const cam = this.cameras.main;
+    const inset = st.rightInset?.() ?? 0;
+    const pts = st.keepVisible ?? [];
+    for (let zi = st.zoomIndex; zi >= 0; zi--) {
+      this.setZoomIndex(zi);
+      this.centerOn(st.x, st.y);
+      if (!inset || !pts.length) return;
+      // Bildmitte ist die Startkachel (worldView ist erst nach dem nächsten Bild aktuell)
+      const mid = tileToScreen(st.x, st.y).sx;
+      const half = cam.width / 2 / cam.zoom;
+      const maxX = Math.max(...pts.map(([x, y]) => tileToScreen(x, y).sx));
+      const need = maxX - (mid + half - (inset + 16) / cam.zoom);
+      const last = pts[pts.length - 1]!;
+      const lastX = tileToScreen(last[0], last[1]).sx - Math.max(need, 0);
+      if (lastX >= mid - half + 60 / cam.zoom || zi === 0) {
+        if (need > 0) cam.scrollX += Math.min(need, half);
+        return;
+      }
+    }
   }
 
   setZoomIndex(i: number) {

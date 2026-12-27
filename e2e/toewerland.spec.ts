@@ -1219,6 +1219,17 @@ test("TW-AK-61/62: Ansicht Norddeich mit Abfahrtstafel, Güterhalle und Frachtsc
   await expect(page.getByTestId("nd-tafel")).toContainText("Inselexpress 1");
   await expect(page.getByTestId("nd-touristen")).toContainText("Wartende Gäste");
   await expect(page.getByTestId("nd-gueter")).toContainText("Noch keine Güterhalle");
+  // das Fahrwasser liegt beim Öffnen nicht unter den Kästen
+  const nd = (await (await page.request.get("/games/toewerland/data/norddeich.json")).json()) as {
+    route: [number, number][];
+  };
+  const box = (await page.getByTestId("norddeich").boundingBox())!;
+  const fairway = await page.evaluate(
+    (r) => r.map(([x, y]) => (window as unknown as Hooks).__dampf.tileToClient(x, y)),
+    nd.route,
+  );
+  const covered = fairway.filter((q) => q.x >= box.x && q.y >= box.y && q.y <= box.y + box.height);
+  expect(covered).toEqual([]);
   // Kästen lassen sich ausblenden, damit Hafen und Fahrwasser frei sind
   await page.getByTestId("nd-einklappen").click();
   await expect(page.getByTestId("nd-tafel")).toBeHidden();

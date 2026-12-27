@@ -193,6 +193,9 @@ const ndData = {
     x: ndMap.meta.route[Math.floor(ndMap.meta.route.length * 0.6)]![0],
     y: ndMap.meta.route[Math.floor(ndMap.meta.route.length * 0.6)]![1],
     zoomIndex: 1,
+    // Fahrwasser nicht unter den Kästen rechts
+    rightInset: () => ndUi.reserved(),
+    keepVisible: ndMap.meta.route,
   },
   crates: () => {
     if (!goods.hasHall()) return null;
