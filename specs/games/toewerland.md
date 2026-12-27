@@ -754,6 +754,53 @@ wirklich einen kleinen Inselflugplatz; er ist **angelehnt an den echten**, kein 
 - **Gespeichert** werden Flugplatz, Flugzeuge und Flüge wie Anleger, Flotte und Fahrten.
 - **Später (nicht in 0.18):** Rettungshubschrauber, Wetter (Flüge fallen bei Sturm aus).
 
+### Hafen Norddeich (Version 0.19)
+
+**Entwurf** nach Wunsch des Nutzers im Chat (27.12.2026): Norddeich soll mit dabei sein, als
+Info zu Fährzeiten, Touristen und Güterverkehr per Schiff. Norddeich bleibt **außerhalb der
+Karte** (keine zweite Karte zum Bauen); man sieht es in einem eigenen Fenster.
+
+**Fenster „Norddeich“**
+
+- **Knopf „⚓ Norddeich“** in der Leiste (Taste N) und Antippen des Kartenrands, an dem die Schiffe
+  verschwinden, öffnen ein Fenster mit einer kleinen gezeichneten Hafenansicht (Mole, Anleger,
+  Wartehalle, Parkplatz, Güterhalle). Die Zeit läuft weiter, die Ansicht wird laufend erneuert.
+- **Abfahrten und Ankünfte:** Tafel wie am Bahnhof mit den nächsten 6 Fahrten und Flügen ab
+  Norddeich und den nächsten 6 Ankünften aus Juist: Uhrzeit, Schiff bzw. Flugzeug, freie Plätze,
+  Status („pünktlich“, „fährt gerade“, „liegt in Norddeich“). Dazu, wann das nächste Tide-Fenster
+  endet.
+- **Touristen:** wie viele Gäste in Norddeich warten (Gäste, Einheimische, Tagesgäste getrennt),
+  wie viele heute noch einen Platz bekommen, wie viele heute schon abgesagt haben; ein Hinweis,
+  wenn die Plätze heute nicht reichen („42 Gäste finden heute keinen Platz – plane mehr Fahrten“).
+- **Im Hafen:** welche eigenen Schiffe und Flugzeuge gerade in Norddeich liegen und bis wann.
+- **Sichtbar:** In der Hafenansicht stehen wartende Menschen als kleine Figuren (zusammengefasst,
+  höchstens 40), die eigenen Schiffe liegen am Anleger.
+
+**Güterverkehr per Schiff** (vorgezogener, einfacher Teil von Etappe 1.1)
+
+- **Waren:** Läden, Restaurants, Hotels und Kurhaus brauchen **Waren** (Lebensmittel und
+  Ladengut, eine gemeinsame Menge in Tonnen). Verbrauch je Tag: Hotel 0,2 t, Restaurant 0,3 t,
+  Laden 0,1 t, Kurhaus 1 t; Wohnhäuser 0,05 t.
+- **Güterhalle am Hafen Juist:** neues Werkzeug in der Gruppe Hafen (2 × 2 Kacheln am Anleger,
+  einmal baubar, Lager 50 t). Ohne Güterhalle kommen die Waren „irgendwie“ an (wie bisher, keine
+  Wirkung).
+- **Frachtschiffe:** „Schiff dazuholen“ bietet zusätzlich **Frisia VII** (Fracht, 300 t, Tiefgang
+  1,43 m) und **Frisia VIII** (RoPax, 12 Plätze und 60 t) aus der Schiffsliste an. Ihre Fahrten
+  plant man im Fahrplan wie andere Fahrten (auch an die Tide gebunden).
+- **Ablauf:** Fahrten ab Norddeich bringen so viele Waren, wie Platz im Lager ist; die
+  Güterhalle verteilt sie jeden Morgen um 6 Uhr. Fehlen Waren, bekommen Gäste den Laune-Grund
+  „Leere Regale −5“ (Läden, Restaurant) bzw. „Frühstück fehlt −5“ (Hotel, Kurhaus).
+- **Im Fenster „Norddeich“:** Waren, die in Norddeich bereitstehen, Lagerstand in Juist mit
+  Reichweite in Tagen und die nächsten Frachtfahrten.
+- **Geld (Wirtschaft):** Güterhalle 600.000 €, Unterhalt 3.000 €; die Betriebe zahlen je Tonne
+  40 € „Frachtgeld“ als Einnahme.
+- **Sichtbar:** Kisten an Deck der Frachtschiffe; Lastenräder bringen sie von der Güterhalle zu
+  den Betrieben (nur Bild, keine eigene Simulation).
+- **Zeitung:** Meldung bei leerem Lager („Leere Regale auf Juist!“) und bei der ersten Frachtfahrt.
+- **Handbuch:** Kapitel „Norddeich und Güter“.
+- **Gespeichert** werden Lager, Waren in Norddeich und Frachtfahrten.
+- **Weiter in 1.1:** Müll, Wertstoffhof, Kutschen, Pferdestall.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -1042,6 +1089,12 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
 - **TW-AK-59** (Stufe 0.18) Fahrgäste nutzen Flugplätze nach den Fähren; Flugpreis = 3 × Fahrpreis
   als Einnahme; Laune-Grund „Mit dem Inselflieger gekommen +5“; Schlagzeile zur Eröffnung;
   Handbuch erklärt alles.
+- **TW-AK-61** (Stufe 0.19) Fenster „Norddeich“ (Knopf und Taste N) mit Abfahrten/Ankünften,
+  wartenden Gästen, Einheimischen und Tagesgästen, Absagen des Tages, Hinweis bei zu wenig Plätzen
+  und den Fahrzeugen in Norddeich; die Zahlen stimmen mit der Simulation überein.
+- **TW-AK-62** (Stufe 0.19) Güter: Güterhalle einmal baubar am Anleger; Frisia VII/VIII bringen
+  Waren nach Tide-Fahrplan bis zum Lagerlimit; Verteilung um 6 Uhr nach Verbrauchstabelle; ohne
+  Waren die Laune-Gründe; Frachtgeld als Einnahme; Zeitung, Handbuch, Speichern.
 - **TW-AK-60** (E2E Desktop, Stufe 0.18) Flugplatz bauen, Flugzeug dazuholen, einen Flug in den
   Fahrplan legen, vorspulen: das Flugzeug startet sichtbar und Gäste kommen damit an.
 
