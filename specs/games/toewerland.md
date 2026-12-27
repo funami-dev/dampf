@@ -734,8 +734,9 @@ wirklich einen kleinen Inselflugplatz; er ist **angelehnt an den echten**, kein 
 - Flüge gehen **Juist → Norddeich** bzw. **Norddeich → Juist**, angelegt, verschoben und gelöscht
   wie Fahrten; zwischen zwei Flügen steht das Flugzeug mindestens 15 Minuten. „Vorschlag“ und
   „Wie gestern“ funktionieren auch für Flugzeuge (ohne Verschieben um die Tide).
-- **Sichtbar:** Das Flugzeug rollt auf der Landebahn an, hebt ab, fliegt nach Süden über das Watt
-  bis zum Kartenrand und kommt dort wieder herein (wie die Schiffe).
+- **Sichtbar:** Das Flugzeug rollt auf der Landebahn an, hebt ab, fliegt nach Südosten über das
+  Watt bis zum Kartenrand und kommt dort wieder herein (wie die Schiffe); ab 0.19 landet es
+  sichtbar auf dem Flugplatz Norddeich.
 
 **Gäste und Einheimische im Flugzeug**
 
@@ -756,25 +757,41 @@ wirklich einen kleinen Inselflugplatz; er ist **angelehnt an den echten**, kein 
 
 ### Hafen Norddeich (Version 0.19)
 
-**Entwurf** nach Wunsch des Nutzers im Chat (27.12.2026): Norddeich soll mit dabei sein, als
-Info zu Fährzeiten, Touristen und Güterverkehr per Schiff. Norddeich bleibt **außerhalb der
-Karte** (keine zweite Karte zum Bauen); man sieht es in einem eigenen Fenster.
+**Entwurf** nach Wunsch des Nutzers im Chat (27.12.2026): Norddeich soll mit dabei sein – der
+Hafen bzw. das Festland mit Norddeich und dem **Flugplatz Norddeich** sollen **zu sehen** sein,
+dazu Infos zu Fährzeiten, Touristen und Güterverkehr per Schiff.
 
-**Fenster „Norddeich“**
+**Ansicht „Norddeich“ (zweite Karte, nur zum Ansehen)**
 
-- **Knopf „⚓ Norddeich“** in der Leiste (Taste N) und Antippen des Kartenrands, an dem die Schiffe
-  verschwinden, öffnen ein Fenster mit einer kleinen gezeichneten Hafenansicht (Mole, Anleger,
-  Wartehalle, Parkplatz, Güterhalle). Die Zeit läuft weiter, die Ansicht wird laufend erneuert.
-- **Abfahrten und Ankünfte:** Tafel wie am Bahnhof mit den nächsten 6 Fahrten und Flügen ab
-  Norddeich und den nächsten 6 Ankünften aus Juist: Uhrzeit, Schiff bzw. Flugzeug, freie Plätze,
-  Status („pünktlich“, „fährt gerade“, „liegt in Norddeich“). Dazu, wann das nächste Tide-Fenster
-  endet.
-- **Touristen:** wie viele Gäste in Norddeich warten (Gäste, Einheimische, Tagesgäste getrennt),
-  wie viele heute noch einen Platz bekommen, wie viele heute schon abgesagt haben; ein Hinweis,
-  wenn die Plätze heute nicht reichen („42 Gäste finden heute keinen Platz – plane mehr Fahrten“).
-- **Im Hafen:** welche eigenen Schiffe und Flugzeuge gerade in Norddeich liegen und bis wann.
-- **Sichtbar:** In der Hafenansicht stehen wartende Menschen als kleine Figuren (zusammengefasst,
-  höchstens 40), die eigenen Schiffe liegen am Anleger.
+- Norddeich liegt gut 10 km südöstlich vom Juister Hafen. Statt die Inselkarte bis dorthin zu
+  verlängern (sie würde etwa viermal so groß und langsamer), gibt es eine **zweite, kleine Karte**
+  in derselben Iso-Grafik: **etwa 200 × 120 Kacheln** (3 × 1,8 km, 1 Kachel = 15 m) um den
+  Fährhafen Norddeich.
+- **Daten aus OpenStreetMap** (ODbL, wie die Insel, aufbereitet mit `data-tools/`, Ergebnis im
+  Repo): Küstenlinie, Deich, Hafenbecken mit Molen, Watt, Wiesen, Wohngebiet als Fläche, Straßen
+  und Bahngleise (Bahnhof Norddeich Mole) als Linien, Fähranleger, Parkplätze und der
+  **Flugplatz Norddeich** mit Landebahn. Gebäude werden als einfache Iso-Blöcke gezeichnet
+  (kein genauer Nachbau). Gezeiten und Wasserstand wie auf Juist (gleicher Pegel).
+- **Nicht bebaubar:** Auf dieser Karte baut man nichts; Bauleiste und Abriss sind ausgeblendet.
+- **Umschalten:** Knopf **„⚓ Norddeich“** bzw. „🏝 Juist“ (Taste N) wechselt die Karte; Antippen
+  des Kartenrands, an dem die Schiffe verschwinden, springt ebenfalls nach Norddeich. Die
+  Simulation läuft auf beiden Karten weiter.
+- **Fahrten sichtbar:** Ein Schiff, das Juist am Kartenrand verlässt, kommt nach der Hälfte der
+  Fahrzeit am Rand der Norddeich-Karte herein, fährt durch die Hafeneinfahrt an den Anleger und
+  legt dort an (umgekehrt genauso). Flugzeuge landen und starten sichtbar auf dem **Flugplatz
+  Norddeich** und fliegen bis zum Kartenrand.
+- **Menschen sichtbar:** Wartende Gäste, Einheimische und Tagesgäste stehen als Figuren an der
+  Wartehalle bzw. am Flugplatz (zusammengefasst, höchstens 60), steigen beim Ablegen ein und
+  kommen bei der Ankunft aus Juist heraus und gehen zum Bahnhof oder Parkplatz.
+- **Abfahrtstafel** (Kasten oben in der Norddeich-Ansicht, antippbar für mehr): die nächsten 6
+  Fahrten und Flüge ab Norddeich und die nächsten 6 Ankünfte aus Juist mit Uhrzeit, Schiff bzw.
+  Flugzeug, freien Plätzen und Status („pünktlich“, „fährt gerade“, „liegt in Norddeich“), dazu
+  das Ende des nächsten Tide-Fensters.
+- **Touristen-Kasten:** wartende Gäste, Einheimische und Tagesgäste (getrennt), wie viele heute
+  noch einen Platz bekommen und wie viele heute schon abgesagt haben; Hinweis, wenn die Plätze
+  nicht reichen („42 Gäste finden heute keinen Platz – plane mehr Fahrten“).
+- Antippen eines Schiffs oder Flugzeugs zeigt wie auf Juist sein Infofenster.
+- Quellenangabe „© OpenStreetMap-Mitwirkende“ auch auf dieser Karte.
 
 **Güterverkehr per Schiff** (vorgezogener, einfacher Teil von Etappe 1.1)
 
@@ -790,8 +807,9 @@ Karte** (keine zweite Karte zum Bauen); man sieht es in einem eigenen Fenster.
 - **Ablauf:** Fahrten ab Norddeich bringen so viele Waren, wie Platz im Lager ist; die
   Güterhalle verteilt sie jeden Morgen um 6 Uhr. Fehlen Waren, bekommen Gäste den Laune-Grund
   „Leere Regale −5“ (Läden, Restaurant) bzw. „Frühstück fehlt −5“ (Hotel, Kurhaus).
-- **Im Fenster „Norddeich“:** Waren, die in Norddeich bereitstehen, Lagerstand in Juist mit
-  Reichweite in Tagen und die nächsten Frachtfahrten.
+- **In der Ansicht „Norddeich“:** Kisten auf dem Kai zeigen die bereitstehenden Waren; ein
+  Kasten „Güter“ nennt Lagerstand in Juist mit Reichweite in Tagen und die nächsten
+  Frachtfahrten.
 - **Geld (Wirtschaft):** Güterhalle 600.000 €, Unterhalt 3.000 €; die Betriebe zahlen je Tonne
   40 € „Frachtgeld“ als Einnahme.
 - **Sichtbar:** Kisten an Deck der Frachtschiffe; Lastenräder bringen sie von der Güterhalle zu
@@ -1089,9 +1107,10 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
 - **TW-AK-59** (Stufe 0.18) Fahrgäste nutzen Flugplätze nach den Fähren; Flugpreis = 3 × Fahrpreis
   als Einnahme; Laune-Grund „Mit dem Inselflieger gekommen +5“; Schlagzeile zur Eröffnung;
   Handbuch erklärt alles.
-- **TW-AK-61** (Stufe 0.19) Fenster „Norddeich“ (Knopf und Taste N) mit Abfahrten/Ankünften,
-  wartenden Gästen, Einheimischen und Tagesgästen, Absagen des Tages, Hinweis bei zu wenig Plätzen
-  und den Fahrzeugen in Norddeich; die Zahlen stimmen mit der Simulation überein.
+- **TW-AK-61** (Stufe 0.19) Ansicht „Norddeich“: eigene OSM-Karte mit Hafen, Deich, Bahnhof und
+  Flugplatz Norddeich, nicht bebaubar; Umschalten per Knopf und Taste N; Schiffe kommen sichtbar
+  an und legen ab, Flugzeuge landen und starten auf dem Flugplatz Norddeich; wartende Menschen als
+  Figuren; Abfahrtstafel und Touristen-Kasten stimmen mit der Simulation überein; Quellenangabe.
 - **TW-AK-62** (Stufe 0.19) Güter: Güterhalle einmal baubar am Anleger; Frisia VII/VIII bringen
   Waren nach Tide-Fahrplan bis zum Lagerlimit; Verteilung um 6 Uhr nach Verbrauchstabelle; ohne
   Waren die Laune-Gründe; Frachtgeld als Einnahme; Zeitung, Handbuch, Speichern.
