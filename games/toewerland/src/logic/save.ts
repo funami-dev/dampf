@@ -12,7 +12,7 @@ import {
 } from "./build.ts";
 import type { Clock } from "./clock.ts";
 import type { Fleet, Place } from "./fleet.ts";
-import { SHIP_TYPES } from "./ships.ts";
+import { VEHICLE_TYPES } from "./ships.ts";
 import { validGuests, type Guests, type SavedGuests } from "./guests.ts";
 import { validEconomy, type Economy, type SavedEconomy } from "./economy.ts";
 import { validBars, type Bars, type SavedBars } from "./mood.ts";
@@ -31,6 +31,8 @@ export interface SavedHouse {
   x: number;
   y: number;
   rented: number;
+  /** gedreht (Flugplatz, Stufe 0.18) */
+  rot?: boolean;
 }
 
 export interface GameState {
@@ -106,6 +108,7 @@ export function snapshot(
       x: h.x,
       y: h.y,
       rented: h.rented,
+      ...(h.rot ? { rot: true } : {}),
     })),
     piers: [...world.piers.values()].map((p) => ({ size: p.size, x: p.x, y: p.y })),
     crossings: [...world.crossings.values()].map((c) => [c.x, c.y]),
@@ -155,6 +158,7 @@ export function applyState(
       y: h.y,
       rooms: HOUSE_ROOMS[h.kind],
       rented: h.rented,
+      ...(h.rot ? { rot: true } : {}),
     });
   }
   for (const p of s.piers ?? []) world.restorePier(p.size, p.x, p.y);
@@ -214,6 +218,7 @@ export function validate(x: unknown): GameState | null {
     const o = h as Record<string, unknown>;
     if (!HOUSE_KINDS.includes(o.kind as HouseKind)) return null;
     if (!isInt(o.x) || !isInt(o.y) || !isInt(o.rented)) return null;
+    if (o.rot !== undefined && typeof o.rot !== "boolean") return null;
   }
   if (s.piers !== undefined) {
     if (!Array.isArray(s.piers)) return null;
@@ -241,7 +246,7 @@ export function validate(x: unknown): GameState | null {
     const place = (v: unknown) => v === "juist" || v === "norddeich";
     for (const sh of s.ships as unknown[]) {
       const o = (sh ?? {}) as Record<string, unknown>;
-      if (!SHIP_TYPES.some((t) => t.id === o.type) || !place(o.start)) return null;
+      if (!VEHICLE_TYPES.some((t) => t.id === o.type) || !place(o.start)) return null;
       if (!Array.isArray(o.trips)) return null;
       for (const t of o.trips as unknown[]) {
         if (!Array.isArray(t) || t.length !== 2 || !isInt(t[0]) || !place(t[1])) return null;

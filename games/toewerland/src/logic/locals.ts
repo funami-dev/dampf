@@ -23,7 +23,7 @@ import {
 } from "./guests.ts";
 import { moodOf, type LocalContext, localReasons, type Reason } from "./mood.ts";
 import { shipType, tripMinutes } from "./ships.ts";
-import { berthOf } from "./shipview.ts";
+import { arrivalTile } from "./shipview.ts";
 
 export type LocalState =
   | "norddeich" // zieht zu, wartet auf die Fähre
@@ -89,12 +89,14 @@ export const JOB_SLOTS = {
   apotheke: 2,
   leuchtturm: 1,
   kurhaus: 20,
+  flugplatz: 3,
   vermieten: 1,
   korbverleih: 3,
   badeaufsicht: 2,
 } as const;
 
 export function shipSlots(type: string): number {
+  if (type.startsWith("flieger")) return 1;
   if (type.startsWith("toewi")) return 2;
   if (type.startsWith("inselexpress")) return 3;
   return 6;
@@ -233,13 +235,16 @@ export class Locals {
       });
     }
     const harbor = piers[0];
+    const air = this.world.airfield();
     for (const s of this.fleet.ships) {
-      if (!harbor) break;
+      const plane = this.fleet.isPlane(s);
+      const at = plane ? air : harbor;
+      if (!at) continue;
       out.push({
         key: `s:${s.uid}`,
-        name: `Schiff ${shipType(s.type).name}`,
-        x: harbor.x,
-        y: harbor.y,
+        name: `${plane ? "Flugzeug" : "Schiff"} ${shipType(s.type).name}`,
+        x: at.x,
+        y: at.y,
         slots: shipSlots(s.type),
         onlyHouse: null,
       });
@@ -528,7 +533,7 @@ export class Locals {
 
   /** Fähren: Zuziehende kommen mit einer Fähre aus Norddeich, Wegziehende fahren ab */
   private ships(m: number) {
-    this.fleet.ships.forEach((s, k) => {
+    this.fleet.ships.forEach((s) => {
       const dur = tripMinutes(shipType(s.type));
       for (const t of s.trips) {
         if (t.from === "juist" && t.dep === m) {
@@ -539,12 +544,12 @@ export class Locals {
           if (before !== this.list.length) this.version++;
         }
         if (t.from === "norddeich" && t.dep + dur === m) {
-          const berth = berthOf(this.world, k);
+          const arrive = arrivalTile(this.world, this.fleet, s.uid);
           for (const l of this.list) {
             if (l.state !== "norddeich") continue;
             const home = this.houseTile(l);
             if (!home) continue;
-            const start = berth ? { x: berth.pier.x, y: berth.pier.y } : home;
+            const start = arrive ?? home;
             l.state = "kommt";
             l.walk = this.walkTo(start, home, m);
             this.version++;

@@ -20,8 +20,10 @@ export const CHAR = {
   maxCramp: 20,
 };
 /** Wahrzeichen heben den Charakter (höchstens bis 100) */
-export const CHAR_BONUS: Record<LandmarkKind, number> = { leuchtturm: 5, kurhaus: 10 };
-export const BONUS_TEXT: Record<LandmarkKind, string> = {
+/** Der Flugplatz zählt als einmaliger Bau, bringt aber keinen Charakter-Bonus */
+export type BonusKind = Exclude<LandmarkKind, "flugplatz">;
+export const CHAR_BONUS: Record<BonusKind, number> = { leuchtturm: 5, kurhaus: 10 };
+export const BONUS_TEXT: Record<BonusKind, string> = {
   leuchtturm: "Leuchtturm",
   kurhaus: "Kurhaus",
 };
@@ -38,7 +40,7 @@ export interface Character {
   value: number;
   parts: Record<CharPart, number>;
   /** Pluspunkte durch Wahrzeichen */
-  bonus: Partial<Record<LandmarkKind, number>>;
+  bonus: Partial<Record<BonusKind, number>>;
 }
 
 type Spot = Pick<House, "kind" | "x" | "y" | "rooms" | "rented">;
@@ -80,9 +82,9 @@ export function characterOf(houses: Spot[]): Character {
   const pEng = Math.min(CHAR.maxCramp, cramped);
   const parts = { ferien: pFerien, hotels: pHotels, gaeste: pGaeste, eng: pEng };
   const total = pFerien + pHotels + pGaeste + pEng;
-  const bonus: Partial<Record<LandmarkKind, number>> = {};
+  const bonus: Partial<Record<BonusKind, number>> = {};
   for (const h of houses)
-    if (h.kind in CHAR_BONUS) bonus[h.kind as LandmarkKind] = CHAR_BONUS[h.kind as LandmarkKind];
+    if (h.kind in CHAR_BONUS) bonus[h.kind as BonusKind] = CHAR_BONUS[h.kind as BonusKind];
   const plus = Object.values(bonus).reduce((a, b) => a + b, 0);
   return { value: Math.max(0, Math.min(100, Math.round(100 - total + plus))), parts, bonus };
 }

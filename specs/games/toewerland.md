@@ -687,6 +687,138 @@ oben **angelehnt an die echten**, keine exakten Nachbauten.
   Laden-Gründe der Gäste mit den Gästen.
 - **Später (nicht in 0.17):** Wasserturm, Seezeichen am Hafen, weitere Ladenarten.
 
+### Flugplatz und Zeitungsname (Version 0.18)
+
+Vom Nutzer im Chat abgenommen am 27.12.2026, nach Spieler-Feedback `fb_nirikxx2` (Wunsch: in der Gruppe „Ort“ einen Flughafen bauen
+und im Fahrplan Flugzeuge holen) und `fb_om00sygg` (Wunsch: die Zeitung soll „Juister
+Klatschblatt“ heißen; Umbenennung vom Nutzer im Chat entschieden am 27.12.2026). Juist hat
+wirklich einen kleinen Inselflugplatz; er ist **angelehnt an den echten**, kein genauer Nachbau.
+
+**Zeitungsname**
+
+- Die Inselzeitung heißt ab jetzt **„Juister Klatschblatt“** (Fenster, Titelzeile, Knopf-Hinweis,
+  Handbuch, Bilder im Handbuch). Inhalt und Regeln bleiben wie in Version 0.16. Gespeicherte
+  Ausgaben erscheinen einfach unter dem neuen Namen.
+
+**Flugplatz**
+
+- **Bauleiste:** In der Gruppe **Ort** neues Werkzeug **„Flugplatz“**, **genau einmal** baubar
+  (wie die Wahrzeichen; danach ausgegraut „Steht schon“).
+- **Fläche:** Landebahn **16 × 2 Kacheln** (240 m, verkürzt wie die Fahrzeiten) mit kleinem
+  Abfertigungsgebäude an einem Ende; längs oder quer drehbar (Taste R bzw. Knopf „Drehen“). Nur
+  auf **Wiese oder Salzwiese**, nicht in Ruhezonen, Weg neben dem Gebäude.
+- **Kosten (Wirtschaft):** 3 Mio. €, Unterhalt 10.000 € je Monat; 3 Stellen.
+- **Umwelt −5** (Hinweis beim Bauen) und **Fluglärm:** Einheimische, deren Wohnhaus höchstens
+  8 Kacheln von der Landebahn entfernt ist, bekommen den Laune-Grund „Fluglärm −5“.
+- **Abstellplätze:** Am Flugplatz stehen höchstens **3 Flugzeuge**.
+
+**Flugzeuge (Inselflieger)**
+
+- **„Flugzeug dazuholen“** erscheint neben „Schiff dazuholen“, sobald der Flugplatz steht. Eigene
+  Pixelbilder, nur eine Nummer am Rumpf, **keine Logos und keine Namen** echter Fluggesellschaften.
+
+  | Flugzeug             | Plätze | Preis     | Unterhalt | Flugzeit |
+  | -------------------- | -----: | --------- | --------- | -------: |
+  | Kleiner Inselflieger |      4 | 300.000 € | 2.000 €   |   10 min |
+  | Inselflieger         |      9 | 800.000 € | 5.000 €   |   10 min |
+  | Großer Inselflieger  |     16 | 1,5 Mio € | 9.000 €   |   12 min |
+
+- „Flugzeug abgeben“ geht nur ohne geplante Flüge (wie bei Schiffen). Im Kreativ-Modus kostet
+  nichts.
+
+**Fahrplan mit Flügen**
+
+- Im Fahrplan stehen Flugzeuge in derselben Auswahl wie Schiffe (mit ✈ statt ⛴). Statt der
+  Tide-Fenster gilt für Flugzeuge das **Flugfenster 8–20 Uhr** (die Tide spielt keine Rolle); es
+  ist grün wie ein Tide-Fenster.
+- Flüge gehen **Juist → Norddeich** bzw. **Norddeich → Juist**, angelegt, verschoben und gelöscht
+  wie Fahrten; zwischen zwei Flügen steht das Flugzeug mindestens 15 Minuten. „Vorschlag“ und
+  „Wie gestern“ funktionieren auch für Flugzeuge (ohne Verschieben um die Tide).
+- **Sichtbar:** Das Flugzeug rollt auf der Landebahn an, hebt ab, fliegt nach Südosten über das
+  Watt bis zum Kartenrand und kommt dort wieder herein (wie die Schiffe); ab 0.19 landet es
+  sichtbar auf dem Flugplatz Norddeich.
+
+**Gäste und Einheimische im Flugzeug**
+
+- Flugplätze zählen wie Fährplätze: Gäste, Einheimische und Tagesgäste füllen zuerst die Fähren,
+  dann die Flüge (Reihenfolge nach Abfahrtszeit). Wer keinen Platz bekommt, sagt ab wie bisher.
+- **Flugpreis:** fest **3 × Fahrpreis** (kein eigener Regler). Gäste, die fliegen, bekommen den
+  Laune-Grund „Mit dem Inselflieger gekommen +5“.
+- Einnahme „Flugpreise“ im Monatsbericht (nur Wirtschaft).
+
+**Zeitung, Handbuch, Speichern**
+
+- Der Bau des Flugplatzes wird zur Schlagzeile („Juist hebt ab: Der Flugplatz ist eröffnet!“,
+  Rang wie ein Wahrzeichen); Flugzeuge erscheinen in den Meldungen wie neue Schiffe.
+- **Handbuch:** Flugplatz, Flugzeuge, Flugfenster, Fluglärm und Flugpreis werden erklärt (die
+  Prüfung „Alles erklärt“ verlangt es).
+- **Gespeichert** werden Flugplatz, Flugzeuge und Flüge wie Anleger, Flotte und Fahrten.
+- **Später (nicht in 0.18):** Rettungshubschrauber, Wetter (Flüge fallen bei Sturm aus).
+
+### Hafen Norddeich (Version 0.19)
+
+Vom Nutzer im Chat abgenommen am 27.12.2026 (Güterverkehr wie beschrieben, mit Wirkung). Wunsch des Nutzers: Norddeich soll mit dabei sein – der
+Hafen bzw. das Festland mit Norddeich und dem **Flugplatz Norddeich** sollen **zu sehen** sein,
+dazu Infos zu Fährzeiten, Touristen und Güterverkehr per Schiff.
+
+**Ansicht „Norddeich“ (zweite Karte, nur zum Ansehen)**
+
+- Norddeich liegt gut 10 km südöstlich vom Juister Hafen. Statt die Inselkarte bis dorthin zu
+  verlängern (sie würde etwa viermal so groß und langsamer), gibt es eine **zweite, kleine Karte**
+  in derselben Iso-Grafik: **etwa 200 × 120 Kacheln** (3 × 1,8 km, 1 Kachel = 15 m) um den
+  Fährhafen Norddeich.
+- **Daten aus OpenStreetMap** (ODbL, wie die Insel, aufbereitet mit `data-tools/`, Ergebnis im
+  Repo): Küstenlinie, Deich, Hafenbecken mit Molen, Watt, Wiesen, Wohngebiet als Fläche, Straßen
+  und Bahngleise (Bahnhof Norddeich Mole) als Linien, Fähranleger, Parkplätze und der
+  **Flugplatz Norddeich** mit Landebahn. Gebäude werden als einfache Iso-Blöcke gezeichnet
+  (kein genauer Nachbau). Gezeiten und Wasserstand wie auf Juist (gleicher Pegel).
+- **Nicht bebaubar:** Auf dieser Karte baut man nichts; Bauleiste und Abriss sind ausgeblendet.
+- **Umschalten:** Knopf **„⚓ Norddeich“** bzw. „🏝 Juist“ (Taste N) wechselt die Karte; Antippen
+  des Kartenrands, an dem die Schiffe verschwinden, springt ebenfalls nach Norddeich. Die
+  Simulation läuft auf beiden Karten weiter.
+- **Fahrten sichtbar:** Ein Schiff, das Juist am Kartenrand verlässt, kommt nach der Hälfte der
+  Fahrzeit am Rand der Norddeich-Karte herein, fährt durch die Hafeneinfahrt an den Anleger und
+  legt dort an (umgekehrt genauso). Flugzeuge landen und starten sichtbar auf dem **Flugplatz
+  Norddeich** und fliegen bis zum Kartenrand.
+- **Menschen sichtbar:** Wartende Gäste, Einheimische und Tagesgäste stehen als Figuren an der
+  Wartehalle bzw. am Flugplatz (zusammengefasst, höchstens 60), steigen beim Ablegen ein und
+  kommen bei der Ankunft aus Juist heraus und gehen zum Bahnhof oder Parkplatz.
+- **Abfahrtstafel** (Kasten oben in der Norddeich-Ansicht, antippbar für mehr): die nächsten 6
+  Fahrten und Flüge ab Norddeich und die nächsten 6 Ankünfte aus Juist mit Uhrzeit, Schiff bzw.
+  Flugzeug, freien Plätzen und Status („pünktlich“, „fährt gerade“, „liegt in Norddeich“), dazu
+  das Ende des nächsten Tide-Fensters.
+- **Touristen-Kasten:** wartende Gäste, Einheimische und Tagesgäste (getrennt), wie viele heute
+  noch einen Platz bekommen und wie viele heute schon abgesagt haben; Hinweis, wenn die Plätze
+  nicht reichen („42 Gäste finden heute keinen Platz – plane mehr Fahrten“).
+- Antippen eines Schiffs oder Flugzeugs zeigt wie auf Juist sein Infofenster.
+- Quellenangabe „© OpenStreetMap-Mitwirkende“ auch auf dieser Karte.
+
+**Güterverkehr per Schiff** (vorgezogener, einfacher Teil von Etappe 1.1)
+
+- **Waren:** Läden, Restaurants, Hotels und Kurhaus brauchen **Waren** (Lebensmittel und
+  Ladengut, eine gemeinsame Menge in Tonnen). Verbrauch je Tag: Hotel 0,2 t, Restaurant 0,3 t,
+  Laden 0,1 t, Kurhaus 1 t; Wohnhäuser 0,05 t.
+- **Güterhalle am Hafen Juist:** neues Werkzeug in der Gruppe Hafen (2 × 2 Kacheln am Anleger,
+  einmal baubar, Lager 50 t). Ohne Güterhalle kommen die Waren „irgendwie“ an (wie bisher, keine
+  Wirkung).
+- **Frachtschiffe:** „Schiff dazuholen“ bietet zusätzlich **Frisia VII** (Fracht, 300 t, Tiefgang
+  1,43 m) und **Frisia VIII** (RoPax, 12 Plätze und 60 t) aus der Schiffsliste an. Ihre Fahrten
+  plant man im Fahrplan wie andere Fahrten (auch an die Tide gebunden).
+- **Ablauf:** Fahrten ab Norddeich bringen so viele Waren, wie Platz im Lager ist; die
+  Güterhalle verteilt sie jeden Morgen um 6 Uhr. Fehlen Waren, bekommen Gäste den Laune-Grund
+  „Leere Regale −5“ (Läden, Restaurant) bzw. „Frühstück fehlt −5“ (Hotel, Kurhaus).
+- **In der Ansicht „Norddeich“:** Kisten auf dem Kai zeigen die bereitstehenden Waren; ein
+  Kasten „Güter“ nennt Lagerstand in Juist mit Reichweite in Tagen und die nächsten
+  Frachtfahrten.
+- **Geld (Wirtschaft):** Güterhalle 600.000 €, Unterhalt 3.000 €; die Betriebe zahlen je Tonne
+  40 € „Frachtgeld“ als Einnahme.
+- **Sichtbar:** Kisten an Deck der Frachtschiffe; Lastenräder bringen sie von der Güterhalle zu
+  den Betrieben (nur Bild, keine eigene Simulation).
+- **Zeitung:** Meldung bei leerem Lager („Leere Regale auf Juist!“) und bei der ersten Frachtfahrt.
+- **Handbuch:** Kapitel „Norddeich und Güter“.
+- **Gespeichert** werden Lager, Waren in Norddeich und Frachtfahrten.
+- **Weiter in 1.1:** Müll, Wertstoffhof, Kutschen, Pferdestall.
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -835,7 +967,7 @@ Es gibt **keine Gesamtnote, kein Zeugnis und keine Aufgaben**.
 | 1.1     | Güter, Essen und Müll: Frachtfähre, Lebensmittel, Wertstoffhof, Kutschen, Pferdestall (Mist)                                                       |
 | 1.2     | Versorgung und Personal: Wasserwerk (Süßwasserlinse), Seekabel, Kläranlage, Saisonkräfte, Personalwohnungen                                        |
 | 1.3     | Dienste: Polizeiwache, Feuerwache (freiwillig), Kirche, Restaurants, Läden                                                                         |
-| später  | Rettungshubschrauber, Seenotretter-Station, Flugplatz, Sturmflut und Küstenschutz                                                                  |
+| später  | Rettungshubschrauber, Seenotretter-Station, Sturmflut und Küstenschutz (Flugplatz vorgezogen in 0.18)                                              |
 
 Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine eigene Abnahme.
 
@@ -964,6 +1096,26 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   Läden und Restaurant mit Laune-Gründen, Gewerbesteuer als Einnahme; Apotheke und Blumenladen
   wirken auf Einheimische; Leuchtturm und Kurhaus je einmal baubar mit Charakter-Bonus, Kurhaus
   mit 100 Betten nahe am Strand und Buchungs-Bonus; Zeitung und Handbuch nennen sie.
+- **TW-AK-56** (Stufe 0.18) Die Zeitung heißt überall „Juister Klatschblatt“ (Fenster, Handbuch);
+  „Töwer-Kurier“ kommt im Spiel und im Handbuch nicht mehr vor.
+- **TW-AK-57** (Stufe 0.18) Flugplatz in der Gruppe „Ort“: genau einmal, 16 × 2 Kacheln auf Wiese
+  oder Salzwiese, nicht in Ruhezonen; Umwelt −5 und „Fluglärm −5“ für Wohnhäuser bis 8 Kacheln;
+  Kosten und Unterhalt nur in Wirtschaft; gespeichert.
+- **TW-AK-58** (Stufe 0.18) Flugzeuge: dazuholen nur mit Flugplatz, höchstens 3; Flüge im Fahrplan
+  nur im Flugfenster 8–20 Uhr, unabhängig von der Tide; Mindestpause 15 min; „Vorschlag“ und
+  „Wie gestern“ gehen.
+- **TW-AK-59** (Stufe 0.18) Fahrgäste nutzen Flugplätze nach den Fähren; Flugpreis = 3 × Fahrpreis
+  als Einnahme; Laune-Grund „Mit dem Inselflieger gekommen +5“; Schlagzeile zur Eröffnung;
+  Handbuch erklärt alles.
+- **TW-AK-61** (Stufe 0.19) Ansicht „Norddeich“: eigene OSM-Karte mit Hafen, Deich, Bahnhof und
+  Flugplatz Norddeich, nicht bebaubar; Umschalten per Knopf und Taste N; Schiffe kommen sichtbar
+  an und legen ab, Flugzeuge landen und starten auf dem Flugplatz Norddeich; wartende Menschen als
+  Figuren; Abfahrtstafel und Touristen-Kasten stimmen mit der Simulation überein; Quellenangabe.
+- **TW-AK-62** (Stufe 0.19) Güter: Güterhalle einmal baubar am Anleger; Frisia VII/VIII bringen
+  Waren nach Tide-Fahrplan bis zum Lagerlimit; Verteilung um 6 Uhr nach Verbrauchstabelle; ohne
+  Waren die Laune-Gründe; Frachtgeld als Einnahme; Zeitung, Handbuch, Speichern.
+- **TW-AK-60** (E2E Desktop, Stufe 0.18) Flugplatz bauen, Flugzeug dazuholen, einen Flug in den
+  Fahrplan legen, vorspulen: das Flugzeug startet sichtbar und Gäste kommen damit an.
 
 ## Offene Punkte
 

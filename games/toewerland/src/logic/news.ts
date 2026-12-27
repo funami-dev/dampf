@@ -1,5 +1,5 @@
 /**
- * Inselzeitung „Töwer-Kurier“ (Spec Töwerland, „Inselzeitung (Version 0.16)“): sammelt die
+ * Inselzeitung „Juister Klatschblatt“ (Spec Töwerland, „Inselzeitung (Version 0.16)“): sammelt die
  * Ereignisse einer Spielwoche und schreibt daraus am Monatsende eine Ausgabe. Alles kommt aus dem
  * eigenen Spiel; gleicher Spielstand → gleiche Zeitung.
  */
@@ -8,7 +8,7 @@ import { calendar, MINUTES_PER_DAY } from "./calendar.ts";
 import { euro } from "./balance.ts";
 import { dayHash } from "./guests.ts";
 import { BAR_IDS, BAR_NAME, type BarId, type Reason } from "./mood.ts";
-import { shipType } from "./ships.ts";
+import { PLANE_TYPES, shipType } from "./ships.ts";
 import type { Fleet } from "./fleet.ts";
 
 /** so viele Ausgaben bleiben im Archiv */
@@ -109,6 +109,10 @@ export const GUEST_SAYS: Record<string, [string, string]> = {
   blumen: ["Ich habe Blumen fürs Zimmer gekauft.", "Keine Blumen mehr da."],
   leuchtturm: ["Vom Leuchtturm sieht man bis zum Festland!", "Der Leuchtturm war zu."],
   restaurant: ["Das Essen im Restaurant war köstlich!", "Das Restaurant war zu voll."],
+  flug: [
+    "Mit dem Inselflieger über das Watt – was für ein Blick!",
+    "Der Flug war ganz schön wackelig.",
+  ],
   warten: ["Die Fähre kam pünktlich.", "Stundenlang am Anleger – nie wieder!"],
 };
 export const LOCAL_SAYS: Record<string, [string, string]> = {
@@ -124,6 +128,7 @@ export const LOCAL_SAYS: Record<string, [string, string]> = {
   apotheke: ["Gut, dass wir eine Apotheke haben.", "Die Apotheke fehlt uns."],
   keineapotheke: ["Wir brauchen keine Apotheke.", "Für jedes Pflaster muss ich aufs Festland!"],
   blumen: ["Blumen gibt es gleich um die Ecke.", "Der Blumenladen ist weit weg."],
+  fluglaerm: ["Die Flugzeuge stören mich nicht.", "Die Flugzeuge sind so laut!"],
 };
 const GUEST_DEFAULT = "Einfach schön hier!";
 const LOCAL_DEFAULT = "Moin! Alles gut auf Juist.";
@@ -172,6 +177,7 @@ const BUILD_NAME: Record<string, [string, string]> = {
   apotheke: ["Apotheke", "Apotheken"],
   leuchtturm: ["Leuchtturm", "Leuchttürme"],
   kurhaus: ["Kurhaus", "Kurhäuser"],
+  flugplatz: ["Flugplatz", "Flugplätze"],
 };
 
 const plural = (n: number, k: string) => `${n} ${BUILD_NAME[k]![n === 1 ? 0 : 1]}`;
@@ -356,6 +362,12 @@ export function writeIssue(
       "Das große weiße Haus am Strand begrüßt seine ersten Gäste.",
       "bau",
     ];
+  } else if (count("flugplatz")) {
+    [title, sub, topic] = [
+      "Juist hebt ab: Der Flugplatz ist eröffnet!",
+      "Jetzt kommen Gäste auch mit dem Inselflieger auf die Insel.",
+      "bau",
+    ];
   } else if (count("leuchtturm")) {
     [title, sub, topic] = [
       "Neuer Leuchtturm für Juist",
@@ -363,7 +375,8 @@ export function writeIssue(
       "bau",
     ];
   } else if (newShips.length) {
-    title = `Neues Schiff: ${newShips[0]}`;
+    const plane = PLANE_TYPES.some((p) => p.name === newShips[0]);
+    title = `${plane ? "Neues Flugzeug" : "Neues Schiff"}: ${newShips[0]}`;
     sub = "Die Gemeinde hat ihre Flotte vergrößert. Mehr Plätze für Gäste!";
     topic = "schiff";
   } else if (count("anleger")) {

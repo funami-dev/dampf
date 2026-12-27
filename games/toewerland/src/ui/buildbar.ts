@@ -40,6 +40,7 @@ export const GROUPS: Group[] = [
       ["apotheke", "💊", "Apotheke"],
       ["leuchtturm", "🗼", "Leuchtturm"],
       ["kurhaus", "🏛️", "Kurhaus"],
+      ["flugplatz", "✈️", "Flugplatz"],
     ],
   },
   {
@@ -89,6 +90,8 @@ export function createBuildBar(
   const ok = button("✓", "Bauen bestätigen", "bau-ok", () => tool.confirm());
   const no = button("✗", "Abbrechen", "bau-abbrechen", () => tool.cancel());
   ok.classList.add("tw-ok");
+  // Drehen (Flugplatz): Knopf neben ✓/✗, am Computer auch Taste R
+  const turn = button("↻", "Drehen (Taste R)", "bau-drehen", () => tool.rotate());
   confirmRow.append(ok, no);
 
   let open: string | null = null;
@@ -136,7 +139,10 @@ export function createBuildBar(
   });
   bar.append(abriss, plan, money, paper);
 
-  wrap.append(hint, confirmRow, toolRow, bar);
+  const turnRow = document.createElement("div");
+  turnRow.className = "tw-confirm";
+  turnRow.append(turn);
+  wrap.append(hint, turnRow, confirmRow, toolRow, bar);
   layer.append(wrap);
 
   function update() {
@@ -151,6 +157,8 @@ export function createBuildBar(
     }
     toolRow.hidden = open === null;
     confirmRow.hidden = !tool.pending;
+    turnRow.hidden = !tool.canRotate;
+    turn.setAttribute("aria-pressed", String(tool.rot));
     const text = tool.hint || tool.costHint();
     hint.textContent = text;
     hint.hidden = !text;

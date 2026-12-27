@@ -22,7 +22,7 @@ import { euro } from "./logic/balance.ts";
 import { tileToScreen } from "./logic/iso.ts";
 import { createHud } from "./ui/hud.ts";
 import { createBuildBar } from "./ui/buildbar.ts";
-import { World, findFreeLand } from "./logic/build.ts";
+import { Path, World, findFreeLand } from "./logic/build.ts";
 import { BuildTool } from "./logic/tool.ts";
 import { buildStartTown } from "./logic/start.ts";
 import {
@@ -386,6 +386,9 @@ window.addEventListener("keydown", (e) => {
       timetable.toggle();
     }
     return;
+  } else if ((e.key === "r" || e.key === "R") && tool.canRotate) {
+    tool.rotate();
+    return;
   } else if (e.key === "Escape") {
     if (paper.isOpen) paper.close();
     else if (money.reportOpen) money.closeReport();
@@ -510,6 +513,13 @@ if (debugEnabled) {
     },
     duneSite: () => site(true),
     houseSite: () => site(false),
+    airfieldSite: () => {
+      const [ox, oy] = meta.pois.ort ?? meta.pois.hafen;
+      const r = findFreeLand(world, 17, 3, { x: ox, y: oy });
+      if (!r) return null;
+      world.placePath(r.x + 16, r.y + 1, Path.Sand);
+      return { x: r.x + 15, y: r.y + 1 };
+    },
     freeLand: (w, h) => {
       const [ox, oy] = meta.pois.ort ?? meta.pois.hafen;
       return findFreeLand(world, w, h, { x: ox, y: oy });

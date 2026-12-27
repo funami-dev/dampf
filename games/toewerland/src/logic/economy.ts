@@ -30,9 +30,10 @@ export const INCOMES = [
   "strandkorb",
   "radmiete",
   "gewerbe",
+  "flug",
 ] as const;
 /** seit Stufe 0.8; ältere Spielstände haben sie nicht */
-const NEWER_INCOMES = new Set<string>(["strandkorb", "radmiete", "gewerbe"]);
+const NEWER_INCOMES = new Set<string>(["strandkorb", "radmiete", "gewerbe", "flug"]);
 const NEWER_SLIDERS = new Set<string>(["strandkorb", "radmiete"]);
 export const EXPENSES = ["bau", "abriss", "schiffe", "unterhalt", "fahrten"] as const;
 export type Income = (typeof INCOMES)[number];
@@ -45,6 +46,7 @@ export const INCOME_TEXT: Record<Income, string> = {
   strandkorb: "Strandkorbmiete",
   radmiete: "Radmiete",
   gewerbe: "Gewerbesteuer",
+  flug: "Flugpreise",
 };
 export const EXPENSE_TEXT: Record<Expense, string> = {
   bau: "Bauen",
@@ -78,7 +80,7 @@ export interface SavedEconomy {
 export const KEEP_REPORTS = 16;
 
 const emptyLedger = (): Ledger => ({
-  in: { fahrpreis: 0, kurtaxe: 0, hafen: 0, strandkorb: 0, radmiete: 0, gewerbe: 0 },
+  in: { fahrpreis: 0, kurtaxe: 0, hafen: 0, strandkorb: 0, radmiete: 0, gewerbe: 0, flug: 0 },
   out: { bau: 0, abriss: 0, schiffe: 0, unterhalt: 0, fahrten: 0 },
 });
 

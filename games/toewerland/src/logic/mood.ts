@@ -2,7 +2,7 @@
  * Laune und Balken (Spec Töwerland, „Siebte Stufe: Laune und Balken“). Laune 0–100 aus Gründen;
  * Balken Gäste, Einheimische und Kasse mit Tendenz. Reine Logik ohne Grafik.
  */
-import type { House, World } from "./build.ts";
+import { sizeOf, type House, type World } from "./build.ts";
 import type { Economy } from "./economy.ts";
 import type { Guest } from "./guests.ts";
 import { ENV_TEXT, environment, natureLocal, type EnvPart } from "./env.ts";
@@ -38,6 +38,7 @@ export const GUEST_NOTES = {
   blumen: "Im Blumenladen gewesen",
   leuchtturm: "Am Leuchtturm gewesen",
   restaurant: "Lecker gegessen",
+  flug: "Mit dem Inselflieger gekommen",
 } as const;
 export type GuestNote = keyof typeof GUEST_NOTES;
 export const GUEST_NOTE_KEYS = Object.keys(GUEST_NOTES) as GuestNote[];
@@ -53,12 +54,16 @@ export const LOCAL_TEXT = {
   apotheke: "Apotheke auf der Insel",
   keineapotheke: "Keine Apotheke auf der Insel",
   blumen: "Blumenladen um die Ecke",
+  fluglaerm: "Fluglärm",
 } as const;
 
 /** Läden für Einheimische (Stufe 0.17) */
 export const APOTHEKE_MOOD = 5;
 export const BLUMEN_MOOD = 3;
 export const BLUMEN_RANGE = 5;
+/** Flugplatz (Stufe 0.18): Wohnhäuser bis 8 Kacheln von der Landebahn hören den Lärm */
+export const NOISE_MOOD = 5;
+export const NOISE_RANGE = 8;
 
 export const WAIT_TEXT = "Warten am Anleger";
 
@@ -149,7 +154,19 @@ export function localReasons(world: World, h: House, c: LocalContext): Reason[] 
   if (apotheke) add("apotheke", APOTHEKE_MOOD);
   else add("keineapotheke", -APOTHEKE_MOOD);
   if (blumen) add("blumen", BLUMEN_MOOD);
+  if (nearAirfield(world, h)) add("fluglaerm", -NOISE_MOOD);
   return out;
+}
+
+/** Liegt das Haus höchstens 8 Kacheln von der Landebahn? */
+export function nearAirfield(world: World, h: Pick<House, "x" | "y">): boolean {
+  const a = world.airfield();
+  if (!a) return false;
+  const [w, d] = sizeOf("flugplatz", a.rot);
+  // Landebahn: Rechteck von (x − w + 1, y − d + 1) bis (x, y)
+  const dx = Math.max(a.x - w + 1 - h.x, 0, h.x - a.x);
+  const dy = Math.max(a.y - d + 1 - h.y, 0, h.y - a.y);
+  return Math.max(dx, dy) <= NOISE_RANGE;
 }
 
 export type BarId = "gaeste" | "einheimische" | "umwelt" | "charakter" | "kasse";

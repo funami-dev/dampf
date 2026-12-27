@@ -88,6 +88,8 @@ export interface DebugHooks {
   duneSite(): { x: number; y: number } | null;
   /** freier Bauplatz am Weg nahe dem Ort */
   houseSite(): { x: number; y: number } | null;
+  /** Bauplatz für den Flugplatz (legt einen Sandweg vor den Eingang), Eingangskachel */
+  airfieldSite(): { x: number; y: number } | null;
   /** freies Wiesen-Rechteck (w × h) nahe dem Ort */
   freeLand(w: number, h: number): { x: number; y: number } | null;
   /** Ansicht auf Kachel setzen (Zoomstufe 0–2) */
