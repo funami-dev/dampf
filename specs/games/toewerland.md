@@ -687,6 +687,73 @@ oben **angelehnt an die echten**, keine exakten Nachbauten.
   Laden-Gründe der Gäste mit den Gästen.
 - **Später (nicht in 0.17):** Wasserturm, Seezeichen am Hafen, weitere Ladenarten.
 
+### Flugplatz und Zeitungsname (Version 0.18)
+
+**Entwurf** nach Spieler-Feedback `fb_nirikxx2` (Wunsch: in der Gruppe „Ort“ einen Flughafen bauen
+und im Fahrplan Flugzeuge holen) und `fb_om00sygg` (Wunsch: die Zeitung soll „Juister
+Klatschblatt“ heißen; Umbenennung vom Nutzer im Chat entschieden am 27.12.2026). Juist hat
+wirklich einen kleinen Inselflugplatz; er ist **angelehnt an den echten**, kein genauer Nachbau.
+
+**Zeitungsname**
+
+- Die Inselzeitung heißt ab jetzt **„Juister Klatschblatt“** (Fenster, Titelzeile, Knopf-Hinweis,
+  Handbuch, Bilder im Handbuch). Inhalt und Regeln bleiben wie in Version 0.16. Gespeicherte
+  Ausgaben erscheinen einfach unter dem neuen Namen.
+
+**Flugplatz**
+
+- **Bauleiste:** In der Gruppe **Ort** neues Werkzeug **„Flugplatz“**, **genau einmal** baubar
+  (wie die Wahrzeichen; danach ausgegraut „Steht schon“).
+- **Fläche:** Landebahn **16 × 2 Kacheln** (240 m, verkürzt wie die Fahrzeiten) mit kleinem
+  Abfertigungsgebäude an einem Ende; längs oder quer drehbar (Taste R bzw. Knopf „Drehen“). Nur
+  auf **Wiese oder Salzwiese**, nicht in Ruhezonen, Weg neben dem Gebäude.
+- **Kosten (Wirtschaft):** 3 Mio. €, Unterhalt 10.000 € je Monat; 3 Stellen.
+- **Umwelt −5** (Hinweis beim Bauen) und **Fluglärm:** Einheimische, deren Wohnhaus höchstens
+  8 Kacheln von der Landebahn entfernt ist, bekommen den Laune-Grund „Fluglärm −5“.
+- **Abstellplätze:** Am Flugplatz stehen höchstens **3 Flugzeuge**.
+
+**Flugzeuge (Inselflieger)**
+
+- **„Flugzeug dazuholen“** erscheint neben „Schiff dazuholen“, sobald der Flugplatz steht. Eigene
+  Pixelbilder, nur eine Nummer am Rumpf, **keine Logos und keine Namen** echter Fluggesellschaften.
+
+  | Flugzeug             | Plätze | Preis     | Unterhalt | Flugzeit |
+  | -------------------- | -----: | --------- | --------- | -------: |
+  | Kleiner Inselflieger |      4 | 300.000 € | 2.000 €   |   10 min |
+  | Inselflieger         |      9 | 800.000 € | 5.000 €   |   10 min |
+  | Großer Inselflieger  |     16 | 1,5 Mio € | 9.000 €   |   12 min |
+
+- „Flugzeug abgeben“ geht nur ohne geplante Flüge (wie bei Schiffen). Im Kreativ-Modus kostet
+  nichts.
+
+**Fahrplan mit Flügen**
+
+- Im Fahrplan stehen Flugzeuge in derselben Auswahl wie Schiffe (mit ✈ statt ⛴). Statt der
+  Tide-Fenster gilt für Flugzeuge das **Flugfenster 8–20 Uhr** (die Tide spielt keine Rolle); es
+  ist grün wie ein Tide-Fenster.
+- Flüge gehen **Juist → Norddeich** bzw. **Norddeich → Juist**, angelegt, verschoben und gelöscht
+  wie Fahrten; zwischen zwei Flügen steht das Flugzeug mindestens 15 Minuten. „Vorschlag“ und
+  „Wie gestern“ funktionieren auch für Flugzeuge (ohne Verschieben um die Tide).
+- **Sichtbar:** Das Flugzeug rollt auf der Landebahn an, hebt ab, fliegt nach Süden über das Watt
+  bis zum Kartenrand und kommt dort wieder herein (wie die Schiffe).
+
+**Gäste und Einheimische im Flugzeug**
+
+- Flugplätze zählen wie Fährplätze: Gäste, Einheimische und Tagesgäste füllen zuerst die Fähren,
+  dann die Flüge (Reihenfolge nach Abfahrtszeit). Wer keinen Platz bekommt, sagt ab wie bisher.
+- **Flugpreis:** fest **3 × Fahrpreis** (kein eigener Regler). Gäste, die fliegen, bekommen den
+  Laune-Grund „Mit dem Inselflieger gekommen +5“.
+- Einnahme „Flugpreise“ im Monatsbericht (nur Wirtschaft).
+
+**Zeitung, Handbuch, Speichern**
+
+- Der Bau des Flugplatzes wird zur Schlagzeile („Juist hebt ab: Der Flugplatz ist eröffnet!“,
+  Rang wie ein Wahrzeichen); Flugzeuge erscheinen in den Meldungen wie neue Schiffe.
+- **Handbuch:** Flugplatz, Flugzeuge, Flugfenster, Fluglärm und Flugpreis werden erklärt (die
+  Prüfung „Alles erklärt“ verlangt es).
+- **Gespeichert** werden Flugplatz, Flugzeuge und Flüge wie Anleger, Flotte und Fahrten.
+- **Später (nicht in 0.18):** Rettungshubschrauber, Wetter (Flüge fallen bei Sturm aus).
+
 ## Menschen
 
 - **Jeder Mensch** wird einzeln simuliert und läuft **sichtbar** auf der Karte. Antippen zeigt ein
@@ -835,7 +902,7 @@ Es gibt **keine Gesamtnote, kein Zeugnis und keine Aufgaben**.
 | 1.1     | Güter, Essen und Müll: Frachtfähre, Lebensmittel, Wertstoffhof, Kutschen, Pferdestall (Mist)                                                       |
 | 1.2     | Versorgung und Personal: Wasserwerk (Süßwasserlinse), Seekabel, Kläranlage, Saisonkräfte, Personalwohnungen                                        |
 | 1.3     | Dienste: Polizeiwache, Feuerwache (freiwillig), Kirche, Restaurants, Läden                                                                         |
-| später  | Rettungshubschrauber, Seenotretter-Station, Flugplatz, Sturmflut und Küstenschutz                                                                  |
+| später  | Rettungshubschrauber, Seenotretter-Station, Sturmflut und Küstenschutz (Flugplatz vorgezogen in 0.18)                                              |
 
 Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine eigene Abnahme.
 
@@ -964,6 +1031,19 @@ Jede Etappe bekommt vor dem Bauen eine eigene Ergänzung dieses Specs und eine e
   Läden und Restaurant mit Laune-Gründen, Gewerbesteuer als Einnahme; Apotheke und Blumenladen
   wirken auf Einheimische; Leuchtturm und Kurhaus je einmal baubar mit Charakter-Bonus, Kurhaus
   mit 100 Betten nahe am Strand und Buchungs-Bonus; Zeitung und Handbuch nennen sie.
+- **TW-AK-56** (Stufe 0.18) Die Zeitung heißt überall „Juister Klatschblatt“ (Fenster, Handbuch);
+  „Töwer-Kurier“ kommt im Spiel und im Handbuch nicht mehr vor.
+- **TW-AK-57** (Stufe 0.18) Flugplatz in der Gruppe „Ort“: genau einmal, 16 × 2 Kacheln auf Wiese
+  oder Salzwiese, nicht in Ruhezonen; Umwelt −5 und „Fluglärm −5“ für Wohnhäuser bis 8 Kacheln;
+  Kosten und Unterhalt nur in Wirtschaft; gespeichert.
+- **TW-AK-58** (Stufe 0.18) Flugzeuge: dazuholen nur mit Flugplatz, höchstens 3; Flüge im Fahrplan
+  nur im Flugfenster 8–20 Uhr, unabhängig von der Tide; Mindestpause 15 min; „Vorschlag“ und
+  „Wie gestern“ gehen.
+- **TW-AK-59** (Stufe 0.18) Fahrgäste nutzen Flugplätze nach den Fähren; Flugpreis = 3 × Fahrpreis
+  als Einnahme; Laune-Grund „Mit dem Inselflieger gekommen +5“; Schlagzeile zur Eröffnung;
+  Handbuch erklärt alles.
+- **TW-AK-60** (E2E Desktop, Stufe 0.18) Flugplatz bauen, Flugzeug dazuholen, einen Flug in den
+  Fahrplan legen, vorspulen: das Flugzeug startet sichtbar und Gäste kommen damit an.
 
 ## Offene Punkte
 
