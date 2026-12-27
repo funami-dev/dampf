@@ -52,7 +52,22 @@ export function createNorddeich(o: { layer: HTMLElement; onToggle: () => void })
   touristBox.dataset.testid = "nd-touristen";
   const goodsBox = el("div", "tw-nd-box");
   goodsBox.dataset.testid = "nd-gueter";
-  panel.append(boardBox, touristBox, goodsBox);
+  // Kästen einklappen, damit Hafen und Fahrwasser frei sind (auf dem Handy erst eingeklappt)
+  const fold = el("button", "tw-btn tw-nd-fold");
+  fold.type = "button";
+  fold.dataset.testid = "nd-einklappen";
+  let folded = typeof window !== "undefined" && window.innerWidth < 700;
+  const showFold = () => {
+    fold.textContent = folded ? "📋 Tafel zeigen" : "📋 Tafel ausblenden";
+    fold.setAttribute("aria-expanded", String(!folded));
+    for (const b of [boardBox, touristBox, goodsBox]) b.hidden = folded;
+  };
+  fold.addEventListener("click", () => {
+    folded = !folded;
+    showFold();
+  });
+  panel.append(fold, boardBox, touristBox, goodsBox);
+  showFold();
   o.layer.append(toggle, panel);
 
   let last = "";

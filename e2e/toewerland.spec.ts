@@ -1219,6 +1219,11 @@ test("TW-AK-61/62: Ansicht Norddeich mit Abfahrtstafel, Güterhalle und Frachtsc
   await expect(page.getByTestId("nd-tafel")).toContainText("Inselexpress 1");
   await expect(page.getByTestId("nd-touristen")).toContainText("Wartende Gäste");
   await expect(page.getByTestId("nd-gueter")).toContainText("Noch keine Güterhalle");
+  // Kästen lassen sich ausblenden, damit Hafen und Fahrwasser frei sind
+  await page.getByTestId("nd-einklappen").click();
+  await expect(page.getByTestId("nd-tafel")).toBeHidden();
+  await page.getByTestId("nd-einklappen").click();
+  await expect(page.getByTestId("nd-tafel")).toBeVisible();
   // nichts bebaubar: Bau-Gruppen und Abriss sind weg, der Fahrplan bleibt
   await expect(page.getByTestId("gruppe-haeuser")).toBeHidden();
   await expect(page.getByTestId("bau-abriss")).toBeHidden();

@@ -58,6 +58,10 @@ export interface MapSceneData {
   baskets: () => boolean;
   /** Stufe 0.19, Karte „Norddeich“: Deko-Schicht (Straßen, Bahn, Gebäude …), nichts bebaubar */
   deco?: Uint8Array;
+  /** eigene Zoomstufen (Norddeich: weiter heraus, damit die ganze Karte aufs Bild passt) */
+  zooms?: readonly number[];
+  /** Startansicht: Kachel und Zoomstufe (sonst Hafen, weiteste Stufe) */
+  start?: { x: number; y: number; zoomIndex: number };
   /** Stufe 0.19: Kisten mit Waren auf dem Kai (Kachel und Anzahl) */
   crates?: () => { x: number; y: number; n: number } | null;
 }
@@ -187,9 +191,10 @@ export class MapScene extends Phaser.Scene {
     const bottom = tileToScreen(map.w, map.h).sy + TILE_H;
     cam.setBounds(left, -TILE_H, right - left, bottom + TILE_H);
     // Start: weit genug heraus, dass Ort, Hafen und Watt zu sehen sind
-    this.setZoomIndex(0);
+    this.setZoomIndex(this.data_.start?.zoomIndex ?? 0);
     const [hx, hy] = map.meta.pois.hafen;
-    this.centerOn(hx - 10, hy - 15);
+    if (this.data_.start) this.centerOn(this.data_.start.x, this.data_.start.y);
+    else this.centerOn(hx - 10, hy - 15);
 
     for (const l of map.meta.labels) {
       const p = tileToScreen(l.tile[0], l.tile[1]);
@@ -309,9 +314,10 @@ export class MapScene extends Phaser.Scene {
 
   setZoomIndex(i: number) {
     const cam = this.cameras.main;
-    this.zoomIndex = Phaser.Math.Clamp(i, 0, ZOOMS.length - 1);
+    const zooms = this.data_.zooms ?? ZOOMS;
+    this.zoomIndex = Phaser.Math.Clamp(i, 0, zooms.length - 1);
     const mid = cam.midPoint.clone();
-    cam.setZoom(ZOOMS[this.zoomIndex]!);
+    cam.setZoom(zooms[this.zoomIndex]!);
     cam.centerOn(mid.x, mid.y);
     // Beschriftungen gleich groß lesbar halten
     for (const l of this.labels) l.setScale(0.5 / cam.zoom);
