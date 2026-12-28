@@ -109,3 +109,26 @@ beim Bauen aus den Daten im Repo bzw. der Feedback-Statistik gelesen und für di
   Hinter-den-Kulissen.
 - Auf der Startseite verlinkt, immer mit der neuesten Ausgabe; Archiv aller Ausgaben.
 - Erscheint jeden Sonntag, Redaktionskonferenz freitags.
+
+## Ausgabe 2 (Sonntag, 3. Januar 2027)
+
+Vom Nutzer im Chat abgenommen am 28.12.2026 (Seitenplan wie vorgeschlagen, 8 Seiten). Für
+Sonntag, 27.12.2026 ist keine Ausgabe erschienen; Nr. 2 folgt am 3.1.2027 (Nummern bleiben
+lückenlos). Titelthema ist das Neue seit Ausgabe 1: **Töwerland** (Version 0.14 bis 0.19).
+
+| Seite | Inhalt                                                                                                                                                                                                                     |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | **Titel:** „Willkommen auf Töwerland!“ Comic: Juist bei Ebbe, die Fähre sitzt im Watt fest, ein Inselflieger startet. Anrisse: Ebbe, Flut und Fahrplan · Ein Hafen auf dem Festland · Wie kommt das echte Juist ins Spiel? |
+| 2     | **Hallo + Inhalt:** Anzahl Spiele, das Neue seit Ausgabe 1 in Kürze, Inhaltsverzeichnis, Zahlenleiste.                                                                                                                     |
+| 3–4   | **Titelgeschichte: Bürgermeister auf Juist.** Bauen, Fähren nach dem echten Wasserstand, Gäste und Einheimische, Läden, Flugplatz, Zeitung, Norddeich und Güter – mit Spielbildern und dem Kasten „5 Profi-Tipps“.         |
+| 5     | **Mitmach-Seite: Das Tide-Rätsel.** Die echte Tidekurve vom Erscheinungstag (Modell aus dem Spiel) mit Fragen: Wann ist Hochwasser? Wann kommt die Fähre durch? Dazu ein kleines Fahrplan-Puzzle.                          |
+| 6     | **Hinter den Kulissen: Wie kommt das echte Juist ins Spiel?** Karte aus OpenStreetMap (über Overture Maps) in Kacheln umgerechnet, Gezeiten aus Pegeldaten. Kasten „Für Große“.                                            |
+| 7     | **Leserbriefe** sinngemäß: Wünsche, die in Töwerland umgesetzt wurden (Zeitung, Läden, Flugplatz, Zeitungsname), dazu die Zahl der umgesetzten Wünsche.                                                                    |
+| 8     | **Lösungen** (auf dem Kopf), **alle Spiele mit Version und Link**, Vorschau auf Nr. 3, Impressum und Quellen, QR-Codes zu Töwerland und zur Startseite.                                                                    |
+
+- Zahlen (Spiele, Updates, Versionen, umgesetzte Wünsche, Tidezeiten, Mindestwasserstand der
+  Startfähre) stehen in `magazin/02/fakten.json`. Sie werden am Samstag/Sonntag vor dem
+  Erscheinen neu erzeugt, damit das Heft den Stand vom Erscheinungstag zeigt.
+- Spielbilder: Bildschirmfotos aus Töwerland (wie im Handbuch).
+- Gemergt wird erst am Erscheinungstag (auf Zuruf), damit die Startseite die Ausgabe nicht zu
+  früh zeigt.

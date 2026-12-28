@@ -11,5 +11,12 @@
       "Programmieren mit KI"
     ],
     "seiten": 16
+  },
+  {
+    "nr": 2,
+    "datum": "2027-01-03",
+    "titel": "Willkommen auf Töwerland!",
+    "themen": ["Tide-Rätsel", "Das echte Juist im Spiel", "Hafen Norddeich", "Leserbriefe"],
+    "seiten": 8
   }
 ]
