@@ -80,7 +80,7 @@ z. B. noch auf iPad Air 2, iPad mini 4 und iPad 5. Generation.
   Juist-Fähre, Kassen-Held) den Hinweis „zu alt“ und den Zurück-Button statt einer weißen Seite;
   es gibt keinen unbehandelten Fehler.
 - **BUILD-AK-14** (E2E) Auf aktuellen Browsern erscheint der Hinweis nicht.
-- **BUILD-AK-15** `npm run test:e2e:changed` wählt die E2E-Tests nach den Änderungen gegenüber
+- **BUILD-AK-15** (nur noch auf Wunsch, nicht mehr vor jedem Push) `npm run test:e2e:changed` wählt die E2E-Tests nach den Änderungen gegenüber
   `origin/master` (inkl. nicht committeter Dateien): nur Doku/Specs → keine E2E-Tests; nur Spiele →
   nur deren E2E-Dateien (bei `game.json` zusätzlich die Startseite), keine Tests anderer Spiele;
   nur eine Magazin-Ausgabe (`magazin/`, `apps/portal/public/magazin/`) → nur `e2e/magazin.spec.ts`
@@ -90,8 +90,16 @@ z. B. noch auf iPad Air 2, iPad mini 4 und iPad 5. Generation.
   gegen Production.
 - **BUILD-AK-16** (E2E) Smoke-Tests (`e2e/smoke.spec.ts`): Die Startseite listet alle
   veröffentlichten Spiele ohne Fehler; jede Spielseite lädt ohne Fehler, hat den richtigen Titel,
-  zeigt die Version und zeichnet etwas. Sie laufen beim vollen Lauf (`npm run test:e2e`) und bei
-  Änderungen an gemeinsamem Code mit, nicht bei Änderungen an einzelnen Spielen.
+  zeigt die Version und zeichnet etwas; das neueste Magazin-Heft ist als PDF erreichbar.
+- **BUILD-AK-17** Schnelle Prüfung (Wunsch im Chat, 28.12.2026): Vor jedem Push laufen nur
+  `npm run lint`, `npm test` und `npm run test:smoke` (baut und startet die Smoke-Tests, nur
+  Desktop, etwa 1–2 Minuten) – auch bei gemeinsamem Code. Nach jedem Merge prüft
+  `npm run test:prod:smoke` die Live-Seite genauso. Die E2E-Tests einzelner Spiele laufen vor dem
+  Push nicht mehr.
+- **BUILD-AK-18** Voller Lauf einmal pro Woche: freitags läuft `npm run test:e2e` (alle Spiele,
+  Desktop und Handy) als geplante Aufgabe. Ist alles grün, wird nichts gemeldet; ist etwas rot,
+  wird der Test einmal einzeln wiederholt (Wackler oder echter Fehler) und der Nutzer per
+  Benachrichtigung informiert. Außerdem auf Zuruf.
 - Es gibt keine nächtliche Prüfung der Live-Seite mehr; geprüft wird nur der jeweils geänderte
   Bereich.
 

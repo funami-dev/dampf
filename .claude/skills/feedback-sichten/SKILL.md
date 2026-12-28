@@ -74,7 +74,7 @@ Andere Übergänge lehnt der Server mit `409` ab. Nach dem Eintragen kurz bestä
    `entwurf` mit `specPath`. Dem Nutzer den Entwurf zur Abnahme vorlegen.
 2. **Erst nach Abnahme im Chat** → `freigegeben`. Vorher keine Tests, kein Code.
 3. Tests → Code → `version` + `changelog` in `game.json` → `npm run lint`, `npm test`,
-   `npm run test:e2e:changed` → PR → Merge nur auf Zuruf → `npm run test:prod:changed`.
+   `npm run test:smoke` → PR → Merge nur auf Zuruf → `npm run test:prod:smoke`.
 4. Nach dem Merge → `umgesetzt` mit `prUrl`.
 
 ## #mattis
