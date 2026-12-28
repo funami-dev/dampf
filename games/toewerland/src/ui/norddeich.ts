@@ -90,6 +90,10 @@ export function createNorddeich(o: { layer: HTMLElement; onToggle: () => void })
   };
 
   return {
+    /** Breite (px), die die offenen Kästen rechts belegen; eingeklappt 0 */
+    reserved(): number {
+      return folded ? 0 : Math.min(300, window.innerWidth - 12) + 12;
+    },
     setActive(on: boolean) {
       panel.hidden = !on;
       toggle.textContent = on ? "🏝 Juist" : "⚓ Norddeich";

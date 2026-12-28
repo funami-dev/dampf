@@ -10,8 +10,17 @@
   "status": "published",
   "order": 130,
   "addedAt": "2026-12-20",
-  "version": "0.19.1",
+  "version": "0.19.2",
   "changelog": [
+    {
+      "version": "0.19.2",
+      "date": "2026-12-27",
+      "time": "21:45",
+      "items": [
+        "In Norddeich liegt das Fahrwasser jetzt frei neben der Abfahrtstafel.",
+        "So siehst du die Schiffe den ganzen Weg bis zum Hafen."
+      ]
+    },
     {
       "version": "0.19.1",
       "date": "2026-12-27",

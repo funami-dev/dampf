@@ -790,6 +790,8 @@ dazu Infos zu Fährzeiten, Touristen und Güterverkehr per Schiff.
 - **Ansicht (0.19.1):** Start mit Fahrwasser, Hafen und Ort; weiter herauszoomen als auf Juist,
   bis die ganze Norddeich-Karte zu sehen ist. Die Kästen lassen sich mit „📋 Tafel ausblenden“
   einklappen (auf schmalen Bildschirmen erst eingeklappt), damit Hafen und Fahrwasser frei sind.
+  Seit 0.19.2 rückt die Startansicht so, dass das ganze Fahrwasser links neben den offenen Kästen
+  liegt; reicht der Platz nicht, startet sie eine Stufe weiter herausgezoomt.
 - **Touristen-Kasten:** wartende Gäste und Einheimische (getrennt; Tagesgäste, sobald es sie im
   Spiel gibt), wie viele heute
   noch einen Platz bekommen und wie viele heute schon abgesagt haben; Hinweis, wenn die Plätze
