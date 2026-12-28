@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { listedGames, loadManifests } from "../packages/game-kit/src/node.ts";
 import { expectNoErrors, trackErrors } from "./helpers.ts";
 
 /**
  * Smoke-Tests (Spec 001, BUILD-AK-16): schnell, für jedes Spiel und die Startseite.
- * Laufen beim vollen Lauf und bei gemeinsamem Code mit, nicht bei einzelnen Spielen.
+ * Laufen vor jedem Push und nach jedem Merge (BUILD-AK-17), dazu im wöchentlichen vollen Lauf.
  */
 const games = listedGames(loadManifests(fileURLToPath(new URL("../games/", import.meta.url))));
 
@@ -16,6 +17,16 @@ test("SMOKE: Startseite listet alle Spiele ohne Fehler", async ({ page }) => {
   await expect(cards).toHaveCount(games.length);
   for (const g of games) await expect(cards.filter({ hasText: g.title }).first()).toBeVisible();
   await expectNoErrors(errors);
+});
+
+test("SMOKE: neuestes Magazin-Heft ist als PDF erreichbar", async ({ request }) => {
+  const ausgaben = JSON.parse(
+    readFileSync(new URL("../magazin/ausgaben.json", import.meta.url), "utf8"),
+  ) as { nr: number }[];
+  const nr = Math.max(...ausgaben.map((a) => a.nr));
+  const res = await request.get(`/magazin/dampf-${String(nr).padStart(2, "0")}.pdf`);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("application/pdf");
 });
 
 for (const g of games) {

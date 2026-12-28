@@ -3,14 +3,14 @@
 - Sprache im Projekt: Deutsch (Specs, UI-Texte, Antworten). Commit-Messages auf Englisch.
 - Spec-driven arbeiten: erst `specs/` anpassen und abnehmen lassen, dann Tests, dann Code
   (siehe `specs/README.md`).
-- **Getestet wird nur der geänderte Bereich:** Vor jedem Push `npm run lint`, `npm test` und
-  `npm run test:e2e:changed` – das sind nur die E2E-Tests der geänderten Spiele (bei `game.json`
-  auch die Startseite), keine Tests anderer Spiele; nur Doku → keine E2E-Tests. Nur bei
-  gemeinsamem Code (game-kit, Portal, Server, Skripte, Konfiguration) läuft automatisch alles
-  (Spec 001). Den vollen Lauf `npm run test:e2e` nur auf Wunsch des Nutzers.
+- **Schnell testen (Spec 001, BUILD-AK-17):** Vor jedem Push nur `npm run lint`, `npm test` und
+  `npm run test:smoke` (Smoke-Tests, nur Desktop, 1–2 Minuten) – auch bei gemeinsamem Code; nur
+  Doku → kein `test:smoke`. Keine E2E-Tests einzelner Spiele vor dem Push. Der volle Lauf
+  `npm run test:e2e` läuft einmal pro Woche als geplante Aufgabe (BUILD-AK-18) und sonst nur auf
+  Wunsch des Nutzers. Neue E2E-Tests für neue Funktionen trotzdem schreiben – sie laufen im
+  Wochenlauf.
 - **Production prüfen:** Nach jedem Merge nach `master` die Live-Seite https://dampf.vercel.app
-  prüfen, sobald der Vercel-Deploy durch ist: `npm run test:prod:changed` (nur was der Merge
-  geändert hat). Ist die Domain aus der Umgebung nicht erreichbar, den Nutzer darauf hinweisen,
+  prüfen, sobald der Vercel-Deploy durch ist: `npm run test:prod:smoke`. Ist die Domain aus der Umgebung nicht erreichbar, den Nutzer darauf hinweisen,
   statt die Prüfung stillschweigend zu überspringen.
 - **Vorschau (Spec 003):** Neue Spiele zuerst mit `status: "draft"` in einen PR; den
   Vorschau-Link (Kommentar des Vercel-Bots im PR) dem Nutzer nennen. In der Vorschau stehen
@@ -46,5 +46,5 @@
 - **Ablauf:** Der Nutzer entscheidet im Chat. Spec ändern (Feedback-IDs vermerken) → Status
   `entwurf` mit `specPath`; erst nach Abnahme im Chat `freigegeben` mit
   `approvedBy` = „Nutzer im Chat“ + Session-Link; dann Tests, Code, Version/Changelog, PR, Merge
-  auf Zuruf, `test:prod`; nach dem Merge `umgesetzt` mit `prUrl`. Lob, Spam, Duplikate →
+  auf Zuruf, `test:prod:smoke`; nach dem Merge `umgesetzt` mit `prUrl`. Lob, Spam, Duplikate →
   `archiviert`; Ablehnung mit Grund → `abgelehnt`.

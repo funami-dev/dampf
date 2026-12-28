@@ -48,7 +48,7 @@ entscheidet, und danach geht es weiter wie immer: Spec → Abnahme → Tests →
 4. **Sichten und entscheiden:** Auf Wunsch zeigt Claude die Liste; der Nutzer entscheidet im
    Chat (z. B. „3 und 7 umsetzen, 5 ist Spam“).
 5. **Umsetzen:** Claude ändert die Spec, der Nutzer nimmt sie ab, danach Tests, Code,
-   Version/Changelog, PR, Merge auf Zuruf, `test:prod` – wie in CLAUDE.md.
+   Version/Changelog, PR, Merge auf Zuruf, `test:prod:smoke` – wie in CLAUDE.md.
 
 ## Status-Lebenszyklus eines Feedbacks
 
@@ -292,7 +292,7 @@ unterschieben will, soll auffallen und gar nicht erst in der normalen Liste land
   2. Der Nutzer nimmt die Spec im Chat ab → `freigegeben` mit `approvedBy` = „Nutzer im Chat“ +
      Session-Link.
   3. Danach der normale Ablauf aus CLAUDE.md: Tests → Code → `version`/`changelog` → PR → Merge
-     auf Zuruf → `test:prod`.
+     auf Zuruf → `test:prod:smoke`.
   4. Nach dem Merge → `umgesetzt` mit `prUrl`.
 - **Lob, Spam, Duplikate** → `archiviert` (Duplikate mit `duplicateOf`); Ablehnung mit Grund
   → `abgelehnt`.
