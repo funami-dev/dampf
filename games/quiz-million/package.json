@@ -1,0 +1,16 @@
+{
+  "name": "@dampf/quiz-million",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dampf/game-kit": "*"
+  },
+  "devDependencies": {
+    "vite": "^8.3.5"
+  }
+}
