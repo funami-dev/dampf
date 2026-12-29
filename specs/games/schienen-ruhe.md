@@ -21,20 +21,38 @@ gemütlichen **Holz-Innenraum** wie in einem alten Wohnabteil:
   ihre Dampfwolken und die Schienen bis zum Horizont. In Kurven sieht man die Lok von der Seite.
 - **Dampf:** Die Lok stößt im Takt Dampf aus. Er zieht am Wagen vorbei und wird bei Kälte dichter
   und weißer. Nachts leuchtet die Feuerbüchse orange.
-- **Sims / Außenplattform** hinten: eine kleine Plattform mit Geländer. Dort steht man draußen,
-  hört den Wind lauter und sieht die Schienen hinter sich verschwinden.
+- **Hintere Plattform:** eine kleine Plattform mit Geländer. Dort steht man draußen, hört den Wind
+  lauter und sieht die Schienen hinter sich verschwinden.
+- **Außensims** vorne: ein schmaler Laufsteg mit Geländer, der über den Tender zur Lok führt.
 - **Einrichtung:** Sessel, kleiner Tisch, Ofen, Teekessel, Pflanze, Lampe, Bücherregal, Decke,
   Plattenspieler.
 
 ## Blickpunkte und Umschauen (POV)
 
-- Man ist immer in der **Ich-Sicht** (POV). Es gibt **5 Plätze**: vorne, hinten, links, rechts
-  (jeweils am Fenster) und draußen auf dem Sims. Zwischen den Plätzen wechselt man mit einer
-  **sanften Kamerafahrt** (etwa 1,5 Sekunden): per Antippen von Pfeilen, Antippen eines Fensters
-  oder mit den Tasten 1–5.
+- Man ist immer in der **Ich-Sicht** (POV). Es gibt **7 Plätze**:
+  1. vorne, 2. hinten, 3. links, 4. rechts (jeweils am Fenster im Salonwagen),
+  2. **hintere Plattform** (draußen am Wagenende),
+  3. **Außensims** (vorne draußen: schmaler Laufsteg mit Geländer am Tender entlang),
+  4. **Führerstand der Lok**.
+- **In die Lok nur über den Sims** (Nachtrag im Chat, 29.12.2026): Der Weg führt immer Salon →
+  Außensims → Führerstand und zurück. Auf dem Sims kann man **stehen bleiben und schauen**.
+  **Herunterfallen ist unmöglich**: Der Blick bleibt innerhalb des Geländers, es gibt keine
+  Bewegung über den Rand.
+- Zwischen den Plätzen wechselt man mit einer **sanften Kamerafahrt** (etwa 1,5 Sekunden): per
+  Antippen von Pfeilen bzw. Türen oder mit den Tasten 1–7. Ein Sprung zur Lok von innen läuft
+  automatisch über den Sims.
 - An jedem Platz kann man sich **frei umschauen**: Maus ziehen oder Wischen, Tastatur Pfeiltasten.
   Der Blick wird sanft abgebremst, nichts ruckelt.
 - **Kein freies Herumlaufen**: Das ist einfacher auf dem Handy, und man kann nicht hängen bleiben.
+
+## Führerstand der Lok
+
+- Offener Führerstand mit Kessel-Rückwand, Feuertür, Manometern, Wasserstandsglas und Kohle im
+  Tender. Der Blick geht nach vorne an der Lok entlang oder zur Seite hinaus.
+- **Kohle nachlegen:** Die Feuertür geht auf, das Feuer leuchtet heller, die Rauchfahne wird kurz
+  dunkler. Die Geschwindigkeit ändert sich nicht.
+- **Pfeife ziehen:** Dampfpfiff, aus der Nähe kräftig, aber nicht schrill.
+- Hier ist es **am lautesten**: Fauchen des Feuers, Zischen, Stampfen der Maschine.
 
 ## Kleine Dinge im Innenraum
 
@@ -77,7 +95,8 @@ Ruhige Handgriffe ohne Aufgabe oder Belohnung. Jeder hat ein eigenes, leises Ger
   -untergang mit warmem Licht, Sterne und Mond in der Nacht, Lichter im Dorf und die Lampe im
   Abteil leuchten dann.
 - **Wetter:** Es wechselt zufällig und sanft alle paar Minuten: sonnig, bewölkt, Nebel,
-  Nieselregen, Regen (Tropfen laufen über die Scheiben), Schnee (nur im Winter), leises Gewitter
+  Nieselregen, Regen (Tropfen laufen über die Scheiben), **Sturm** (starker Wind, Bäume biegen sich,
+  Regen fällt schräg), Schnee (nur im Winter), leises Gewitter
   mit fernem, gedämpftem Donner. Es gibt keine grellen Blitze und keine lauten Knalle.
 - **Jahreszeit:** Bei jedem Start zufällig: Frühling (Blüten), Sommer (sattes Grün), Herbst (bunte
   Blätter, die fallen), Winter (Schnee auf Bäumen und Dächern). Während der Fahrt wechselt die
@@ -91,7 +110,10 @@ Ruhige Handgriffe ohne Aufgabe oder Belohnung. Jeder hat ein eigenes, leises Ger
   Quietschen in Kurven, hohler Klang auf Brücken, dumpfer im Tunnel.
 - **Dampflok:** gleichmäßiges „tschuff … tschuff“ im Takt der Räder, Zischen von Dampf, ab und zu
   ein gedämpfter Dampfpfiff vor Bahnübergängen, Tunneln und Dörfern.
-- **Außen:** Wind (draußen auf dem Sims lauter), Regen auf dem Dach, Vögel am Tag, Grillen am
+- **Draußen lauter** (Plattform, Sims, Führerstand): Räder, Dampf und Schienen sind dort deutlich
+  lauter als im Salon, ebenso Regen und Sturm. Im Salon klingt alles gedämpft, beim offenen Fenster
+  etwas lauter.
+- **Außen:** Wind, Regen auf dem Dach, Vögel am Tag, Grillen am
   Sommerabend, Möwen an der Küste.
 - **Innen:** Knistern im Ofen, Uhr-Ticken, Tasse und Teekessel.
 - **Lautstärke** getrennt für Fahrt, Natur und Musik; „Stumm“-Knopf. Der Ton startet erst nach dem
@@ -103,7 +125,7 @@ Ruhige Handgriffe ohne Aufgabe oder Belohnung. Jeder hat ein eigenes, leises Ger
 | Aktion            | Maus / Touch                                  | Tastatur           |
 | ----------------- | --------------------------------------------- | ------------------ |
 | Umschauen         | ziehen / wischen                              | Pfeiltasten        |
-| Platz wechseln    | Pfeil oder Fenster antippen                   | 1–5                |
+| Platz wechseln    | Pfeil oder Tür antippen                       | 1–7                |
 | Ding benutzen     | Gegenstand antippen                           | E (zeigt auf Ding) |
 | Menü / Lautstärke | ⚙️-Knopf                                      | Esc                |
 | Ruhe-Modus        | Knopf „Nur schauen“ (blendet alle Knöpfe aus) | H                  |
@@ -131,15 +153,20 @@ zuerst mit `status: "draft"` in einen PR (Spec 003).
   lange Fahrt vor; Dorf, Brücke und Tunnel liegen nie auf derselben Stelle übereinander.
 - **SR-AK-05** Tageszeit: 24 Minuten = 1 Tag; Sonnenstand, Licht und Nacht passen zur Uhrzeit.
 - **SR-AK-06** Wetter wechselt zufällig und sanft (Übergänge, keine Sprünge); Schnee nur im
-  Winter; Gewitter ohne grelle Blitze.
+  Winter; Sturm mit stärkerem Wind und schrägem Regen; Gewitter ohne grelle Blitze.
 - **SR-AK-07** Jahreszeit ist beim Start zufällig und wechselt etwa alle 30 Minuten zur nächsten.
-- **SR-AK-08** Plätze: 5 Blickpunkte (vorne, hinten, links, rechts, Sims), sanfter Wechsel;
+- **SR-AK-08** Plätze: 7 Blickpunkte (4 Fenster, hintere Plattform, Außensims, Führerstand),
+  sanfter Wechsel; der Weg zum Führerstand führt immer über den Außensims; die Kamera verlässt
+  draußen nie den Bereich innerhalb des Geländers;
   Umschauen an jedem Platz mit Maus, Touch und Tastatur.
 - **SR-AK-09** Innenraum: Tee, Ofen, Pflanze, Lampe, Fenster, Decke, Plattenspieler und Buch lassen
   sich benutzen und ändern sichtbar ihren Zustand.
 - **SR-AK-10** Klang per Web Audio: Schienen- und Dampf-Rhythmus passend zur Geschwindigkeit, getrennte
-  Lautstärken, Stumm; Fenster offen bzw. Sims = Außengeräusche lauter.
-- **SR-AK-11** (E2E Desktop) Fahrt startet, Fahrzeug bewegt sich, Platz wechseln (Taste 1–5),
+  Lautstärken, Stumm; Fenster offen = lauter, draußen (Plattform, Sims, Führerstand) deutlich lauter,
+  auch Regen und Sturm.
+- **SR-AK-13** Führerstand: Kohle nachlegen (Feuer heller, Geschwindigkeit gleich) und Pfeife ziehen
+  (Pfiff) funktionieren.
+- **SR-AK-11** (E2E Desktop) Fahrt startet, Fahrzeug bewegt sich, Platz wechseln (Taste 1–7),
   umschauen, Tee kochen, Lampe an; neue Abschnitte entstehen vor dem Fahrzeug, keine Fehler.
 - **SR-AK-12** (E2E Mobile 375×667) Wischen zum Umschauen, Plätze per Antippen, Knöpfe sichtbar
   und bedienbar; „Nur schauen“ blendet sie aus und wieder ein.
