@@ -52,17 +52,21 @@
 .sr-dinge,
 .sr-orte {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  pointer-events: auto;
 }
 .sr-leiste {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
 }
 .sr-orte {
-  flex: 1;
+  flex: 1 1 auto;
+}
+.sr-leiste > .sr-knopf {
+  pointer-events: auto;
 }
 .sr-ort,
 .sr-knopf,
@@ -158,8 +162,20 @@
   padding: 4px 6px;
 }
 @media (max-width: 560px) {
-  .sr-ort {
-    padding: 6px 9px;
+  .sr-unten {
+    gap: 5px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  }
+  .sr-dinge,
+  .sr-orte,
+  .sr-leiste {
+    gap: 5px;
+  }
+  .sr-ort,
+  .sr-knopf,
+  .sr-ding {
+    padding: 5px 9px;
+    font-size: 12.5px;
   }
   .sr-ort span {
     display: none;

@@ -10,8 +10,14 @@
   "status": "draft",
   "order": 150,
   "addedAt": "2026-12-29",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "changelog": [
+    {
+      "version": "0.1.1",
+      "date": "2026-12-29",
+      "time": "19:00",
+      "items": ["Auf dem Handy sind jetzt alle Plätze und Knöpfe zu sehen"]
+    },
     {
       "version": "0.1.0",
       "date": "2026-12-29",

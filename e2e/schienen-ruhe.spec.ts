@@ -165,6 +165,12 @@ test("SR-AK-12: Fahrt am Handy – tippen, wischen, alles im Bild", async ({ pag
   const errors = trackErrors(page);
   await einsteigen(page);
   const vp = page.viewportSize()!;
+  // alle Plätze und Dinge liegen ganz im Bild (nichts versteckt hinter dem Rand)
+  for (const b of await page.locator(".sr-unten button").all()) {
+    const r = (await b.boundingBox())!;
+    expect(r.x).toBeGreaterThanOrEqual(0);
+    expect(r.x + r.width).toBeLessThanOrEqual(vp.width);
+  }
   for (const name of ["Vorne", "Lok", "Nur schauen"]) {
     const box = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(vp.height);
