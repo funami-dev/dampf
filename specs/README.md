@@ -36,3 +36,4 @@ Dieses Repo wird **spec-driven** entwickelt:
 | [games/knobel-insel.md](games/knobel-insel.md)     | Spiel 12: Knobel-Insel (Algorithmus-Rätsel)             | Abgenommen |
 | [games/toewerland.md](games/toewerland.md)         | Spiel 13: Töwerland (Aufbauspiel Juist)                 | Abgenommen |
 | [games/quiz-million.md](games/quiz-million.md)     | Spiel 14: Quiz-Million (Quiz für Kinder)                | Umgesetzt  |
+| [games/schienen-ruhe.md](games/schienen-ruhe.md)   | Spiel 15: Schienen-Ruhe (ruhige 3D-Zugfahrt, ASMR)      | Entwurf    |
