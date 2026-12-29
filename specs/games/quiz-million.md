@@ -1,6 +1,6 @@
 # Spiel: Quiz-Million
 
-**Status:** Abgenommen (29.12.2026)
+**Status:** Umgesetzt (veröffentlicht 29.12.2026 auf Zuruf)
 **Slug:** `quiz-million`
 **Name:** „Quiz-Million“ (Arbeitstitel)
 

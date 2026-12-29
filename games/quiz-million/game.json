@@ -7,11 +7,17 @@
     "keyboard": true,
     "touch": true
   },
-  "status": "draft",
+  "status": "published",
   "order": 140,
   "addedAt": "2026-12-29",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-29",
+      "time": "12:34",
+      "items": ["Quiz-Million ist da: Spiel mit Professor Uhu um die Million – mit Spielgeld!"]
+    },
     {
       "version": "0.1.0",
       "date": "2026-12-29",
