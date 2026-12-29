@@ -1,23 +1,26 @@
 # Spiel: Schienen-Ruhe
 
-**Status:** Entwurf
+**Status:** Abgenommen (29.12.2026)
 **Slug:** `schienen-ruhe`
 **Name:** „Schienen-Ruhe“ (Arbeitstitel)
 
 ## Zweck
 
-Eine ruhige **3D-Fahrt zum Entspannen** (ASMR-Stil), Wunsch des Nutzers im Chat (29.12.2026).
-Man sitzt in einem kleinen, gemütlichen **Schienenfahrzeug** und fährt langsam und endlos durch eine
+Eine ruhige **3D-Fahrt zum Entspannen** (ASMR-Stil) **für alle Altersgruppen**, Wunsch des Nutzers
+im Chat (29.12.2026). Man sitzt im gemütlichen Salonwagen eines kleinen **Dampfzugs** und fährt langsam und endlos durch eine
 zufällig erzeugte Landschaft. Man kann nicht aussteigen, nicht schneller oder langsamer fahren
 und nicht verlieren. Es gibt **kein Ziel, keine Punkte, keinen Zeitdruck**. Man schaut aus dem
 Fenster, hört die Schienen und erledigt kleine Dinge im Innenraum.
 
 ## Das Fahrzeug
 
-Ein kleiner, gemütlicher Triebwagen mit **Holz-Innenraum** (wie ein altes Wohnabteil):
+Eine kleine **Dampflok mit Tender** zieht **einen Salonwagen**. Man ist im Salonwagen, einem
+gemütlichen **Holz-Innenraum** wie in einem alten Wohnabteil:
 
-- **Fenster** nach **vorne, hinten, links und rechts** (vorne mit Blick über die Schienen bis zum
-  Horizont).
+- **Fenster** nach **vorne, hinten, links und rechts**. Vorne sieht man über den Tender auf die Lok,
+  ihre Dampfwolken und die Schienen bis zum Horizont. In Kurven sieht man die Lok von der Seite.
+- **Dampf:** Die Lok stößt im Takt Dampf aus. Er zieht am Wagen vorbei und wird bei Kälte dichter
+  und weißer. Nachts leuchtet die Feuerbüchse orange.
 - **Sims / Außenplattform** hinten: eine kleine Plattform mit Geländer. Dort steht man draußen,
   hört den Wind lauter und sieht die Schienen hinter sich verschwinden.
 - **Einrichtung:** Sessel, kleiner Tisch, Ofen, Teekessel, Pflanze, Lampe, Bücherregal, Decke,
@@ -56,10 +59,17 @@ Ruhige Handgriffe ohne Aufgabe oder Belohnung. Jeder hat ein eigenes, leises Ger
 - **Landschaften**, die fließend ineinander übergehen (alle paar Minuten eine neue):
   Wiesen mit Blumen, Wald, Felder mit Heuballen, Hügel, ein See oder die Küste, kleines Dorf mit
   Bahnhof (man fährt langsam durch, ohne anzuhalten), Brücke über einen Fluss, kurzer Tunnel.
-- **Kleine Dinge am Rand:** Kühe und Schafe, Vögel, ein winkender Mensch am Bahnübergang,
+- **Kleine Dinge am Rand:** Kühe und Schafe, Vögel, eine Person am Bahnübergang (einfache Silhouette),
   Windräder, Leuchtturm an der Küste, Laternen im Dorf.
 - **Horizont:** Ferne Berge, Hügel oder Meer, dazu Nebel in der Ferne, damit die Welt nicht am
   Rand aufhört.
+
+## Stil
+
+- **Ruhig und erwachsen, nicht kindlich:** gedeckte, natürliche Farben, weiches Licht, Low-Poly
+  ohne Comic-Look. Keine Figuren mit Gesichtern, keine Sprechblasen, keine Emoji im Spiel, keine
+  Belohnungen und keine Effekte wie Konfetti.
+- Texte sind kurz und sachlich (Buch, Menü, Hinweise).
 
 ## Tageszeit, Wetter und Jahreszeit (zufällig)
 
@@ -79,7 +89,8 @@ Ruhige Handgriffe ohne Aufgabe oder Belohnung. Jeder hat ein eigenes, leises Ger
 - Alles per **Web Audio** erzeugt, keine Audiodateien.
 - **Schienen:** das gleichmäßige „ta-tamm … ta-tamm“ der Schienenstöße, leichtes Rollen und
   Quietschen in Kurven, hohler Klang auf Brücken, dumpfer im Tunnel.
-- **Lok:** leises Brummen des Motors, ab und zu ein sanfter Pfiff vor Bahnübergängen und Dörfern.
+- **Dampflok:** gleichmäßiges „tschuff … tschuff“ im Takt der Räder, Zischen von Dampf, ab und zu
+  ein gedämpfter Dampfpfiff vor Bahnübergängen, Tunneln und Dörfern.
 - **Außen:** Wind (draußen auf dem Sims lauter), Regen auf dem Dach, Vögel am Tag, Grillen am
   Sommerabend, Möwen an der Küste.
 - **Innen:** Knistern im Ofen, Uhr-Ticken, Tasse und Teekessel.
@@ -89,13 +100,13 @@ Ruhige Handgriffe ohne Aufgabe oder Belohnung. Jeder hat ein eigenes, leises Ger
 
 ## Bedienung
 
-| Aktion            | Maus / Touch                                     | Tastatur           |
-| ----------------- | ------------------------------------------------ | ------------------ |
-| Umschauen         | ziehen / wischen                                 | Pfeiltasten        |
-| Platz wechseln    | Pfeil oder Fenster antippen                      | 1–5                |
-| Ding benutzen     | Gegenstand antippen                              | E (zeigt auf Ding) |
-| Menü / Lautstärke | ⚙️-Knopf                                         | Esc                |
-| Ruhe-Modus        | Knopf „🌙 Nur schauen“ (blendet alle Knöpfe aus) | H                  |
+| Aktion            | Maus / Touch                                  | Tastatur           |
+| ----------------- | --------------------------------------------- | ------------------ |
+| Umschauen         | ziehen / wischen                              | Pfeiltasten        |
+| Platz wechseln    | Pfeil oder Fenster antippen                   | 1–5                |
+| Ding benutzen     | Gegenstand antippen                           | E (zeigt auf Ding) |
+| Menü / Lautstärke | ⚙️-Knopf                                      | Esc                |
+| Ruhe-Modus        | Knopf „Nur schauen“ (blendet alle Knöpfe aus) | H                  |
 
 Alle Bedienelemente liegen im sicheren Bereich (MANIFEST-AK-08). Fokusverlust dämpft den Ton, die
 Fahrt läuft aber weiter. Ein Pausieren ist nicht nötig, weil nichts passieren kann.
@@ -126,7 +137,7 @@ zuerst mit `status: "draft"` in einen PR (Spec 003).
   Umschauen an jedem Platz mit Maus, Touch und Tastatur.
 - **SR-AK-09** Innenraum: Tee, Ofen, Pflanze, Lampe, Fenster, Decke, Plattenspieler und Buch lassen
   sich benutzen und ändern sichtbar ihren Zustand.
-- **SR-AK-10** Klang per Web Audio: Schienenrhythmus passend zur Geschwindigkeit, getrennte
+- **SR-AK-10** Klang per Web Audio: Schienen- und Dampf-Rhythmus passend zur Geschwindigkeit, getrennte
   Lautstärken, Stumm; Fenster offen bzw. Sims = Außengeräusche lauter.
 - **SR-AK-11** (E2E Desktop) Fahrt startet, Fahrzeug bewegt sich, Platz wechseln (Taste 1–5),
   umschauen, Tee kochen, Lampe an; neue Abschnitte entstehen vor dem Fahrzeug, keine Fehler.
@@ -138,10 +149,7 @@ zuerst mit `status: "draft"` in einen PR (Spec 003).
 - Kein Aussteigen, kein Ziel, keine Punkte, kein Verlieren, keine Geschwindigkeitswahl, keine
   Fahrgäste, keine Audiodateien, keine echten Orte oder Bahnmarken.
 
-## Offene Punkte (zur Abnahme)
+## Entscheidungen (im Chat, 29.12.2026)
 
-1. **Name:** „Schienen-Ruhe“, „Gleisträume“, „Langsamer Zug“ oder ein eigener Vorschlag?
-2. **Fahrzeug:** gemütlicher Triebwagen (Vorschlag) oder eine kleine Dampflok mit einem Wagen
-   dahinter (dann Dampfwolken und Dampf-Pfeife)?
-3. **Altersgruppe:** für alle (Vorschlag) oder speziell für Kinder?
-4. **Tageslänge:** 24 Minuten pro Tag (Vorschlag) oder langsamer, z. B. 1 Stunde?
+- Abgenommen mit diesen Vorgaben: **Dampflok** statt Triebwagen, für **alle** Altersgruppen,
+  **keine kindlichen Elemente**. Name „Schienen-Ruhe“ und 24 Minuten pro Tag wie vorgeschlagen.
