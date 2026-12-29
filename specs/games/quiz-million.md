@@ -1,6 +1,6 @@
 # Spiel: Quiz-Million
 
-**Status:** Entwurf
+**Status:** Grundspec abgenommen (29.12.2026); Abschnitt „Themen und Fragenkatalog“ im Entwurf
 **Slug:** `quiz-million`
 **Name:** „Quiz-Million“ (Arbeitstitel)
 
@@ -153,9 +153,76 @@ Verteilung, Fragenauswahl mit Seed) als reines TypeScript, testbar. Neues Spiel 
 - Kein Telefonjoker, keine Zeitbegrenzung, kein Sound, keine Bestenliste online, kein
   Mehrspieler, keine Bilder oder Musik aus den Mario-Filmen, kein echtes Geld.
 
-## Offene Punkte (zur Abnahme)
+## Entscheidungen (im Chat, 29.12.2026)
 
-1. **Name:** „Quiz-Million“ oder z. B. „Professor Uhus Millionen-Quiz“, „Die Million-Leiter“?
-2. **Mario-Anteil in der Mischung:** jede vierte Frage (Vorschlag) – oder mehr?
-3. **Dritter Joker?** z. B. „Frag Professor Uhu“ (gibt einen Tipp statt der Antwort) – oder bei
-   zwei Jokern bleiben?
+- Grundspec abgenommen; Name „Quiz-Million“; Mario-Anteil in der Mischung jede vierte Frage;
+  zwei Joker (50:50 und Publikum), kein dritter Joker.
+
+## Themen und Fragenkatalog (Entwurf)
+
+### Allgemeinwissen: 12 Themen
+
+Jedes Thema bekommt **mindestens 25 Fragen**, verteilt auf die Stufen 1–5 (je Thema und Stufe
+4–6 Fragen). Zusammen mindestens 300 Fragen, je Stufe mindestens 60.
+
+| Thema                          | Was drankommt                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------------- |
+| 🐾 Tiere                       | Haustiere, Bauernhof, Wald, Meer, Dinosaurier, Tierbabys, Rekorde (schnellstes, größtes Tier) |
+| 🌳 Natur und Wetter            | Bäume und Blumen, Jahreszeiten, Wetter, Wasser, Vulkane, Steine                               |
+| 🫀 Mein Körper                 | Sinne, Knochen, Zähne, Herz, gesundes Essen, Schlaf                                           |
+| 🚀 Weltall                     | Sonne, Mond, Planeten, Sterne, Astronauten, Raketen                                           |
+| 🇩🇪 Deutschland                 | Bundesländer, Städte, Flüsse, Berge, Inseln, Feiertage, Bräuche                               |
+| 🌍 Welt                        | Kontinente, Länder und Hauptstädte (bekannte), Flaggen in Worten, Sprachen, Bauwerke          |
+| ⚽ Sport und Spiel             | Ballsportarten, Olympische Spiele, Regeln, Brettspiele, Spielplatz                            |
+| 🍎 Essen und Trinken           | Obst, Gemüse, woher kommt was, Gerichte aus aller Welt, Backen                                |
+| 🔤 Sprache und Wörter          | Wortarten, Gegenteile, Redewendungen, Buchstaben, Reime, Wörter aus anderen Sprachen          |
+| 🔢 Rechnen und Formen          | Kopfrechnen, Uhr, Geld, Maße (m, kg, l), Formen, Muster                                       |
+| 🎵 Musik und Kunst             | Instrumente, Noten, Farben mischen, berühmte Bilder (in Worten), Tanz                         |
+| 📚 Geschichten und Erfindungen | Märchen, Kinderbuch-Klassiker, Ritter und Burgen, Erfindungen (Rad, Telefon, Glühbirne)       |
+
+### Mario-Filme: 75 Fragen
+
+Je Stufe mindestens 15 Fragen, verteilt auf:
+
+| Bereich                             | Was drankommt                                                                 | Anteil |
+| ----------------------------------- | ----------------------------------------------------------------------------- | ------ |
+| 🍄 Figuren                          | Mario, Luigi, Prinzessin Peach, Toad, Bowser, Kamek, Donkey Kong, Lumalee …   | ~25    |
+| 🏰 Orte                             | Brooklyn, Pilz-Königreich, Dschungel-Königreich, Bowsers Reich                | ~15    |
+| 🎬 Handlung des ersten Films (2023) | wie Mario und Luigi ins Pilz-Königreich kommen, Training, Kart-Rennen, Finale | ~20    |
+| ⭐ Gegenstände und Kräfte           | Pilze, Sterne, Anzüge und Kräfte aus dem Film, Karts                          | ~10    |
+| 🌌 Der zweite Film (2026)           | nur geprüfte Fakten (siehe unten)                                             | ~5     |
+
+- **Quelle:** Fakten zu Handlung, Figuren und Orten werden beim Schreiben mit den
+  Wikipedia-Artikeln zu den Filmen abgeglichen (de.wikipedia.org). Fragen zum zweiten Film nur zu
+  Dingen, die dort sicher stehen; fehlt etwas, gibt es weniger Fragen zum zweiten Film und dafür
+  mehr zu Figuren und zum ersten Film.
+- Deutsche Namen wie im deutschen Film (z. B. „Prinzessin Peach“, „Pilz-Königreich“).
+- Keine Fragen zu Synchronsprechern, Einspielergebnissen oder Produktionsdetails (zu weit weg von
+  der Zielgruppe).
+
+### Beispielfragen (zur Orientierung, richtige Antwort fett)
+
+| Stufe | Thema       | Frage                                                           | Antworten                                          |
+| ----- | ----------- | --------------------------------------------------------------- | -------------------------------------------------- |
+| 1     | Tiere       | Welches Tier gibt Milch, aus der Käse gemacht wird?             | **Kuh** · Pferd · Huhn · Hund                      |
+| 1     | Mario       | Wie heißt Marios Bruder?                                        | **Luigi** · Wario · Toad · Bowser                  |
+| 2     | Weltall     | Welcher Himmelskörper umkreist die Erde?                        | **der Mond** · die Sonne · der Mars · der Jupiter  |
+| 2     | Mario       | In welcher Stadt arbeiten Mario und Luigi im Film als Klempner? | **Brooklyn** · Berlin · Paris · Tokio              |
+| 3     | Deutschland | Welcher Fluss fließt durch Köln?                                | **der Rhein** · die Elbe · die Donau · die Weser   |
+| 3     | Mario       | Wer regiert im Film das Pilz-Königreich?                        | **Prinzessin Peach** · Toad · Bowser · Donkey Kong |
+| 4     | Mein Körper | Wie viele Zähne hat ein Erwachsener normalerweise?              | **32** · 20 · 28 · 40                              |
+| 4     | Mario       | Gegen wen kämpft Mario im Dschungel-Königreich in einer Arena?  | **Donkey Kong** · Bowser · Luigi · Kamek           |
+| 5     | Welt        | Wie heißt die Hauptstadt von Australien?                        | **Canberra** · Sydney · Melbourne · Perth          |
+| 5     | Mario       | Wie heißt der kleine blaue Stern, der in Bowsers Kerker sitzt?  | **Lumalee** · Kamek · Toadette · Twinkle           |
+
+Jede Frage im Katalog hat außerdem einen „Wusstest du?“-Satz, z. B. zur Kuh: „Für 1 Kilo Käse
+braucht man etwa 10 Liter Milch.“
+
+### Akzeptanzkriterien (Ergänzung)
+
+- **QM-AK-11** Jede Allgemein-Frage gehört zu einem der 12 Themen; je Thema mindestens 25 Fragen
+  und je Thema und Stufe mindestens 4.
+- **QM-AK-12** Jede Mario-Frage gehört zu einem der 5 Bereiche; je Stufe mindestens 15
+  Mario-Fragen; Fragen zum zweiten Film tragen eine Quellenangabe.
+- **QM-AK-13** In der „Mischung“ kommen in einem Spiel Fragen aus mindestens 6 verschiedenen
+  Themen vor.
