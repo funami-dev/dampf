@@ -1,6 +1,6 @@
 # Spiel: Quiz-Million
 
-**Status:** Grundspec abgenommen (29.12.2026); Abschnitt „Themen und Fragenkatalog“ im Entwurf
+**Status:** Abgenommen (29.12.2026)
 **Slug:** `quiz-million`
 **Name:** „Quiz-Million“ (Arbeitstitel)
 
@@ -77,7 +77,7 @@ durchgestrichen.
 - **Schwierigkeit:** jede Frage hat Stufe **1–5** (1 = sehr leicht, 5 = knifflig, aber für
   Kinder lösbar). Fragen 1–3 → Stufe 1, 4–6 → Stufe 2, 7–9 → Stufe 3, 10–12 → Stufe 4, 13–15 →
   Stufe 5.
-- **Umfang:** mindestens **300 Fragen Allgemeinwissen** und **75 Mario-Fragen**, in jeder Stufe
+- **Umfang:** mindestens **350 Fragen Allgemeinwissen** und **75 Mario-Fragen**, in jeder Stufe
   mindestens 50 bzw. 12, damit sich Fragen selten wiederholen.
 - **Keine Wiederholung:** In einem Spiel kommt keine Frage zweimal. Über mehrere Spiele merkt sich
   das Spiel (im Browser) die zuletzt gestellten Fragen und nimmt zuerst ungestellte.
@@ -130,7 +130,7 @@ Verteilung, Fragenauswahl mit Seed) als reines TypeScript, testbar. Neues Spiel 
   Antworten bekommen Stimmen; bei Stufe 1–2 liegt immer die richtige Antwort vorn; ab Frage 11
   liegt sie über viele Spiele in etwa 1 von 5 Fällen nicht vorn; nur einmal pro Spiel;
   deterministisch je Seed.
-- **QM-AK-05** Fragenkatalog: mindestens 300 Allgemein- und 75 Mario-Fragen; jede Frage hat
+- **QM-AK-05** Fragenkatalog: mindestens 350 Allgemein- und 75 Mario-Fragen; jede Frage hat
   Text, genau 4 verschiedene Antworten, genau eine richtige, Stufe 1–5, Thema und „Wusstest
   du?“-Satz; Mindestzahl je Stufe wie oben; keine doppelten Fragen.
 - **QM-AK-06** Fragenauswahl: Frage n hat die Stufe laut Tabelle; keine Frage zweimal in einem
@@ -160,25 +160,29 @@ Verteilung, Fragenauswahl mit Seed) als reines TypeScript, testbar. Neues Spiel 
 
 ## Themen und Fragenkatalog (Entwurf)
 
-### Allgemeinwissen: 12 Themen
+### Allgemeinwissen: 14 Themen
 
 Jedes Thema bekommt **mindestens 25 Fragen**, verteilt auf die Stufen 1–5 (je Thema und Stufe
-4–6 Fragen). Zusammen mindestens 300 Fragen, je Stufe mindestens 60.
+4–6 Fragen); „Körper und gesunde Ernährung“ mindestens 30. Zusammen mindestens 350 Fragen, je
+Stufe mindestens 70. Nachtrag im Chat (29.12.2026): Wunsch nach Fragen zu gesunder Ernährung und
+wie der Körper funktioniert, zu Minecraft und zu Flugzeugen.
 
-| Thema                          | Was drankommt                                                                                 |
-| ------------------------------ | --------------------------------------------------------------------------------------------- |
-| 🐾 Tiere                       | Haustiere, Bauernhof, Wald, Meer, Dinosaurier, Tierbabys, Rekorde (schnellstes, größtes Tier) |
-| 🌳 Natur und Wetter            | Bäume und Blumen, Jahreszeiten, Wetter, Wasser, Vulkane, Steine                               |
-| 🫀 Mein Körper                 | Sinne, Knochen, Zähne, Herz, gesundes Essen, Schlaf                                           |
-| 🚀 Weltall                     | Sonne, Mond, Planeten, Sterne, Astronauten, Raketen                                           |
-| 🇩🇪 Deutschland                 | Bundesländer, Städte, Flüsse, Berge, Inseln, Feiertage, Bräuche                               |
-| 🌍 Welt                        | Kontinente, Länder und Hauptstädte (bekannte), Flaggen in Worten, Sprachen, Bauwerke          |
-| ⚽ Sport und Spiel             | Ballsportarten, Olympische Spiele, Regeln, Brettspiele, Spielplatz                            |
-| 🍎 Essen und Trinken           | Obst, Gemüse, woher kommt was, Gerichte aus aller Welt, Backen                                |
-| 🔤 Sprache und Wörter          | Wortarten, Gegenteile, Redewendungen, Buchstaben, Reime, Wörter aus anderen Sprachen          |
-| 🔢 Rechnen und Formen          | Kopfrechnen, Uhr, Geld, Maße (m, kg, l), Formen, Muster                                       |
-| 🎵 Musik und Kunst             | Instrumente, Noten, Farben mischen, berühmte Bilder (in Worten), Tanz                         |
-| 📚 Geschichten und Erfindungen | Märchen, Kinderbuch-Klassiker, Ritter und Burgen, Erfindungen (Rad, Telefon, Glühbirne)       |
+| Thema                           | Was drankommt                                                                                                                                                   |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🐾 Tiere                        | Haustiere, Bauernhof, Wald, Meer, Dinosaurier, Tierbabys, Rekorde (schnellstes, größtes Tier)                                                                   |
+| 🌳 Natur und Wetter             | Bäume und Blumen, Jahreszeiten, Wetter, Wasser, Vulkane, Steine                                                                                                 |
+| 🫀 Körper und gesunde Ernährung | Sinne, Knochen, Muskeln, Zähne, Herz und Blut, Atmung, Verdauung, Vitamine, Ernährungspyramide, Trinken, Schlaf, Bewegung                                       |
+| 🚀 Weltall                      | Sonne, Mond, Planeten, Sterne, Astronauten, Raketen                                                                                                             |
+| 🇩🇪 Deutschland                  | Bundesländer, Städte, Flüsse, Berge, Inseln, Feiertage, Bräuche                                                                                                 |
+| 🌍 Welt                         | Kontinente, Länder und Hauptstädte (bekannte), Flaggen in Worten, Sprachen, Bauwerke                                                                            |
+| ⚽ Sport und Spiel              | Ballsportarten, Olympische Spiele, Regeln, Brettspiele, Spielplatz                                                                                              |
+| 🍎 Essen und Trinken            | Obst, Gemüse, woher kommt was, Gerichte aus aller Welt, Backen                                                                                                  |
+| 🔤 Sprache und Wörter           | Wortarten, Gegenteile, Redewendungen, Buchstaben, Reime, Wörter aus anderen Sprachen                                                                            |
+| 🔢 Rechnen und Formen           | Kopfrechnen, Uhr, Geld, Maße (m, kg, l), Formen, Muster                                                                                                         |
+| 🎵 Musik und Kunst              | Instrumente, Noten, Farben mischen, berühmte Bilder (in Worten), Tanz                                                                                           |
+| ✈️ Flugzeuge                    | Wie ein Flugzeug fliegt, Teile (Flügel, Cockpit, Triebwerk), Flughafen, Pilotinnen und Piloten, Hubschrauber, Geschichte (Gebrüder Wright, Lilienthal), Rekorde |
+| ⛏️ Minecraft                    | Blöcke, Werkzeuge, Craften, Tiere und Monster (Creeper, Zombie), Nether und End, Biome, Redstone – nur Text, keine Bilder oder Logos                            |
+| 📚 Geschichten und Erfindungen  | Märchen, Kinderbuch-Klassiker, Ritter und Burgen, Erfindungen (Rad, Telefon, Glühbirne)                                                                         |
 
 ### Mario-Filme: 75 Fragen
 
@@ -186,11 +190,11 @@ Je Stufe mindestens 15 Fragen, verteilt auf:
 
 | Bereich                             | Was drankommt                                                                 | Anteil |
 | ----------------------------------- | ----------------------------------------------------------------------------- | ------ |
-| 🍄 Figuren                          | Mario, Luigi, Prinzessin Peach, Toad, Bowser, Kamek, Donkey Kong, Lumalee …   | ~25    |
-| 🏰 Orte                             | Brooklyn, Pilz-Königreich, Dschungel-Königreich, Bowsers Reich                | ~15    |
+| 🍄 Figuren                          | Mario, Luigi, Prinzessin Peach, Toad, Bowser, Kamek, Donkey Kong, Lumalee …   | ~20    |
+| 🏰 Orte                             | Brooklyn, Pilz-Königreich, Dschungel-Königreich, Bowsers Reich                | ~10    |
 | 🎬 Handlung des ersten Films (2023) | wie Mario und Luigi ins Pilz-Königreich kommen, Training, Kart-Rennen, Finale | ~20    |
 | ⭐ Gegenstände und Kräfte           | Pilze, Sterne, Anzüge und Kräfte aus dem Film, Karts                          | ~10    |
-| 🌌 Der zweite Film (2026)           | nur geprüfte Fakten (siehe unten)                                             | ~5     |
+| 🌌 Der zweite Film (2026)           | nur geprüfte Fakten (siehe unten)                                             | ~10    |
 
 - **Quelle:** Fakten zu Handlung, Figuren und Orten werden beim Schreiben mit den
   Wikipedia-Artikeln zu den Filmen abgeglichen (de.wikipedia.org). Fragen zum zweiten Film nur zu
@@ -202,25 +206,26 @@ Je Stufe mindestens 15 Fragen, verteilt auf:
 
 ### Beispielfragen (zur Orientierung, richtige Antwort fett)
 
-| Stufe | Thema       | Frage                                                           | Antworten                                          |
-| ----- | ----------- | --------------------------------------------------------------- | -------------------------------------------------- |
-| 1     | Tiere       | Welches Tier gibt Milch, aus der Käse gemacht wird?             | **Kuh** · Pferd · Huhn · Hund                      |
-| 1     | Mario       | Wie heißt Marios Bruder?                                        | **Luigi** · Wario · Toad · Bowser                  |
-| 2     | Weltall     | Welcher Himmelskörper umkreist die Erde?                        | **der Mond** · die Sonne · der Mars · der Jupiter  |
-| 2     | Mario       | In welcher Stadt arbeiten Mario und Luigi im Film als Klempner? | **Brooklyn** · Berlin · Paris · Tokio              |
-| 3     | Deutschland | Welcher Fluss fließt durch Köln?                                | **der Rhein** · die Elbe · die Donau · die Weser   |
-| 3     | Mario       | Wer regiert im Film das Pilz-Königreich?                        | **Prinzessin Peach** · Toad · Bowser · Donkey Kong |
-| 4     | Mein Körper | Wie viele Zähne hat ein Erwachsener normalerweise?              | **32** · 20 · 28 · 40                              |
-| 4     | Mario       | Gegen wen kämpft Mario im Dschungel-Königreich in einer Arena?  | **Donkey Kong** · Bowser · Luigi · Kamek           |
-| 5     | Welt        | Wie heißt die Hauptstadt von Australien?                        | **Canberra** · Sydney · Melbourne · Perth          |
-| 5     | Mario       | Wie heißt der kleine blaue Stern, der in Bowsers Kerker sitzt?  | **Lumalee** · Kamek · Toadette · Twinkle           |
+| Stufe | Thema                        | Frage                                                           | Antworten                                          |
+| ----- | ---------------------------- | --------------------------------------------------------------- | -------------------------------------------------- |
+| 1     | Tiere                        | Welches Tier gibt Milch, aus der Käse gemacht wird?             | **Kuh** · Pferd · Huhn · Hund                      |
+| 1     | Mario                        | Wie heißt Marios Bruder?                                        | **Luigi** · Wario · Toad · Bowser                  |
+| 2     | Weltall                      | Welcher Himmelskörper umkreist die Erde?                        | **der Mond** · die Sonne · der Mars · der Jupiter  |
+| 2     | Mario                        | In welcher Stadt arbeiten Mario und Luigi im Film als Klempner? | **Brooklyn** · Berlin · Paris · Tokio              |
+| 3     | Deutschland                  | Welcher Fluss fließt durch Köln?                                | **der Rhein** · die Elbe · die Donau · die Weser   |
+| 3     | Mario                        | Wer regiert im Film das Pilz-Königreich?                        | **Prinzessin Peach** · Toad · Bowser · Donkey Kong |
+| 4     | Körper und gesunde Ernährung | Wie viele Zähne hat ein Erwachsener normalerweise?              | **32** · 20 · 28 · 40                              |
+| 4     | Mario                        | Gegen wen kämpft Mario im Dschungel-Königreich in einer Arena?  | **Donkey Kong** · Bowser · Luigi · Kamek           |
+| 5     | Welt                         | Wie heißt die Hauptstadt von Australien?                        | **Canberra** · Sydney · Melbourne · Perth          |
+| 5     | Mario                        | Wer ist im zweiten Film Peachs große Schwester?                 | **Rosalina** · Daisy · Pauline · Lumalee           |
 
 Jede Frage im Katalog hat außerdem einen „Wusstest du?“-Satz, z. B. zur Kuh: „Für 1 Kilo Käse
 braucht man etwa 10 Liter Milch.“
 
 ### Akzeptanzkriterien (Ergänzung)
 
-- **QM-AK-11** Jede Allgemein-Frage gehört zu einem der 12 Themen; je Thema mindestens 25 Fragen
+- **QM-AK-11** Jede Allgemein-Frage gehört zu einem der 14 Themen; je Thema mindestens 25 Fragen
+  (Körper und gesunde Ernährung mindestens 30)
   und je Thema und Stufe mindestens 4.
 - **QM-AK-12** Jede Mario-Frage gehört zu einem der 5 Bereiche; je Stufe mindestens 15
   Mario-Fragen; Fragen zum zweiten Film tragen eine Quellenangabe.

@@ -1,0 +1,26 @@
+{
+  "slug": "quiz-million",
+  "title": "Quiz-Million",
+  "description": "15 Fragen bis zur Million (Spielgeld): Tiere, Weltall, Minecraft, Flugzeuge und die Mario-Filme – mit 50:50- und Publikumsjoker.",
+  "thumbnail": "thumbnail.png",
+  "controls": {
+    "keyboard": true,
+    "touch": true
+  },
+  "status": "draft",
+  "order": 140,
+  "addedAt": "2026-12-29",
+  "version": "0.1.0",
+  "changelog": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-29",
+      "time": "11:30",
+      "items": [
+        "Neues Quiz mit Professor Uhu: 15 Fragen bis zur Million – natürlich nur Spielgeld",
+        "Über 400 Fragen zu Tieren, Körper, Weltall, Minecraft, Flugzeugen, Mario-Filmen und mehr",
+        "Joker 50:50 und Publikum, Sicherheitsstufen bei 500 € und 16.000 €"
+      ]
+    }
+  ]
+}
