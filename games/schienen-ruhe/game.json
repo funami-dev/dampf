@@ -10,8 +10,19 @@
   "status": "draft",
   "order": 150,
   "addedAt": "2026-12-29",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "changelog": [
+    {
+      "version": "0.2.0",
+      "date": "2027-01-02",
+      "time": "09:30",
+      "items": [
+        "Echter Himmel mit weichen Wolken und Sonnenuntergängen",
+        "Schatten, Gras am Gleis, glitzerndes Wasser und Lichter, die nachts leuchten",
+        "Regentropfen laufen über die Scheiben",
+        "Im Menü: Grafikstufe wählen und „Filmischer Fokus“"
+      ]
+    },
     {
       "version": "0.1.1",
       "date": "2026-12-29",

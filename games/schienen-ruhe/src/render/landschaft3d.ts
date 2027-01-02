@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { hash, type Punkt, type Strecke } from "../logic/strecke.ts";
 import { ABSCHNITT, type Landschaft, type Welt } from "../logic/welt.ts";
 import type { Jahreszeit } from "../logic/himmel.ts";
-import { Bauer, FORM } from "./bauer.ts";
+import { Bauer, FORM, faerben } from "./bauer.ts";
 
 /** Ein Abschnitt der Welt als 3D-Gruppe (Ursprung = Streckenpunkt am Anfang des Abschnitts). */
 
@@ -93,6 +93,8 @@ export interface Kontext {
   jahreszeit: Jahreszeit;
   material: {
     welt: THREE.Material;
+    boden: THREE.Material;
+    gras: THREE.Material;
     wasser: THREE.Material;
     lichter: THREE.Material;
     tunnel: THREE.Material;
@@ -122,6 +124,37 @@ function wasserAnteil(g: Map<Landschaft, number>) {
 }
 
 const links = (p: Punkt) => new THREE.Vector3(Math.cos(p.richtung), 0, -Math.sin(p.richtung));
+
+/** Geländehöhe (absolut) an Streckenposition s, d Meter links (+) bzw. rechts (−) der Strecke */
+export function gelaendeHoehe(
+  k: Kontext,
+  s: number,
+  d: number,
+  p = k.strecke.bei(s),
+  g = gewichte(k, s),
+) {
+  const l = links(p);
+  const a = amp(g);
+  const w = wasserAnteil(g);
+  const i = Math.floor(s / ABSCHNITT);
+  const wSeite = k.welt.seite(i);
+  const x = p.x + l.x * d;
+  const z = p.z + l.z * d;
+  const ad = Math.abs(d);
+  const rampe = Math.min(1, Math.max(0, (ad - 6) / 60));
+  let y = p.y - 0.45 + (ad > 4 ? huegel(k.seed, x, z) * a * rampe + 0.25 : 0);
+  if (ad >= 8 && a > 20) y += rampe * 4; // Hügel: Strecke liegt im Tal
+  // Wasser auf einer Seite
+  if (w > 0 && d * wSeite > 22) {
+    const ufer = Math.min(1, (d * wSeite - 22) / 25);
+    y = y * (1 - ufer * w) + (p.y - 4) * ufer * w;
+  }
+  if (k.welt.besonderes(i) === "bruecke") {
+    const f = Math.max(0, 1 - Math.abs(s - (i * ABSCHNITT + ABSCHNITT / 2)) / 24);
+    y -= 8 * f * f * (3 - 2 * f);
+  }
+  return y;
+}
 
 export interface Abschnitt3D {
   gruppe: THREE.Group;
@@ -159,28 +192,15 @@ export function baueAbschnitt(k: Kontext, i: number): Abschnitt3D {
     const p = k.strecke.bei(s);
     const l = links(p);
     const g = gewichte(k, s);
-    const a = amp(g);
     const w = wasserAnteil(g);
-    const wSeite = g.get("see") ? k.welt.seite(Math.floor(s / ABSCHNITT)) : seite;
+    const wSeite = k.welt.seite(Math.floor(s / ABSCHNITT));
     const v: THREE.Vector3[] = [];
     const c: THREE.Color[] = [];
     for (const d of QUER) {
       const x = p.x + l.x * d;
       const z = p.z + l.z * d;
       const ad = Math.abs(d);
-      let y: number;
-      const rampe = Math.min(1, Math.max(0, (ad - 6) / 60));
-      y = p.y - 0.45 + (ad > 4 ? huegel(k.seed, x, z) * a * rampe + 0.25 : 0);
-      if (ad >= 8 && a > 20) y += rampe * 4; // Hügel: Strecke liegt im Tal
-      // Wasser auf einer Seite
-      if (w > 0 && d * wSeite > 22) {
-        const ufer = Math.min(1, (d * wSeite - 22) / 25);
-        y = y * (1 - ufer * w) + (p.y - 4) * ufer * w;
-      }
-      if (flussMitte !== null) {
-        const f = Math.max(0, 1 - Math.abs(s - flussMitte) / 24);
-        y -= 8 * f * f * (3 - 2 * f);
-      }
+      const y = gelaendeHoehe(k, s, d, p, g);
       v.push(new THREE.Vector3(x, y, z).sub(ursprung));
       // Farbe
       let col = new THREE.Color(pal.gras);
@@ -219,7 +239,7 @@ export function baueAbschnitt(k: Kontext, i: number): Abschnitt3D {
       new THREE.Vector3(p.x + links(p).x * d * ws, p.y - 1.6, p.z + links(p).z * d * ws).sub(
         ursprung,
       );
-    const farbe = new THREE.Color("#4d7d92");
+    const farbe = new THREE.Color("#2f5a6c");
     for (const [d1, d2] of [
       [20, 60],
       [60, 160],
@@ -473,14 +493,7 @@ export function baueAbschnitt(k: Kontext, i: number): Abschnitt3D {
       arm.add(m);
       rotor.add(arm);
     }
-    const weiss = new THREE.Color("#ececea");
-    const cols = new Float32Array(blatt.geometry.getAttribute("position").count * 3);
-    for (let q = 0; q < cols.length; q += 3) weiss.toArray(cols, q);
-    blatt.geometry.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-    blatt.geometry.setAttribute(
-      "wiegen",
-      new THREE.BufferAttribute(new Float32Array(cols.length / 3), 1),
-    );
+    faerben(blatt, "#ececea", [0.4, 0]);
     gruppe.add(rotor);
     rotoren.push(rotor);
   }
@@ -661,7 +674,7 @@ export function baueAbschnitt(k: Kontext, i: number): Abschnitt3D {
     const c = new THREE.Vector3(p.x - O.x, p.y - O.y - 6.2, p.z - O.z);
     const a = c.clone().addScaledVector(l, -340);
     const b = c.clone().addScaledVector(l, 340);
-    const farbe = new THREE.Color("#4d7d92");
+    const farbe = new THREE.Color("#2f5a6c");
     wasser.dreieck(a.clone().sub(f), b.clone().sub(f), a.clone().add(f), farbe);
     wasser.dreieck(a.clone().add(f), b.clone().sub(f), b.clone().add(f), farbe);
   }
@@ -738,16 +751,18 @@ export function baueAbschnitt(k: Kontext, i: number): Abschnitt3D {
   }
 
   const meshes: THREE.Mesh[] = [];
-  const add = (b: Bauer, m: THREE.Material) => {
+  const add = (b: Bauer, m: THREE.Material, schatten = true, uv = false) => {
     if (b.leer) return;
-    const mesh = new THREE.Mesh(b.geometrie(), m);
+    const mesh = new THREE.Mesh(b.geometrie(uv ? { ursprung, massstab: 0.06 } : undefined), m);
+    mesh.castShadow = schatten;
+    mesh.receiveShadow = true;
     meshes.push(mesh);
     gruppe.add(mesh);
   };
-  add(gelaende, k.material.welt);
+  add(gelaende, k.material.boden);
   add(dinge, k.material.welt);
-  add(wasser, k.material.wasser);
-  add(lichter, k.material.lichter);
+  add(wasser, k.material.wasser, false, true);
+  add(lichter, k.material.lichter, false);
   add(tunnel, k.material.tunnel);
   return {
     gruppe,
@@ -760,4 +775,102 @@ export function baueAbschnitt(k: Kontext, i: number): Abschnitt3D {
         });
     },
   };
+}
+
+// --------------------------------------------------------------------------- Gras
+const GRAS: Partial<Record<Jahreszeit, string>> = {
+  fruehling: "#7fae58",
+  sommer: "#6b9a44",
+  herbst: "#9d9a52",
+};
+const GRAS_DICHTE: Record<Landschaft, number> = {
+  wiese: 1,
+  wald: 0.35,
+  felder: 0.6,
+  huegel: 0.8,
+  see: 0.9,
+  kueste: 0.5,
+  dorf: 0.5,
+};
+
+/** Ein Halm: schmal, spitz zulaufend, unten dunkel, oben hell; wiegt nur oben */
+const halm = (() => {
+  const g = new THREE.BufferGeometry();
+  const w = 0.06;
+  const p = [-w, 0, 0, w, 0, 0, -w * 0.6, 0.5, 0, w * 0.6, 0.5, 0, 0, 1, 0];
+  g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+  g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
+  // Normalen nach oben: Halme werden wie der Boden beleuchtet und wirken weich
+  g.setAttribute(
+    "normal",
+    new THREE.Float32BufferAttribute([0, 1, 0.3, 0, 1, 0.3, 0, 1, 0.2, 0, 1, 0.2, 0, 1, 0], 3),
+  );
+  const c = [0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 1.1, 1.1, 1.0];
+  g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
+  g.setAttribute("wiegen", new THREE.Float32BufferAttribute([0, 0, 0.08, 0.08, 0.22], 1));
+  g.setAttribute(
+    "rm",
+    new THREE.Float32BufferAttribute([0.9, 0, 0.9, 0, 0.85, 0, 0.85, 0, 0.8, 0], 2),
+  );
+  return g;
+})();
+
+/** Gras nahe der Strecke für Abschnitt i; null, wenn hier keins wächst (Winter, Dorfplatz …) */
+export function baueGras(
+  k: Kontext,
+  i: number,
+  anzahl: number,
+  breite: number,
+): THREE.InstancedMesh | null {
+  const farbe = GRAS[k.jahreszeit];
+  if (!farbe || anzahl <= 0) return null;
+  const s0 = i * ABSCHNITT;
+  const O = k.strecke.bei(s0);
+  const art = k.welt.landschaft(i);
+  const b = k.welt.besonderes(i);
+  if (b === "tunnel") return null;
+  const n = Math.round(anzahl * GRAS_DICHTE[art]);
+  const mesh = new THREE.InstancedMesh(halm, k.material.gras, n);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const sc = new THREE.Vector3();
+  const pos = new THREE.Vector3();
+  const basis = new THREE.Color(farbe);
+  const c = new THREE.Color();
+  let z = 0;
+  for (let j = 0; j < n; j++) {
+    const s = s0 + hash(k.seed, i * 100000 + j, 201) * ABSCHNITT;
+    const seite = hash(k.seed, i * 100000 + j, 202) < 0.5 ? -1 : 1;
+    const d = seite * (3.6 + Math.pow(hash(k.seed, i * 100000 + j, 203), 1.4) * breite);
+    if (b === "bruecke" && Math.abs(s - (s0 + 50)) < 30) continue;
+    if (b === "bahnhof" && d > 0 && d < 7) continue;
+    const p = k.strecke.bei(s);
+    const y = gelaendeHoehe(k, s, d, p);
+    if (y < p.y - 1.2) continue; // im Wasser oder am Ufer
+    const l = links(p);
+    pos.set(p.x + l.x * d - O.x, y - O.y - 0.05, p.z + l.z * d - O.z);
+    const h = 0.3 + hash(k.seed, j, 204) * 0.5;
+    e.set(
+      (hash(k.seed, j, 205) - 0.5) * 0.5,
+      hash(k.seed, j, 206) * Math.PI * 2,
+      (hash(k.seed, j, 207) - 0.5) * 0.5,
+    );
+    q.setFromEuler(e);
+    sc.set(1, h, 1);
+    m.compose(pos, q, sc);
+    mesh.setMatrixAt(z, m);
+    c.copy(basis).offsetHSL(
+      (hash(k.seed, j, 208) - 0.5) * 0.04,
+      0,
+      (hash(k.seed, j, 209) - 0.5) * 0.12,
+    );
+    mesh.setColorAt(z, c);
+    z++;
+  }
+  mesh.count = z;
+  mesh.position.set(O.x, O.y, O.z);
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  return mesh;
 }

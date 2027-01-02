@@ -1,6 +1,6 @@
 # Spiel: Schienen-Ruhe
 
-**Status:** Abgenommen (29.12.2026)
+**Status:** Abgenommen (29.12.2026), Grafik-Erweiterung abgenommen (02.01.2027)
 **Slug:** `schienen-ruhe`
 **Name:** „Schienen-Ruhe“ (Arbeitstitel)
 
@@ -84,10 +84,32 @@ Ruhige Handgriffe ohne Aufgabe oder Belohnung. Jeder hat ein eigenes, leises Ger
 
 ## Stil
 
-- **Ruhig und erwachsen, nicht kindlich:** gedeckte, natürliche Farben, weiches Licht, Low-Poly
-  ohne Comic-Look. Keine Figuren mit Gesichtern, keine Sprechblasen, keine Emoji im Spiel, keine
+- **Ruhig und erwachsen, nicht kindlich:** gedeckte, natürliche Farben, weiches Licht,
+  stilisiert-realistisch (einfache Formen, aber realistisches Licht und Material) ohne Comic-Look. Keine Figuren mit Gesichtern, keine Sprechblasen, keine Emoji im Spiel, keine
   Belohnungen und keine Effekte wie Konfetti.
 - Texte sind kurz und sachlich (Buch, Menü, Hinweise).
+
+## Grafik (Realismus)
+
+- **Licht und Farbe:** filmisches Tone Mapping (AgX), physikalischer Himmel (Streuung je nach
+  Sonnenstand), Umgebungslicht aus dem Himmel (Metall und Lack spiegeln ihn), Materialien mit
+  Rauheit und Glanz (Holz matt, Messing glänzend), Höhennebel und Dunst in der Ferne.
+- **Bildeffekte:** weiches Leuchten von Lampen, Feuer und Sonne (Bloom), Kantenglättung (SMAA),
+  leichte Vignette und feines Filmkorn.
+- **Filmischer Fokus (Tiefenunschärfe):** im ⚙-Menü zuschaltbar, aus beim Start. Scharf ist, was
+  in der Bildmitte liegt (nahe Dinge oder die Landschaft).
+- **Schatten und Ambient Occlusion** je nach Grafikstufe; Sonnenlicht fällt durch die Fenster.
+- **Details:** Gras mit Wind nahe der Strecke, feine Bodenstruktur (Erde, Gras, Schotter),
+  Wasser mit Himmelsspiegelung und Wellen, weiche Wolken, Regentropfen laufen die Scheiben herab.
+- **Grafikstufen** im ⚙-Menü: Automatisch (Standard), Einfach, Mittel, Hoch. Automatisch startet
+  auf dem Handy mit Einfach, sonst mit Mittel, und schaltet eine Stufe herunter, wenn die Fahrt
+  länger ruckelt.
+
+| Stufe   | Schatten           | Ambient Occlusion | Gras        |
+| ------- | ------------------ | ----------------- | ----------- |
+| Einfach | –                  | –                 | –           |
+| Mittel  | ja, nah am Zug     | halbe Auflösung   | wenig, nah  |
+| Hoch    | ja, größerer Kreis | volle Auflösung   | dicht, weit |
 
 ## Tageszeit, Wetter und Jahreszeit (zufällig)
 
@@ -138,7 +160,8 @@ Fahrt läuft aber weiter. Ein Pausieren ist nicht nötig, weil nichts passieren 
 Three.js + Vite wie die anderen 3D-Spiele. Die Weltgenerierung ist reines TypeScript, seedbar und
 testbar: Streckenverlauf, Abschnitte, Landschaftswahl, Objekte am Rand sowie der Zustand von
 Tageszeit, Wetter und Jahreszeit. Nur der sichtbare Bereich wird gezeichnet, mit einfachen
-Low-Poly-Formen und Nebel. Ziel sind flüssige 60 Bilder pro Sekunde auf dem Handy. Neues Spiel
+Formen und Nebel. Bildeffekte mit der Bibliothek `postprocessing` (pmndrs), Ambient Occlusion mit
+`n8ao`. Ziel sind flüssige 60 Bilder pro Sekunde auf dem Handy (Grafikstufe Einfach). Neues Spiel
 zuerst mit `status: "draft"` in einen PR (Spec 003).
 
 ## Akzeptanzkriterien
@@ -166,6 +189,10 @@ zuerst mit `status: "draft"` in einen PR (Spec 003).
   auch Regen und Sturm.
 - **SR-AK-13** Führerstand: Kohle nachlegen (Feuer heller, Geschwindigkeit gleich) und Pfeife ziehen
   (Pfiff) funktionieren.
+- **SR-AK-14** Grafikstufen: Automatisch, Einfach, Mittel, Hoch sind im Menü wählbar und schalten
+  Schatten, Ambient Occlusion und Gras wie in der Tabelle; Automatisch wählt auf dem Handy Einfach
+  und schaltet bei dauerhaft wenigen Bildern pro Sekunde herunter. Filmischer Fokus ist
+  zuschaltbar. Jede Stufe läuft ohne Fehler.
 - **SR-AK-11** (E2E Desktop) Fahrt startet, Fahrzeug bewegt sich, Platz wechseln (Taste 1–7),
   umschauen, Tee kochen, Lampe an; neue Abschnitte entstehen vor dem Fahrzeug, keine Fehler.
 - **SR-AK-12** (E2E Mobile 375×667) Wischen zum Umschauen, Plätze per Antippen, Knöpfe sichtbar
@@ -180,3 +207,8 @@ zuerst mit `status: "draft"` in einen PR (Spec 003).
 
 - Abgenommen mit diesen Vorgaben: **Dampflok** statt Triebwagen, für **alle** Altersgruppen,
   **keine kindlichen Elemente**. Name „Schienen-Ruhe“ und 24 Minuten pro Tag wie vorgeschlagen.
+
+## Entscheidungen (im Chat, 02.01.2027)
+
+- Mehr Realismus wie vorgeschlagen: Licht und Farbe, Bildeffekte, Fokus als Einstellung, Schatten
+  und AO mit Grafikstufen, dazu Gras, Bodenstruktur, Wasser, weiche Wolken und laufende Tropfen.

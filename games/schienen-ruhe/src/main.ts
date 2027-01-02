@@ -24,10 +24,11 @@ import {
   schritt as abteilSchritt,
   type Ding,
 } from "./logic/abteil.ts";
-import { baueAbschnitt, type Abschnitt3D, type Kontext } from "./render/landschaft3d.ts";
+import { baueAbschnitt, baueGras, type Abschnitt3D, type Kontext } from "./render/landschaft3d.ts";
 import { baueZug, VERSATZ, LAENGE } from "./render/zug3d.ts";
 import { Dampf, Himmel3D } from "./render/himmel3d.ts";
-import { wiegeMaterial } from "./render/bauer.ts";
+import { bodenTextur, weltMaterial } from "./render/bauer.ts";
+import { Grafik, type Wahl } from "./render/grafik.ts";
 import { Klang } from "./audio.ts";
 import { debugEnabled } from "./debug.ts";
 
@@ -44,7 +45,8 @@ const stage = mountGameShell({
 stage.style.background = "#1c2636";
 const mobil = matchMedia("(pointer: coarse)").matches;
 const renderer = new THREE.WebGLRenderer({
-  antialias: !mobil,
+  antialias: false,
+  stencil: false,
   powerPreference: "high-performance",
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobil ? 1.5 : 2));
@@ -61,21 +63,63 @@ const scene = new THREE.Scene();
 const kamera = new THREE.PerspectiveCamera(62, 1, 0.08, 1200);
 
 const uniforms = { uWind: { value: 0.2 }, uZeit: { value: 0 } };
-const weltMat = wiegeMaterial(uniforms);
+const weltMat = weltMaterial(uniforms);
 const lichterMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: "#555" });
+const wellen = wellenTextur();
+const wasserMat = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.06,
+  metalness: 0,
+  normalMap: wellen,
+  normalScale: new THREE.Vector2(0.35, 0.35),
+  transparent: true,
+  opacity: 0.93,
+});
 const material: Kontext["material"] = {
   welt: weltMat,
-  wasser: new THREE.MeshPhongMaterial({
-    vertexColors: true,
-    shininess: 80,
-    specular: "#9ab",
-    transparent: true,
-    opacity: 0.92,
-    flatShading: true,
-  }),
+  boden: weltMaterial(uniforms, { boden: bodenTextur() }),
+  gras: weltMaterial(uniforms, { gras: true }),
+  wasser: wasserMat,
   lichter: lichterMat,
-  tunnel: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+  tunnel: new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    side: THREE.DoubleSide,
+    roughness: 0.9,
+  }),
 };
+
+/** Wellen als Normal-Textur aus überlagerten Sinuswellen (kachelbar) */
+function wellenTextur() {
+  const n = 128;
+  const h = (x: number, y: number) => {
+    const u = (x / n) * Math.PI * 2;
+    const v = (y / n) * Math.PI * 2;
+    return (
+      Math.sin(u * 3 + v * 2) * 0.5 +
+      Math.sin(u * 7 - v * 5) * 0.25 +
+      Math.sin(-u * 11 + v * 13) * 0.12
+    );
+  };
+  const d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const dx = h(x + 1, y) - h(x - 1, y);
+      const dy = h(x, y + 1) - h(x, y - 1);
+      const v = new THREE.Vector3(-dx * 2, -dy * 2, 1).normalize();
+      const i = (y * n + x) * 4;
+      d[i] = (v.x * 0.5 + 0.5) * 255;
+      d[i + 1] = (v.y * 0.5 + 0.5) * 255;
+      d[i + 2] = (v.z * 0.5 + 0.5) * 255;
+      d[i + 3] = 255;
+    }
+  const t = new THREE.DataTexture(d, n, n);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
 
 const strecke = new Strecke(seed);
 const welt = new Welt(seed);
@@ -84,7 +128,21 @@ const himmel3d = new Himmel3D(scene);
 const dampf = new Dampf(scene);
 const zug = baueZug(weltMat);
 scene.add(zug.lok, zug.tender, zug.wagen);
+for (const f of [zug.lok, zug.tender, zug.wagen])
+  f.traverse((o) => {
+    if (o instanceof THREE.Mesh && !(o.material instanceof THREE.ShaderMaterial)) {
+      o.castShadow = o.material === weltMat;
+      o.receiveShadow = true;
+    }
+  });
 const klang = new Klang();
+const grafikWahl = (params.get("grafik") as Wahl | null) ?? "auto";
+const grafik = new Grafik(renderer, scene, kamera, himmel3d, mobil, grafikWahl);
+grafik.beiWechsel = () => {
+  for (const m of [weltMat, material.boden, material.gras, wasserMat, material.tunnel])
+    m.needsUpdate = true;
+};
+const gras = new Map<number, { mesh: THREE.InstancedMesh | null; key: string }>();
 
 // --------------------------------------------------------------------------- Zustand
 let screen: "start" | "fahrt" | "menu" = "start";
@@ -173,6 +231,10 @@ layer.innerHTML = `
         <option value="18.5">Abend</option><option value="23">Nacht</option></select></label>
       <label>Wetter <select data-e="wetter"><option value="">Zufällig</option>
         ${WETTER.map((w) => `<option value="${w}">${WETTER_NAME[w]}</option>`).join("")}</select></label>
+      <label>Grafik <select data-g="stufe">
+        <option value="auto">Automatisch</option><option value="einfach">Einfach</option>
+        <option value="mittel">Mittel</option><option value="hoch">Hoch</option></select></label>
+      <label class="sr-zeile"><input type="checkbox" data-g="fokus"> Filmischer Fokus</label>
       <label>Jahreszeit <select data-e="jahreszeit"><option value="">Zufällig</option>
         ${JAHRESZEITEN.map((j) => `<option value="${j}">${JZ_NAME[j]}</option>`).join("")}</select></label>
       <button type="button" class="sr-gross" data-b="weiter">Weiter</button>
@@ -275,6 +337,8 @@ function menuOeffnen(auf: boolean) {
     for (const k of ["fahrt", "natur", "musik"] as const)
       q<HTMLInputElement>(`[data-v="${k}"]`).value = String(klang.vol[k]);
     q<HTMLInputElement>('[data-v="stumm"]').checked = klang.vol.stumm;
+    q<HTMLSelectElement>('[data-g="stufe"]').value = grafik.wahl;
+    q<HTMLInputElement>('[data-g="fokus"]').checked = grafik.fokus;
     q<HTMLButtonElement>('[data-b="weiter"]').focus();
   }
 }
@@ -312,6 +376,8 @@ menuEl.addEventListener("input", (e) => {
   }
   if (el.dataset.e === "stunde") einstellung.stunde = el.value ? Number(el.value) : null;
   if (el.dataset.e === "wetter") einstellung.wetter = (el.value || null) as Wetter | null;
+  if (el.dataset.g === "stufe") grafik.setzeWahl(el.value as Wahl);
+  if (el.dataset.g === "fokus") grafik.setzeFokus((el as HTMLInputElement).checked);
   if (el.dataset.e === "jahreszeit")
     einstellung.jahreszeit = (el.value || null) as Jahreszeit | null;
 });
@@ -376,6 +442,22 @@ window.addEventListener("focus", () => fokus(true));
 document.addEventListener("visibilitychange", () => fokus(!document.hidden));
 
 const ray = new THREE.Raycaster();
+const fokusRay = new THREE.Raycaster();
+const zugTeile = [zug.lok, zug.tender, zug.wagen];
+/** Abstand zu dem, was in der Bildmitte liegt: naher Zugteil oder die Landschaft */
+function fokusZiel(): number {
+  if (!grafik.fokus) return 30;
+  fokusRay.setFromCamera(new THREE.Vector2(0, 0), kamera);
+  fokusRay.far = 14;
+  const hit = fokusRay
+    .intersectObjects(zugTeile, true)
+    .find(
+      (h) =>
+        !(h.object as THREE.Mesh).material ||
+        !((h.object as THREE.Mesh).material as THREE.Material).transparent,
+    );
+  return hit ? Math.max(0.4, hit.distance) : 60;
+}
 function treffer(x: number, y: number): Ding | null {
   const da = dingeDa();
   if (!da.length) return null;
@@ -435,6 +517,30 @@ function abschnitteAbgleichen(max: number) {
   strecke.verwerfen(s - HINTEN - 400);
 }
 
+/** Gras nur in der Nähe des Zuges (Anzahl und Reichweite je Grafikstufe) */
+function grasAbgleichen() {
+  const g = grafik.werte.gras;
+  const mitte = Math.floor((s - VERSATZ.wagen) / ABSCHNITT);
+  const jz = himmel.jahreszeit(t, einstellung);
+  const key = `${g.anzahl}-${g.breite}-${jz}`;
+  for (const [i, e] of gras)
+    if (e.key !== key || i < mitte - g.hinten || i > mitte + g.vorne) {
+      if (e.mesh) {
+        scene.remove(e.mesh);
+        e.mesh.dispose();
+      }
+      gras.delete(i);
+    }
+  if (!g.anzahl) return;
+  for (let i = Math.max(0, mitte - g.hinten); i <= mitte + g.vorne; i++) {
+    if (gras.has(i)) continue;
+    const mesh = baueGras(kontext(), i, g.anzahl, g.breite);
+    if (mesh) scene.add(mesh);
+    gras.set(i, { mesh, key });
+    return; // höchstens einer pro Bild
+  }
+}
+
 function setzeFahrzeug(g: THREE.Object3D, mitte: number, laenge: number) {
   const a = strecke.bei(mitte + laenge / 2 - 1);
   const b = strecke.bei(mitte - laenge / 2 + 1);
@@ -480,6 +586,7 @@ function resize() {
   kamera.aspect = w / h;
   kamera.fov = w < h ? 75 : 62;
   kamera.updateProjectionMatrix();
+  grafik.groesse();
 }
 new ResizeObserver(resize).observe(stage);
 resize();
@@ -499,6 +606,7 @@ function frame(jetzt: number) {
   uniforms.uZeit.value += dt;
   abteilSchritt(abteil, t, dt);
   abschnitteAbgleichen(2);
+  grasAbgleichen();
 
   // Zug setzen
   setzeFahrzeug(zug.lok, s, LAENGE.lok);
@@ -555,20 +663,30 @@ function frame(jetzt: number) {
   scene.background = null;
   uniforms.uWind.value = ww.wind;
   const nacht = 1 - licht;
-  lichterMat.color.set("#4b525a").lerp(new THREE.Color("#ffd58a"), Math.min(1, nacht * 1.4));
-  zug.stirnMat.color.set("#c9c2a8").lerp(new THREE.Color("#fff3c4"), nacht);
+  // Lichter leuchten nachts heller als weiß (HDR), damit sie weich überstrahlen (Bloom)
+  lichterMat.color
+    .set("#3a4048")
+    .lerp(new THREE.Color("#ffd58a").multiplyScalar(3), Math.min(1, nacht * 1.4));
+  zug.stirnMat.color.set("#c9c2a8").lerp(new THREE.Color("#fff3c4").multiplyScalar(6), nacht);
+  grafik.tunnel(imTunnel);
 
   // Innenraum
   const innen = nacht > 0.35 || tunnelNah;
   zug.innenLicht.intensity +=
     ((innen ? 2.2 : licht * 0.9) - zug.innenLicht.intensity) * Math.min(1, dt * 3);
   zug.lampeLicht.intensity = abteil.lampe ? 1.4 : 0;
-  zug.lampeMat.color.set(abteil.lampe ? "#ffe2a8" : "#a8987a");
+  zug.lampeMat.color
+    .set(abteil.lampe ? "#ffe2a8" : "#a8987a")
+    .multiplyScalar(abteil.lampe ? 3 : 0.6);
   const glut = abteil.ofen * (0.85 + Math.sin(t * 7) * 0.08 + Math.sin(t * 13) * 0.05);
-  zug.ofenMat.color.setRGB(0.5 + glut * 0.5, 0.2 + glut * 0.35, 0.05 + glut * 0.08);
+  zug.ofenMat.color
+    .setRGB(0.5 + glut * 0.5, 0.2 + glut * 0.35, 0.05 + glut * 0.08)
+    .multiplyScalar(1 + glut * 2.5);
   zug.ofenLicht.intensity = 0.3 + glut * 1.4;
   const feuer = abteil.feuer * (0.85 + Math.sin(t * 9) * 0.1);
-  zug.feuerMat.color.setRGB(0.6 + feuer * 0.4, 0.25 + feuer * 0.45, 0.05 + feuer * 0.15);
+  zug.feuerMat.color
+    .setRGB(0.6 + feuer * 0.4, 0.25 + feuer * 0.45, 0.05 + feuer * 0.15)
+    .multiplyScalar(1.5 + feuer * 3);
   zug.feuerLicht.intensity = 0.8 + feuer * 2.6;
   zug.pflanze.scale.setScalar(0.75 + abteil.pflanze * 0.3);
   zug.deckeAn.visible = abteil.decke;
@@ -581,8 +699,11 @@ function frame(jetzt: number) {
     sch.position.y += (ziel - sch.position.y) * Math.min(1, dt * 3);
   }
   zug.pfeifenzug.position.y = 3.82 - (abteil.pfeifeBis > t ? 0.12 : 0);
-  zug.glas.opacity = 0.02 + Math.min(1, ww.regen * 1.2 + ww.schnee * 0.3) * 0.5;
-  if (zug.glas.map) zug.glas.map.offset.y -= dt * 0.02 * ww.regen;
+  zug.glas.uniforms.uMenge!.value = Math.min(1, ww.regen * 1.2 + ww.schnee * 0.3);
+  zug.glas.uniforms.uZeit!.value = t;
+  zug.glas.uniforms.uLicht!.value = 0.2 + licht * 0.8;
+  wellen.offset.set(t * 0.012, t * 0.007 * (1 + ww.wind * 3));
+  wasserMat.normalScale.setScalar(0.25 + ww.wind * 0.6);
 
   // Dampf im Takt der Räder: zwei Stöße je Umdrehung
   const radUmfang = 2 * Math.PI * 0.8;
@@ -711,7 +832,8 @@ function frame(jetzt: number) {
     infoEl.textContent = `${uhr(stunde)} · ${WETTER_NAME[himmel.wetter(t, einstellung).jetzt]} · ${JZ_NAME[jz]} · ${LAND_NAME[land]}`;
   dingeZeigen();
 
-  renderer.render(scene, kamera);
+  grafik.schritt(dt, fps, t, fokusZiel());
+  grafik.zeichnen(dt);
   requestAnimationFrame(frame);
 }
 ortKnoepfe();
@@ -749,6 +871,13 @@ if (debugEnabled) {
         fahrzeug: PLAETZE[platz].fahrzeug,
         fps: Math.round(fps),
         dreiecke: renderer.info.render.triangles,
+        grafik: {
+          wahl: grafik.wahl,
+          stufe: grafik.stufe,
+          fokus: grafik.fokus,
+          schatten: renderer.shadowMap.enabled,
+        },
+        gras: [...gras.values()].filter((g) => g.mesh).length,
       };
     },
     vorspulen: (sek) => {
@@ -757,6 +886,10 @@ if (debugEnabled) {
       naechsterTakt = t;
       letzterStoss = Math.floor(s / 15);
       abschnitteAbgleichen(99);
+    },
+    grafik: (w, f) => {
+      grafik.setzeWahl(w);
+      if (f !== undefined) grafik.setzeFokus(f);
     },
     einstellen: (e) => {
       Object.assign(einstellung, e);

@@ -1,6 +1,13 @@
 import * as THREE from "three";
+import { Sky } from "three/addons/objects/Sky.js";
 
-/** Himmel, Sonne, Mond, Sterne, Wolken, Regen, Schnee und Dampf. Alles folgt der Kamera. */
+/**
+ * Himmel (physikalische Streuung nach Preetham, mit weichen Wolken), Sonne, Mond, Sterne, Regen,
+ * Schnee und Dampf. Alles folgt der Kamera. Der Himmel liegt zusätzlich auf Ebene 1, damit er
+ * allein für das Umgebungslicht aufgenommen werden kann.
+ */
+
+export const HIMMEL_EBENE = 1;
 
 export interface HimmelLage {
   /** Sonnenhöhe −1..1 */
@@ -18,74 +25,80 @@ export interface HimmelLage {
   imTunnel: boolean;
 }
 
-const c = (h: string) => new THREE.Color(h);
-const TAG_OBEN = c("#5e8fc4");
-const TAG_HORIZONT = c("#c9dbe6");
-const ABEND_HORIZONT = c("#e7a46c");
-const NACHT_OBEN = c("#0b1220");
-const NACHT_HORIZONT = c("#1c2636");
-const GRAU = c("#9aa3a8");
-const GRAU_NACHT = c("#1b1f24");
+type SkyUniforms = Record<string, THREE.IUniform>;
 
 export class Himmel3D {
   readonly gruppe = new THREE.Group();
-  private kuppel: THREE.Mesh;
-  private uni = {
-    uOben: { value: new THREE.Color() },
-    uHorizont: { value: new THREE.Color() },
-    uSonneDir: { value: new THREE.Vector3() },
-    uSonneFarbe: { value: new THREE.Color() },
-  };
+  readonly himmel: Sky;
+  private u: SkyUniforms;
   private sterne: THREE.Points;
   private mond: THREE.Mesh;
-  private wolken: THREE.Group;
-  private wolkenMat: THREE.MeshBasicMaterial;
   private regen: THREE.LineSegments;
   private regenPos: Float32Array;
   private schnee: THREE.Points;
   private schneePos: Float32Array;
+  private wolkenZeit = 0;
   readonly sonnenLicht = new THREE.DirectionalLight("#ffffff", 1);
-  readonly hemi = new THREE.HemisphereLight("#cfe0f0", "#5a5a48", 0.6);
-  readonly horizont = new THREE.Color();
+  readonly hemi = new THREE.HemisphereLight("#cfe0f0", "#5a5a48", 0.3);
+  /** Farbe des Horizonts, aus dem Himmel gemessen (setzt die Grafik) – Grundlage für den Nebel */
+  readonly horizont = new THREE.Color("#b8c8d4");
+  /** Richtung zum Licht (Sonne oder Mond) */
+  readonly lichtRichtung = new THREE.Vector3(0, 1, 0);
 
   constructor(private scene: THREE.Scene) {
-    const geo = new THREE.SphereGeometry(900, 24, 16);
-    const mat = new THREE.ShaderMaterial({
-      uniforms: this.uni,
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-      vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
-      fragmentShader: `uniform vec3 uOben; uniform vec3 uHorizont; uniform vec3 uSonneDir; uniform vec3 uSonneFarbe; varying vec3 vDir;
-        void main(){ vec3 d = normalize(vDir); float h = clamp(d.y, -0.2, 1.0);
-          vec3 col = mix(uHorizont, uOben, pow(max(h,0.0), 0.55));
-          float s = max(dot(d, normalize(uSonneDir)), 0.0);
-          col += uSonneFarbe * (pow(s, 900.0) * 1.2 + pow(s, 12.0) * 0.18);
-          gl_FragColor = vec4(col, 1.0);
-          #include <colorspace_fragment>
-        }`,
+    this.himmel = new Sky();
+    this.himmel.scale.setScalar(800);
+    this.himmel.frustumCulled = false;
+    this.himmel.renderOrder = -10;
+    this.himmel.layers.enable(HIMMEL_EBENE);
+    const mat = this.himmel.material as THREE.ShaderMaterial;
+    mat.fog = false;
+    Object.assign(mat.uniforms, {
+      uHell: { value: 0.42 },
+      uGrau: { value: new THREE.Color() },
+      uBedeckt: { value: 0 },
+      uNachtFarbe: { value: new THREE.Color() },
+      uNebel: { value: 0 },
+      uBlitz: { value: 0 },
     });
-    this.kuppel = new THREE.Mesh(geo, mat);
-    this.kuppel.renderOrder = -10;
-    this.kuppel.frustumCulled = false;
-    this.gruppe.add(this.kuppel);
+    mat.fragmentShader = mat.fragmentShader
+      .replace(
+        "uniform float time;",
+        `uniform float time;
+         uniform float uHell; uniform vec3 uGrau; uniform float uBedeckt; uniform vec3 uNachtFarbe;
+         uniform float uNebel; uniform float uBlitz;`,
+      )
+      .replace(
+        "gl_FragColor = vec4( texColor, 1.0 );",
+        `texColor *= uHell;
+         float ob = smoothstep( -0.05, 0.3, direction.y );
+         // geschlossene Wolkendecke und Nebel: gleichmäßiges Grau, oben etwas heller
+         texColor = mix( texColor, uGrau * mix( 0.9, 1.08, ob ), uBedeckt );
+         texColor = mix( texColor, uGrau, uNebel * ( 1.0 - ob * 0.5 ) );
+         texColor += uNachtFarbe * ( 0.55 + 0.45 * ob );
+         texColor += vec3( 0.85, 0.88, 1.0 ) * uBlitz;
+         gl_FragColor = vec4( texColor, 1.0 );`,
+      );
+    mat.needsUpdate = true;
+    this.u = mat.uniforms;
+    this.gruppe.add(this.himmel);
 
-    // Sterne
-    const sp: number[] = [];
     let seed = 3;
     const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 900; i++) {
-      const u = r() * Math.PI * 2;
+    // Sterne
+    const sp: number[] = [];
+    for (let i = 0; i < 1100; i++) {
+      const a = r() * Math.PI * 2;
       const v = Math.acos(r() * 0.95);
-      sp.push(Math.sin(v) * Math.cos(u) * 850, Math.cos(v) * 850, Math.sin(v) * Math.sin(u) * 850);
+      sp.push(Math.sin(v) * Math.cos(a) * 700, Math.cos(v) * 700, Math.sin(v) * Math.sin(a) * 700);
     }
     const sg = new THREE.BufferGeometry();
     sg.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
     this.sterne = new THREE.Points(
       sg,
       new THREE.PointsMaterial({
-        color: "#ffffff",
-        size: 1.6,
+        color: new THREE.Color(1.6, 1.6, 1.7),
+        size: 1.5,
         sizeAttenuation: false,
         transparent: true,
         opacity: 0,
@@ -96,43 +109,15 @@ export class Himmel3D {
     this.sterne.frustumCulled = false;
     this.gruppe.add(this.sterne);
     this.mond = new THREE.Mesh(
-      new THREE.CircleGeometry(14, 24),
+      new THREE.CircleGeometry(11, 24),
       new THREE.MeshBasicMaterial({
-        color: "#e8ecf2",
+        color: new THREE.Color(2.2, 2.3, 2.5),
         fog: false,
         transparent: true,
         depthWrite: false,
       }),
     );
     this.gruppe.add(this.mond);
-
-    // Wolken
-    this.wolkenMat = new THREE.MeshBasicMaterial({
-      color: "#ffffff",
-      transparent: true,
-      opacity: 0.9,
-      fog: false,
-      depthWrite: false,
-    });
-    this.wolken = new THREE.Group();
-    const kugel = new THREE.IcosahedronGeometry(1, 1);
-    for (let i = 0; i < 26; i++) {
-      const w = new THREE.Group();
-      const n = 3 + Math.floor(r() * 4);
-      for (let j = 0; j < n; j++) {
-        const m = new THREE.Mesh(kugel, this.wolkenMat);
-        const s = 30 + r() * 30;
-        m.scale.set(s * 1.8, s * 0.35, s);
-        m.position.set((j - n / 2) * 45 + r() * 15, r() * 8, r() * 30);
-        w.add(m);
-      }
-      const a = r() * Math.PI * 2;
-      const d = 150 + r() * 550;
-      w.position.set(Math.cos(a) * d, 260 + r() * 120, Math.sin(a) * d);
-      w.userData.schwelle = r();
-      this.wolken.add(w);
-    }
-    this.gruppe.add(this.wolken);
 
     // Regen
     const N = 1400;
@@ -171,85 +156,74 @@ export class Himmel3D {
   aktualisieren(l: HimmelLage, kamera: THREE.Vector3, richtung: number, dt: number, zeit: number) {
     this.gruppe.position.copy(kamera);
     const tag = l.licht;
-    const daemmer = Math.max(0, 1 - Math.abs(l.sonne) / 0.18) * (l.sonne > -0.2 ? 1 : 0);
-    const oben = NACHT_OBEN.clone().lerp(TAG_OBEN, tag);
-    const hor = NACHT_HORIZONT.clone()
-      .lerp(TAG_HORIZONT, tag)
-      .lerp(ABEND_HORIZONT, daemmer * 0.6 * (1 - l.wolken * 0.7));
-    const grau = GRAU_NACHT.clone().lerp(GRAU, tag);
-    oben.lerp(grau, l.wolken * 0.85);
-    hor.lerp(grau, l.wolken * 0.6);
-    // Nebel: alles verschwimmt im Grau des Horizonts
-    oben.lerp(hor, l.nebel * 0.85);
-    if (l.blitz > 0) {
-      oben.lerp(c("#c8ccd8"), l.blitz * 0.35);
-      hor.lerp(c("#c8ccd8"), l.blitz * 0.35);
-    }
-    this.uni.uOben.value.copy(oben);
-    this.uni.uHorizont.value.copy(hor);
+    const nacht = 1 - tag;
+    const daemmer = Math.max(0, 1 - Math.abs(l.sonne) / 0.2) * (l.sonne > -0.2 ? 1 : 0);
     const elev = Math.asin(Math.max(-1, Math.min(1, l.sonne)));
     const dir = new THREE.Vector3(
       Math.cos(elev) * Math.sin(l.azimut),
       Math.sin(elev),
       Math.cos(elev) * Math.cos(l.azimut),
     );
-    this.uni.uSonneDir.value.copy(dir);
-    this.uni.uSonneFarbe.value
-      .set(daemmer > 0.3 ? "#ffb070" : "#fff4dc")
-      .multiplyScalar((1 - l.wolken * 0.9) * (l.sonne > -0.05 ? 1 : 0));
 
-    // Nebel und Horizontfarbe
+    // Himmel: klar = dünne Luft, bewölkt = dunstig; abends mehr Rot
+    this.u.sunPosition!.value.copy(dir);
+    this.u.turbidity!.value = 2.2 + l.wolken * 6 + l.nebel * 4;
+    this.u.rayleigh!.value = 1.2 + daemmer * 1.6;
+    this.u.mieCoefficient!.value = 0.004 + l.wolken * 0.006;
+    this.u.mieDirectionalG!.value = 0.8;
+    this.u.cloudCoverage!.value = Math.min(0.92, 0.12 + l.wolken * 0.78) * (1 - l.nebel * 0.8);
+    this.u.cloudDensity!.value = 0.3 + l.wolken * 0.55;
+    this.u.cloudElevation!.value = 0.55;
+    this.wolkenZeit += dt * (1 + l.wind * 5);
+    this.u.time!.value = this.wolkenZeit;
+    const grau = new THREE.Color(0.5, 0.53, 0.58).multiplyScalar(0.02 + tag * 0.62);
+    if (daemmer > 0)
+      grau.lerp(new THREE.Color(0.45, 0.38, 0.36).multiplyScalar(0.5), daemmer * 0.3);
+    (this.u.uGrau!.value as THREE.Color).copy(grau);
+    this.u.uBedeckt!.value = THREE.MathUtils.smoothstep(l.wolken, 0.55, 1.0) * 0.9;
+    this.u.uNebel!.value = l.nebel * 0.9;
+    (this.u.uNachtFarbe!.value as THREE.Color).setRGB(0.004, 0.007, 0.016).multiplyScalar(nacht);
+    this.u.uBlitz!.value = l.blitz * 0.5;
+
+    // Nebel: Farbe vom Himmel am Horizont, Dichte nach Wetter
     const fog = this.scene.fog as THREE.Fog;
-    const nebel = Math.max(l.nebel, l.regen * 0.4, l.schnee * 0.5);
-    fog.color.copy(hor);
-    fog.near = l.imTunnel ? 2 : 30 - nebel * 25;
-    fog.far = l.imTunnel ? 40 : 750 - nebel * 600;
-    if (l.imTunnel) fog.color.set("#0b0a09");
-    this.horizont.copy(fog.color);
+    const dunst = Math.max(l.nebel, l.regen * 0.45, l.schnee * 0.5);
+    fog.color.copy(this.horizont);
+    fog.near = l.imTunnel ? 2 : 40 - dunst * 35;
+    fog.far = l.imTunnel ? 40 : 1150 - dunst * 1000;
+    if (l.imTunnel) fog.color.set("#070605");
 
-    // Licht
+    // Licht: Sonne am Tag, Mond in der Nacht
     const mondDir = dir.clone().multiplyScalar(-1);
     if (l.sonne > -0.05) {
-      this.sonnenLicht.position.copy(kamera).addScaledVector(dir, 200);
-      this.sonnenLicht.color.set(daemmer > 0.3 ? "#ffc89a" : "#fff6e8");
-      this.sonnenLicht.intensity = (0.35 + tag * 1.5) * (1 - l.wolken * 0.6);
+      this.lichtRichtung.copy(dir);
+      this.sonnenLicht.color.set(daemmer > 0.3 ? "#ffb98a" : "#fff3e2");
+      this.sonnenLicht.intensity = (0.4 + tag * 2.6) * (1 - l.wolken * 0.75) * (1 - l.nebel * 0.5);
     } else {
-      this.sonnenLicht.position.copy(kamera).addScaledVector(mondDir, 200);
-      this.sonnenLicht.color.set("#9fb2d6");
-      this.sonnenLicht.intensity = 0.25 * (1 - l.wolken * 0.7);
+      this.lichtRichtung.copy(mondDir);
+      this.sonnenLicht.color.set("#a4b6d8");
+      this.sonnenLicht.intensity = 0.22 * (1 - l.wolken * 0.7);
     }
+    if (this.lichtRichtung.y < 0.08) this.lichtRichtung.y = 0.08;
+    this.lichtRichtung.normalize();
+    this.sonnenLicht.position.copy(kamera).addScaledVector(this.lichtRichtung, 200);
     this.sonnenLicht.target.position.copy(kamera);
-    this.hemi.color.copy(oben).lerp(c("#ffffff"), 0.3);
-    this.hemi.groundColor.set(tag > 0.5 ? "#5a5a48" : "#1c1d22");
-    this.hemi.intensity = 0.35 + tag * 0.9 + l.blitz * 0.6;
+    this.hemi.color.set("#c9d8ea");
+    this.hemi.groundColor.set(tag > 0.5 ? "#4f5040" : "#15161a");
+    this.hemi.intensity = 0.12 + tag * 0.5 + l.blitz * 0.6;
     if (l.imTunnel) {
-      this.sonnenLicht.intensity *= 0.05;
-      this.hemi.intensity *= 0.12;
+      this.sonnenLicht.intensity *= 0.03;
+      this.hemi.intensity *= 0.1;
     }
 
     // Sterne und Mond
-    const nacht = 1 - tag;
     (this.sterne.material as THREE.PointsMaterial).opacity =
-      Math.max(0, nacht - 0.25) * (1 - l.wolken) * 1.2;
+      Math.max(0, nacht - 0.25) * (1 - l.wolken) * (1 - l.nebel) * 1.2;
     this.sterne.rotation.y = zeit * 0.0004;
-    this.mond.position.copy(mondDir).multiplyScalar(800);
+    this.mond.position.copy(mondDir).multiplyScalar(680);
     this.mond.lookAt(0, 0, 0);
     (this.mond.material as THREE.MeshBasicMaterial).opacity =
-      Math.max(0, nacht - 0.2) * (1 - l.wolken * 0.9);
-
-    // Wolken: ziehen langsam mit dem Wind
-    // Wolken: etwas heller als der Himmel, bei viel Bewölkung grauer
-    this.wolkenMat.color.copy(hor).lerp(c("#ffffff"), 0.25 + tag * 0.45 - l.wolken * 0.3);
-    if (daemmer > 0.2) this.wolkenMat.color.lerp(c("#e7b08f"), daemmer * 0.35);
-    for (const w of this.wolken.children) {
-      w.visible = w.userData.schwelle < 0.25 + l.wolken * 0.9;
-      w.position.x += dt * (2 + l.wind * 14) * Math.cos(richtung + 1);
-      w.position.z += dt * (2 + l.wind * 14) * Math.sin(richtung + 1);
-      const d = Math.hypot(w.position.x, w.position.z);
-      if (d > 750)
-        w.position.multiplyScalar(-0.9).setY(260 + (w.userData.schwelle as number) * 120);
-    }
-    this.wolkenMat.opacity = (0.75 + l.wolken * 0.2) * (1 - l.nebel * 0.85);
+      Math.max(0, nacht - 0.2) * (1 - l.wolken * 0.9) * (1 - l.nebel);
 
     // Regen
     const rm = this.regen.material as THREE.LineBasicMaterial;
@@ -301,6 +275,7 @@ export class Himmel3D {
 }
 
 /** Dampf aus dem Schornstein: weiche Wolken, die in der Welt stehen bleiben und aufsteigen. */
+/** Dampf aus dem Schornstein: weiche Wolken, die in der Welt stehen bleiben und aufsteigen. */
 export class Dampf {
   private n = 70;
   private pos: Float32Array;
@@ -325,12 +300,12 @@ export class Dampf {
       transparent: true,
       depthWrite: false,
       uniforms: { uLicht: { value: 1 }, uHoehe: { value: 800 } },
-      vertexShader: `attribute float alter; attribute float groesse; attribute float hell; varying float vA; varying float vH; uniform float uHoehe;
+      vertexShader: `attribute float alter; attribute float groesse; attribute float hell; varying float vA; varying float vH; varying float vNah; uniform float uHoehe;
         void main(){ vA = alter; vH = hell; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv;
-          gl_PointSize = groesse * uHoehe / max(-mv.z, 0.5); }`,
-      fragmentShader: `varying float vA; varying float vH; uniform float uLicht;
+          gl_PointSize = groesse * uHoehe / max(-mv.z, 0.5); vNah = smoothstep(1.5, 6.0, -mv.z); }`,
+      fragmentShader: `varying float vA; varying float vH; varying float vNah; uniform float uLicht;
         void main(){ vec2 p = gl_PointCoord - 0.5; float d = length(p); if (d > 0.5) discard;
-          float a = smoothstep(0.5, 0.0, d) * smoothstep(0.0, 0.4, vA) * clamp(1.0 - vA / 7.0, 0.0, 1.0) * 0.4;
+          float a = smoothstep(0.5, 0.0, d) * smoothstep(0.0, 0.4, vA) * clamp(1.0 - vA / 7.0, 0.0, 1.0) * 0.4 * vNah;
           vec3 col = mix(vec3(0.85), vec3(0.98), 1.0 - d) * mix(0.25, 1.0, uLicht) * vH;
           gl_FragColor = vec4(col, a); }`,
     });

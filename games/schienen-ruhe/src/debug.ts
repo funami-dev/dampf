@@ -8,6 +8,8 @@ export interface DebugHooks {
     wetter?: string | null;
     jahreszeit?: string | null;
   }): void;
+  /** Grafikstufe und Fokus setzen */
+  grafik(wahl: "auto" | "einfach" | "mittel" | "hoch", fokus?: boolean): void;
   /** Kamera fest einstellen (Welt- oder Lok-Koordinaten), z. B. für Vorschaubilder */
   foto(
     von: [number, number, number] | null,

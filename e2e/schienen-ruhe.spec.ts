@@ -24,6 +24,8 @@ interface SrState {
   kamera: number[];
   kameraLokal: number[];
   fahrzeug: string;
+  grafik: { wahl: string; stufe: string; fokus: boolean; schatten: boolean };
+  gras: number;
 }
 
 declare global {
@@ -192,5 +194,31 @@ test("SR-AK-12: Fahrt am Handy – tippen, wischen, alles im Bild", async ({ pag
   await expect.poll(async () => (await state(page)).abteil.tee).toBe("kocht");
   await ort(page, "Sims").tap();
   await expect.poll(async () => (await state(page)).platz, { timeout: 10_000 }).toBe(6);
+  await expectNoErrors(errors);
+});
+
+test("SR-AK-14: Grafikstufen und Filmischer Fokus laufen ohne Fehler", async ({ page }) => {
+  test.skip(isMobile(page), "Stufen einmal am Desktop prüfen");
+  test.setTimeout(120_000);
+  const errors = trackErrors(page);
+  await einsteigen(page);
+  expect((await state(page)).grafik.wahl).toBe("auto");
+  await page.keyboard.press("Escape");
+  const menu = page.getByRole("dialog", { name: "Einstellungen" });
+  await expect(menu).toBeVisible();
+  for (const stufe of ["einfach", "mittel", "hoch"]) {
+    await menu.getByLabel("Grafik").selectOption(stufe);
+    await expect.poll(async () => (await state(page)).grafik.stufe).toBe(stufe);
+    expect((await state(page)).grafik.schatten).toBe(stufe !== "einfach");
+    if (stufe === "einfach") await expect.poll(async () => (await state(page)).gras).toBe(0);
+  }
+  await expect.poll(async () => (await state(page)).gras, { timeout: 15_000 }).toBeGreaterThan(0);
+  await menu.getByLabel("Filmischer Fokus").check();
+  await expect.poll(async () => (await state(page)).grafik.fokus).toBe(true);
+  await menu.getByRole("button", { name: "Weiter" }).click();
+  await expect(menu).toBeHidden();
+  const a = await state(page);
+  await page.waitForTimeout(1500);
+  expect((await state(page)).t).toBeGreaterThan(a.t);
   await expectNoErrors(errors);
 });

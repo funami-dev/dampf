@@ -9,6 +9,8 @@
   },
   "dependencies": {
     "@dampf/game-kit": "*",
+    "n8ao": "^2.1.2",
+    "postprocessing": "^6.39.7",
     "three": "^0.187.0"
   },
   "devDependencies": {

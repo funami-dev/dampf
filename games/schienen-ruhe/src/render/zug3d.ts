@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Ding } from "../logic/abteil.ts";
-import { Bauer, FORM } from "./bauer.ts";
+import { Bauer, FORM, faerben } from "./bauer.ts";
 
 /**
  * Der Zug: Dampflok mit Führerstand, Tender mit Außensims und ein Salonwagen mit Holz-Innenraum.
@@ -29,7 +29,7 @@ export interface Zug {
   lampeMat: THREE.MeshBasicMaterial;
   innenLicht: THREE.PointLight;
   stirnMat: THREE.MeshBasicMaterial;
-  glas: THREE.MeshBasicMaterial;
+  glas: THREE.ShaderMaterial;
   scheibenL: THREE.Object3D;
   scheibenR: THREE.Object3D;
   platte: THREE.Object3D;
@@ -137,14 +137,7 @@ export function baueZug(mat: THREE.Material): Zug {
   const dinge: THREE.Object3D[] = [];
   const raeder: Zug["raeder"] = [];
   const stangen: Zug["stangen"] = [];
-  const glas = new THREE.MeshBasicMaterial({
-    map: tropfenTextur(),
-    color: "#cfe0ea",
-    transparent: true,
-    opacity: 0.12,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
+  const glas = glasMaterial(tropfenTextur());
   const feuerMat = new THREE.MeshBasicMaterial({ color: "#ff8a2a" });
   const ofenMat = new THREE.MeshBasicMaterial({ color: "#ff7a22" });
   const lampeMat = new THREE.MeshBasicMaterial({ color: "#ffe2a8" });
@@ -259,7 +252,7 @@ export function baueZug(mat: THREE.Material): Zug {
       }
     for (const x of [-1.0, 1.0]) {
       const st = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 3.8), mat);
-      setzeFarbe(st, "#9a9890");
+      faerben(st, "#9a9890");
       lok.add(st);
       stangen.push({ obj: st, mitte: new THREE.Vector3(x, 0.8, 0.4), r: 0.32 });
     }
@@ -576,12 +569,12 @@ export function baueZug(mat: THREE.Material): Zug {
     platte.position.set(-0.85, 2.09, -4.2);
     wagen.add(ding(platte, "platte"));
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.24), mat);
-    setzeFarbe(arm, "#cfcfcf");
+    faerben(arm, "#cfcfcf");
     arm.position.set(-0.6, 2.11, -4.15);
     arm.rotation.y = 0.3;
     wagen.add(ding(arm, "platte"));
     const zeiger = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.13, 0.005), mat);
-    setzeFarbe(zeiger, "#222222");
+    faerben(zeiger, "#222222");
     zeiger.geometry.translate(0, 0.055, 0);
     zeiger.position.set(1.0, 3.2, 4.85);
     wagen.add(zeiger);
@@ -619,11 +612,35 @@ export function baueZug(mat: THREE.Material): Zug {
   };
 }
 
-function setzeFarbe(m: THREE.Mesh, farbe: THREE.ColorRepresentation) {
-  const c = new THREE.Color(farbe);
-  const n = m.geometry.getAttribute("position").count;
-  const a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
-  m.geometry.setAttribute("color", new THREE.BufferAttribute(a, 3));
-  m.geometry.setAttribute("wiegen", new THREE.BufferAttribute(new Float32Array(n), 1));
+/**
+ * Fensterglas: fast klar, bei Regen sitzen Tropfen auf der Scheibe und einzelne Tropfen laufen
+ * in Spalten verschieden schnell herab. uMenge 0..1, uZeit in Sekunden.
+ */
+function glasMaterial(tropfen: THREE.Texture) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTropfen: { value: tropfen },
+      uMenge: { value: 0 },
+      uZeit: { value: 0 },
+      uLicht: { value: 1 },
+    },
+    vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D uTropfen; uniform float uMenge; uniform float uZeit; uniform float uLicht; varying vec2 vP;
+      float h(float n){ return fract(sin(n * 91.7) * 43758.5453); }
+      void main(){
+        vec2 uv = vP * 0.9;
+        float sitzen = texture2D(uTropfen, uv).a;
+        float spalte = floor(uv.x * 9.0);
+        float tempo = 0.04 + h(spalte) * 0.16;
+        float laufen = texture2D(uTropfen, vec2(uv.x + 0.37, uv.y * 0.6 + uZeit * tempo + h(spalte + 3.0))).a;
+        laufen *= step(0.55, h(spalte + 7.0));
+        float t = clamp((sitzen * 0.9 + laufen) * uMenge, 0.0, 1.0);
+        vec3 farbe = mix(vec3(0.55, 0.62, 0.66), vec3(0.9, 0.93, 0.95), t) * mix(0.15, 0.9, uLicht);
+        gl_FragColor = vec4(farbe, 0.03 + t * 0.3);
+        #include <colorspace_fragment>
+      }`,
+  });
 }
